@@ -54,6 +54,8 @@ grading systems and adding up credits. This application turns that work into a g
 - Transcript and course-content documents (PDF/DOCX) stored per record; the course-content section for a course is
   located in the document automatically.
 - Multiple records for the same student (one per previous university) are linked by national ID.
+- One-click export of the official intibak form (.docx) from the confirmed record: only counted matches, merged
+  Yalova cells for many-to-one matches, the record's own academic year and the current signatures.
 
 **Administration**
 
@@ -78,7 +80,7 @@ flowchart LR
     UI["React SPA<br/>(Vite dev server :5173)"] -- "/api (JSON, session + CSRF)" --> API["Spring Boot REST API<br/>(:8080)"]
     API --> CALC["MatchCalculator<br/>rules, grades, placement"]
     API --> DOCS["Document readers<br/>POI / PDFBox"]
-    API -- "JPA" --> DB[("PostgreSQL 17<br/>Flyway V1–V14")]
+    API -- "JPA" --> DB[("PostgreSQL 17<br/>Flyway V1–V15")]
 ```
 
 - **Single source of truth for rules.** All matching, grade and placement rules live in the backend
@@ -159,7 +161,7 @@ backend/
     setting/      active academic year
     user/ security/ common/ system/
   src/main/resources/
-    db/migration/ Flyway migrations (V1–V14)
+    db/migration/ Flyway migrations (V1–V15)
     templates/    Word template of the official form
 frontend/
   src/pages/      screens (records, form, settings)
@@ -200,7 +202,7 @@ and no student data is sent to external services. Planned AI features will use l
 - [x] Users, active year, grade tables, curriculum plans and course contents
 - [x] Intibak records, matching rules, content comparison and placement
 - [x] Student course list and two-column comparison screen with auto-matching
-- [ ] Word export of the official intibak form
+- [x] Word export of the official intibak form
 - [ ] Transcript reading with a locally hosted vision-language model
 - [ ] Semantic content similarity (local embeddings + pgvector)
 - [ ] Deployment hardening (rate limiting, production configuration, CI)

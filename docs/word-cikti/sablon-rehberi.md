@@ -111,4 +111,27 @@ Değer, Ayarlar > Kullanıcılar ekranındaki "Ekranda görünen ad" metnidir (�
 
 1. Geçiş türleri listesi: şablonda DİKEY GEÇİŞ / YATAY GEÇİŞ / YÖS / ÖSS, sistemde Yatay, DGS, Af, YÖS, ÖSYS var.
    Word'de kayıt türü nasıl gösterilecek (sadece seçilen mi, liste içinde işaretli mi)?
-2. Karşı dersin "Dersin ait olduğu yarıyıl" bilgisi transkriptten girilecek; formda bunun için alan yok (eklenecek).
+2. ~~Karşı dersin "Dersin ait olduğu yarıyıl" bilgisi için formda alan yok.~~ Çözüldü: öğrencinin ders listesinde
+   yarıyıl var (V14).
+
+## 9. Dışa aktarıcı (yapıldı)
+
+Taslak (`IntibakWordExporter.java`, bu klasörde, geçmiş için duruyor) backend'e iki parça olarak taşındı:
+
+- `backend/.../export/WordFormExporter.java`: sadece Word işi. Etiketleri doldurur (etiket birden çok parçaya
+  bölünmüşse sadece etiketin kapladığı parçalar değişir, çevresindeki yazının biçimi korunur), ders satırını gereken
+  sayıda kopyalar, çoğa-bir eşleştirmede Yalova hücrelerini dikey birleştirir (bire-çok'ta sol hücreleri), ders
+  yoksa boş satırı siler, belgedeki bütün sarı yazı + kırmızı vurguyu (paragraf işaretleri dahil) temizler.
+- `backend/.../record/RecordWordService.java`: hangi değerin yazılacağı.
+  - `aktifYil`: kaydın kendi yılı (V15), "2026 - 2027" biçiminde.
+  - `yerlesilenSinif`: komisyonun kararı, yoksa sistemin önerisi ("2. SINIF").
+  - `oncekiKayitTarihi`: gg/aa/yyyy.
+  - `gelinenKurum`: üniversite + fakülte/bölüm, büyük harfle, sonuna " BÖLÜMÜ" (zaten öyle bitiyorsa eklenmez).
+  - Ders satırları: sadece "Sayıldı" işaretli eşleştirmeler; solda karşı dersin kendi notu, sağda satırın Yalova
+    notu. Yalova dersinin yarıyılı ve T / U+L saatleri kayıttaki plandan (önce koduyla, yoksa adıyla) alınır.
+  - Ondalık sayılar virgülle yazılır (2,5).
+  - İmzalar: aktarma anındaki görünen adlar (karar 1).
+- Uç nokta: `POST /api/records/{id}/word` (durum değiştirdiği için POST). Kayıt "Word'e aktarıldı" olur; iptal
+  edilmiş kayıt aktarılmaz. Formdaki "Kaydet ve Word'e aktar" önce kaydeder (onay kutusu şart), sonra indirir; böylece
+  Word ekrandakiyle aynıdır.
+- Kayıt türü satırı (bölüm 7) hâlâ sabit yazı; bölüm 8 soru 1 cevaplanınca doldurulacak.

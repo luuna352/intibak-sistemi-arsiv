@@ -1,7 +1,7 @@
 // api() testleri: CSRF header'ı, JSON gövde ve backend hata mesajının okunması. fetch sahte (vi.fn) olduğu için
 // backend çalışmadan test edilir.
 import { describe, expect, it, vi } from 'vitest'
-import { api, ApiError } from './client'
+import { api, ApiError, fileNameOf } from './client'
 
 function fakeFetch(status: number, body?: unknown) {
   const fetch = vi.fn().mockResolvedValue(
@@ -51,5 +51,18 @@ describe('api', () => {
   it('204 cevabında gövde okumaz', async () => {
     fakeFetch(204)
     expect(await api('/api/x', { method: 'POST' })).toBeUndefined()
+  })
+})
+
+// İndirilen dosyanın adı: backend Türkçe harfli adı RFC 5987 biçiminde (filename*=UTF-8''...) gönderir.
+describe('fileNameOf', () => {
+  it('UTF-8 kodlu adı çözer', () => {
+    const header = "attachment; filename=\"=?UTF-8?Q?x?=\"; filename*=UTF-8''Intibak%20-%20Deneme%20%C3%96%C4%9Frenci.docx"
+    expect(fileNameOf(header)).toBe('Intibak - Deneme Öğrenci.docx')
+  })
+
+  it('düz adı okur, başlık yoksa boş döner', () => {
+    expect(fileNameOf('attachment; filename="intibak.docx"')).toBe('intibak.docx')
+    expect(fileNameOf(null)).toBeNull()
   })
 })

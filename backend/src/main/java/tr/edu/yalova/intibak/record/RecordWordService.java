@@ -1,0 +1,200 @@
+package tr.edu.yalova.intibak.record;
+
+import java.io.IOException;
+import java.io.InputStream;
+import java.io.UncheckedIOException;
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Optional;
+import java.util.stream.Collectors;
+import java.util.stream.Stream;
+
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import tr.edu.yalova.intibak.common.BadRequestException;
+import tr.edu.yalova.intibak.common.NotFoundException;
+import tr.edu.yalova.intibak.curriculum.CurriculumPlan;
+import tr.edu.yalova.intibak.curriculum.CurriculumPlanRepository;
+import tr.edu.yalova.intibak.curriculum.PlanCourse;
+import tr.edu.yalova.intibak.export.WordFormExporter;
+import tr.edu.yalova.intibak.user.AppUser;
+import tr.edu.yalova.intibak.user.AppUserRepository;
+import tr.edu.yalova.intibak.user.Role;
+
+/**
+ * "Word'e aktar": kaydın kaydedilmiş halinden resmi intibak formunu (.docx) üretir ve kaydı "Word'e aktarıldı"
+ * durumuna geçirir. Kararlar: docs/word-cikti/sablon-rehberi.md bölüm 6 (sadece sayılan dersler, çoğa-bir'de Yalova
+ * hücreleri birleşik, imzada o anki görünen adlar).
+ */
+@Service
+public class RecordWordService {
+
+    static final String TEMPLATE = "templates/intibak-sablon.docx";
+    private static final Locale TR = Locale.forLanguageTag("tr");
+    // Şablondaki örnek tarih biçimi: 11/08/2017.
+    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
+
+    private final RecordService records;
+    private final IntibakRecordRepository repository;
+    private final CurriculumPlanRepository plans;
+    private final AppUserRepository users;
+    private final Clock clock;
+
+    public RecordWordService(RecordService records, IntibakRecordRepository repository,
+            CurriculumPlanRepository plans, AppUserRepository users, Clock clock) {
+        this.records = records;
+        this.repository = repository;
+        this.plans = plans;
+        this.users = users;
+        this.clock = clock;
+    }
+
+    /** İndirilecek dosya: adı ve içeriği. */
+    public record Export(String fileName, byte[] data) {
+    }
+
+    /**
+     * Formu üretir ve kaydı "Word'e aktarıldı" yapar. İptal edilmiş kayıt aktarılmaz. Kayıt sonradan değiştirilirse
+     * "Değiştiriliyor" durumuna döner ve yeniden aktarılması gerekir (IntibakRecord.update).
+     */
+    @Transactional
+    public Export export(long id, String actorName) {
+        IntibakRecord record = repository.findById(id).orElseThrow(() -> new NotFoundException("Kayıt bulunamadı."));
+        if (record.isCancelled()) {
+            throw new BadRequestException("İptal edilmiş kayıt Word'e aktarılamaz. Önce iptali geri alın.");
+        }
+        RecordService.Detail detail = records.get(id);
+        byte[] data;
+        try (InputStream template = new ClassPathResource(TEMPLATE).getInputStream()) {
+            data = WordFormExporter.fill(template, fields(detail), blocks(detail));
+        } catch (IOException e) {
+            throw new UncheckedIOException("Word şablonu okunamadı", e);
+        }
+        record.markExported(actorName, Instant.now(clock));
+        return new Export("Intibak - " + detail.fullName() + ".docx", data);
+    }
+
+    /** Üst bilgi, karşı kurum başlığı ve imza adları (etiket → değer). */
+    Map<String, String> fields(RecordService.Detail d) {
+        Map<String, String> f = new HashMap<>();
+        // Şablondaki yazım: "2022 - 2023 EĞİTİM - öğretim yılı".
+        f.put("aktifYil", d.academicStartYear() + " - " + (d.academicStartYear() + 1));
+        f.put("adSoyad", d.fullName());
+        f.put("tcNo", d.tcNo());
+        f.put("yerlesilenSinif", classLevel(d) + ". SINIF");
+        f.put("oncekiKayitTarihi", d.registrationDate() == null ? "" : d.registrationDate().format(DATE));
+        f.put("gelinenKurum", institution(d.university(), d.facultyDepartment()));
+        // İmzalar: Word'e aktarıldığı andaki görünen adlar (unvanıyla). Üye sonradan değişse de bu dosya değişmez.
+        f.put("baskanAd", displayName(Role.KOMISYON_BASKANI));
+        f.put("uye1Ad", displayName(Role.UYE_1));
+        f.put("uye2Ad", displayName(Role.UYE_2));
+        return f;
+    }
+
+    // Komisyonun kararı varsa o, yoksa sistemin önerisi (formda görünen sınıf).
+    private static int classLevel(RecordService.Detail d) {
+        return d.placementClassLevel() != null ? d.placementClassLevel()
+                : d.evaluation().placement().classLevel();
+    }
+
+    /**
+     * Sol başlık: üniversite + fakülte/bölüm + " BÖLÜMÜ", sağdaki Yalova başlığı gibi büyük harfle. Bölüm adı zaten
+     * "BÖLÜMÜ" ile bitiyorsa tekrar eklenmez; bölüm girilmemişse sadece üniversite yazılır.
+     */
+    static String institution(String university, String facultyDepartment) {
+        String text = Stream.of(university, facultyDepartment)
+                .filter(s -> s != null && !s.isBlank())
+                .map(String::trim)
+                .collect(Collectors.joining(" "))
+                .toUpperCase(TR);
+        boolean hasDepartment = facultyDepartment != null && !facultyDepartment.isBlank();
+        return hasDepartment && !text.endsWith("BÖLÜMÜ") ? text + " BÖLÜMÜ" : text;
+    }
+
+    private String displayName(Role role) {
+        return users.findByRole(role).map(AppUser::getDisplayName).orElse("");
+    }
+
+    /**
+     * Ders tablosu: sadece komisyonun "sayıldı" dediği satırlar. Solda karşı kurumun dersleri (kendi notuyla), sağda
+     * Yalova dersleri (satırın Yalova notuyla). Yalova dersinin yarıyılı ve T / U+L saatleri kayıttaki plandan
+     * alınır (eşleştirmede sadece kod, ad, kredi ve AKTS saklanır).
+     */
+    List<WordFormExporter.Block> blocks(RecordService.Detail d) {
+        Map<String, PlanCourse> planByCode = new HashMap<>();
+        Map<String, PlanCourse> planByName = new HashMap<>();
+        Optional.ofNullable(d.planId()).flatMap(plans::findById).map(CurriculumPlan::getCourses)
+                .orElse(List.of())
+                .forEach(c -> {
+                    planByCode.putIfAbsent(key(c.getCode()), c);
+                    planByName.putIfAbsent(key(c.getName()), c);
+                });
+
+        List<WordFormExporter.Block> blocks = new ArrayList<>();
+        for (RecordService.MatchView m : d.evaluation().matches()) {
+            if (!m.counted()) {
+                continue;
+            }
+            List<Map<String, String>> left = m.incoming().stream().map(RecordWordService::incoming).toList();
+            String grade = m.grade() == null ? "" : m.grade().name();
+            List<Map<String, String>> right = m.yalova().stream()
+                    .map(c -> yalova(c, grade, planCourse(c, planByCode, planByName)))
+                    .toList();
+            blocks.add(new WordFormExporter.Block(left, right));
+        }
+        return blocks;
+    }
+
+    private static Map<String, String> incoming(RecordService.CourseView c) {
+        Map<String, String> m = new HashMap<>();
+        m.put("s_kod", orEmpty(c.code()));
+        m.put("s_yariyil", orEmpty(c.semester()));
+        m.put("s_ad", c.name());
+        m.put("s_kredi", number(c.credit()));
+        m.put("s_akts", number(c.ects()));
+        m.put("s_not", orEmpty(c.grade()));
+        return m;
+    }
+
+    private static Map<String, String> yalova(RecordService.CourseView c, String grade, PlanCourse plan) {
+        Map<String, String> m = new HashMap<>();
+        m.put("y_kod", orEmpty(c.code()));
+        m.put("y_yariyil", plan == null || plan.getSemester() == null ? "" : String.valueOf(plan.getSemester()));
+        m.put("y_ad", c.name());
+        m.put("y_t", plan == null ? "" : number(plan.getTheoryHours()));
+        m.put("y_u", plan == null ? "" : number(plan.getPracticeHours()));
+        m.put("y_kredi", number(c.credit()));
+        m.put("y_akts", number(c.ects()));
+        m.put("y_not", grade);
+        return m;
+    }
+
+    // Yalova dersi plana önce koduyla, kodu yoksa adıyla bulunur.
+    private static PlanCourse planCourse(RecordService.CourseView c, Map<String, PlanCourse> byCode,
+            Map<String, PlanCourse> byName) {
+        PlanCourse byCodeMatch = c.code() == null ? null : byCode.get(key(c.code()));
+        return byCodeMatch != null ? byCodeMatch : byName.get(key(c.name()));
+    }
+
+    private static String key(String text) {
+        return text == null ? "" : text.trim().toUpperCase(TR);
+    }
+
+    private static String orEmpty(String text) {
+        return text == null ? "" : text;
+    }
+
+    // 4.0 → "4", 2.5 → "2,5" (Türkçe yazımda ondalık ayırıcı virgül).
+    static String number(BigDecimal value) {
+        return value == null ? "" : value.stripTrailingZeros().toPlainString().replace('.', ',');
+    }
+}

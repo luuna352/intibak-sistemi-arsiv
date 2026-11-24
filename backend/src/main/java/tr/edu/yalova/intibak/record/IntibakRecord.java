@@ -132,6 +132,12 @@ public class IntibakRecord {
         touch(actorName, now);
     }
 
+    /** Word çıktısı alındı: kayıt "Word'e aktarıldı" durumuna geçer (sonraki değişiklik "Değiştiriliyor" yapar). */
+    public void markExported(String actorName, Instant now) {
+        this.status = RecordStatus.WORDE_AKTARILDI;
+        touch(actorName, now);
+    }
+
     /** "İptal et": kayıt silinmez, listede gizlenir. Önceki durum geri alma için saklanır. */
     public void cancel(String actorName, Instant now) {
         this.statusBeforeCancel = status;

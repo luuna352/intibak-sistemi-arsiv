@@ -39,18 +39,51 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
     credentials: 'same-origin',
   })
 
-  if (!res.ok) {
-    // Backend hataları ProblemDetail JSON'u döner: { "detail": "Şifre hatalı." ... }
-    let message = `İstek başarısız (HTTP ${res.status})`
-    try {
-      const problem = (await res.json()) as { detail?: string }
-      if (problem.detail) message = problem.detail
-    } catch {
-      // Gövde JSON değilse varsayılan mesaj kalır.
-    }
-    throw new ApiError(res.status, message)
-  }
+  if (!res.ok) throw await errorOf(res)
   // 204 No Content: gövde yok.
   if (res.status === 204) return undefined as T
   return (await res.json()) as T
+}
+
+// Backend hataları ProblemDetail JSON'u döner: { "detail": "Şifre hatalı." ... }. Gövde JSON değilse genel mesaj.
+async function errorOf(res: Response): Promise<ApiError> {
+  let message = `İstek başarısız (HTTP ${res.status})`
+  try {
+    const problem = (await res.json()) as { detail?: string }
+    if (problem.detail) message = problem.detail
+  } catch {
+    // Gövde JSON değilse varsayılan mesaj kalır.
+  }
+  return new ApiError(res.status, message)
+}
+
+/**
+ * Content-Disposition başlığından dosya adı. Türkçe harfli adlar "filename*=UTF-8''Intibak%20-%20..." biçiminde
+ * gelir (RFC 5987); yoksa düz "filename=..." okunur.
+ */
+export function fileNameOf(header: string | null): string | null {
+  if (!header) return null
+  const encoded = /filename\*=UTF-8''([^;]+)/i.exec(header)
+  if (encoded) return decodeURIComponent(encoded[1])
+  const plain = /filename="?([^";]+)"?/i.exec(header)
+  return plain ? plain[1] : null
+}
+
+/**
+ * Dosya döndüren POST isteği (Word çıktısı): gelen dosya tarayıcıya "indir" olarak verilir. POST olduğu için CSRF
+ * token'ı eklenir (istek kaydın durumunu da değiştirir).
+ */
+export async function downloadPost(path: string, fallbackName: string): Promise<void> {
+  const headers: Record<string, string> = {}
+  const token = csrfToken()
+  if (token) headers['X-XSRF-TOKEN'] = token
+  const res = await fetch(path, { method: 'POST', headers, credentials: 'same-origin' })
+  if (!res.ok) throw await errorOf(res)
+  const url = URL.createObjectURL(await res.blob())
+  // Görünmeyen bir bağlantı oluşturulup tıklanır: tarayıcı dosyayı indirir.
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileNameOf(res.headers.get('Content-Disposition')) ?? fallbackName
+  link.click()
+  URL.revokeObjectURL(url)
 }

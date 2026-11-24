@@ -10,7 +10,7 @@ import MenuItem from '@mui/material/MenuItem'
 import Paper from '@mui/material/Paper'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import { api } from '../api/client'
+import { api, downloadPost } from '../api/client'
 import CourseBoard from '../records/CourseBoard'
 import GradeTablePreview from '../records/GradeTablePreview'
 import MatchTable from '../records/MatchTable'
@@ -109,7 +109,7 @@ function yearOptions(activeStartYear: number | undefined, current: string): numb
 }
 
 // Yeni intibak formu (/yeni-form) ve var olan kaydın formu (/kayitlar/:id): öğrenci bilgileri, ders eşleştirme,
-// otomatik sınıf/dönem ve "Kontrol ettim / Onaylıyorum" kutusu. Word çıktısı sonraki aşamada (7 Aralık).
+// otomatik sınıf/dönem, "Kontrol ettim / Onaylıyorum" kutusu ve Word çıktısı.
 export default function RecordFormPage() {
   const { id } = useParams()
   const navigate = useNavigate()
@@ -247,7 +247,9 @@ export default function RecordFormPage() {
   const set = (field: keyof Form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm({ ...form, [field]: e.target.value })
 
-  async function save() {
+  // thenWord: kaydettikten sonra Word'e de aktarılır ("Kaydet ve Word'e aktar"). Word her zaman kaydedilmiş halden
+  // üretildiği için önce kaydedilir; böylece ekranda görülen ile Word'deki aynı olur.
+  async function save(thenWord = false) {
     setMessage(null)
     const { list, indexOf } = sendPlan(sources, matches)
     const body = {
@@ -273,11 +275,22 @@ export default function RecordFormPage() {
       const uploadError = record ? null : await uploadPending(saved.id, pendingDocs)
       if (!record) setPendingDocs(EMPTY_PENDING)
       show(saved)
+      // Word'e aktarma ayrıca denenir: aktarılamazsa kayıt yine kaydedilmiş olur, mesaj bunu söyler.
+      let wordError: string | null = null
+      if (thenWord) {
+        try {
+          await downloadPost(`/api/records/${saved.id}/word`, "intibak.docx")
+          // Durum "Word'e aktarıldı" oldu: kayıt yeniden okunur (üstteki durum ve "son değiştiren" güncellensin).
+          setRecord(await api<Detail>(`/api/records/${saved.id}`))
+        } catch (e) {
+          wordError = (e as Error).message
+        }
+      }
       // Her kayıt yeniden onay ister: sonraki değişiklikte kutu tekrar işaretlenmeli.
       setConfirmed(false)
-      setMessage(uploadError
-        ? { type: 'error', text: `Kayıt kaydedildi ama belge yüklenemedi: ${uploadError}` }
-        : { type: 'success', text: 'Kayıt kaydedildi.' })
+      if (uploadError) setMessage({ type: "error", text: `Kayıt kaydedildi ama belge yüklenemedi: ${uploadError}` })
+      else if (wordError) setMessage({ type: "error", text: `Kayıt kaydedildi ama Word'e aktarılamadı: ${wordError}` })
+      else setMessage({ type: "success", text: thenWord ? "Kayıt kaydedildi ve Word'e aktarıldı." : "Kayıt kaydedildi." })
       // Yeni kayıt açıldıysa adres kaydın adresine çevrilir (yenilenince aynı kayıt açılsın).
       if (!record) navigate(`/kayitlar/${saved.id}`, { replace: true })
     } catch (e) {
@@ -487,8 +500,12 @@ export default function RecordFormPage() {
         />
         <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mt: 1 }}>
           {/* Onay kutusu işaretlenmeden kaydedilemez (backend de ayrıca kontrol eder). */}
-          <Button variant="contained" onClick={save} disabled={cancelled || !confirmed}>
+          <Button variant="contained" onClick={() => save()} disabled={cancelled || !confirmed}>
             Kaydet
+          </Button>
+          {/* Word çıktısı da onay ister: önce kaydedilir, sonra resmi form (.docx) indirilir. */}
+          <Button variant="outlined" onClick={() => save(true)} disabled={cancelled || !confirmed}>
+            Kaydet ve Word'e aktar
           </Button>
           {record && !cancelled && (
             <Button color="error" onClick={() => changeStatus('cancel')}>
@@ -498,7 +515,8 @@ export default function RecordFormPage() {
           {cancelled && <Button onClick={() => changeStatus('restore')}>İptali geri al</Button>}
         </Box>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          Onay kutusu işaretlenmeden kayıt yapılamaz. Word çıktısı 7 Aralık aşamasında eklenecek.
+          Onay kutusu işaretlenmeden kayıt yapılamaz ve Word çıktısı alınamaz. Word'e sadece &quot;Sayıldı&quot; işaretli
+          eşleştirmeler girer.
         </Typography>
       </Paper>
       {record && (

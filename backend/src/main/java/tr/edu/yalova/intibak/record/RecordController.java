@@ -1,8 +1,13 @@
 package tr.edu.yalova.intibak.record;
 
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -26,11 +31,17 @@ public class RecordController {
 
     private final RecordService service;
     private final UserService userService;
+    private final RecordWordService wordService;
 
-    public RecordController(RecordService service, UserService userService) {
+    public RecordController(RecordService service, UserService userService, RecordWordService wordService) {
         this.service = service;
         this.userService = userService;
+        this.wordService = wordService;
     }
+
+    // .docx dosyalarının resmi içerik türü.
+    static final MediaType DOCX =
+            MediaType.parseMediaType("application/vnd.openxmlformats-officedocument.wordprocessingml.document");
 
     /** /api/records?q=ayşe&includeCancelled=true */
     @GetMapping
@@ -82,6 +93,20 @@ public class RecordController {
     @PostMapping("/{id}/cancel")
     public RecordService.Detail cancel(@PathVariable long id, Authentication authentication) {
         return service.cancel(id, userService.displayNameOf(authentication));
+    }
+
+    /**
+     * "Word'e aktar": kaydın kaydedilmiş halinden resmi formu üretir, dosyayı indirir ve kaydı "Word'e aktarıldı"
+     * yapar. Durum değiştirdiği için GET değil POST (CSRF korumalı). Dosya adı Türkçe harf içerebilir: UTF-8.
+     */
+    @PostMapping("/{id}/word")
+    public ResponseEntity<byte[]> word(@PathVariable long id, Authentication authentication) {
+        RecordWordService.Export export = wordService.export(id, userService.displayNameOf(authentication));
+        return ResponseEntity.ok()
+                .contentType(DOCX)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(export.fileName(), StandardCharsets.UTF_8).build().toString())
+                .body(export.data());
     }
 
     @PostMapping("/{id}/restore")
