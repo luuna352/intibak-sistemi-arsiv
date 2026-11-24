@@ -6,9 +6,11 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
@@ -103,7 +105,15 @@ public class RecordService {
             String statusLabel, String createdByName, Instant createdAt, String updatedByName, Instant updatedAt,
             Long gradeTableId, Long planId, Evaluation evaluation, Integer placementClassLevel,
             Integer placementSemester, List<SourceCourseView> sourceCourses, int academicStartYear,
-            String academicYearLabel) {
+            String academicYearLabel, List<ScaleView> gradeScale) {
+    }
+
+    /** Öğrencinin üniversitesinin not tablosundaki bir satır (V16): harf ve puan aralığı (ör. BB 73-80). */
+    public record ScaleView(String letter, BigDecimal minScore, BigDecimal maxScore) {
+    }
+
+    /** Formdan gelen not tablosu satırı; harf ve üst puan zorunlu, alt puan bilgi içindir. */
+    public record ScaleInput(String letter, BigDecimal minScore, BigDecimal maxScore) {
     }
 
     public record TopicInput(String text, Boolean covered) {
@@ -137,13 +147,24 @@ public class RecordService {
      * Kutu işaretli değilse (confirmed != true) kayıt yapılmaz. placementClassLevel/placementSemester: komisyonun
      * sınıf/dönem kararı; ikisi de boşsa sistemin önerisi geçerlidir. sourceCourses: öğrencinin ders listesi.
      * academicStartYear: kaydın eğitim-öğretim yılının ilk yılı; boşsa yeni kayıtta aktif yıl, değiştirmede kaydın
-     * mevcut yılı kalır.
+     * mevcut yılı kalır. gradeScale: öğrencinin üniversitesinin not tablosu (boşsa not doğrudan PT tablosunda aranır).
      */
     public record Input(String tcNo, String fullName, TransferType transferType, String university,
             String facultyDepartment, LocalDate registrationDate, PrepStatus prepStatus,
             DepartmentLanguage departmentLanguage, Long gradeTableId, Long planId, List<MatchInput> matches,
             Integer placementClassLevel, Integer placementSemester, Boolean confirmed,
-            List<SourceCourseInput> sourceCourses, Integer academicStartYear) {
+            List<SourceCourseInput> sourceCourses, Integer academicStartYear, List<ScaleInput> gradeScale) {
+
+        /** Not tablosu olmadan (testlerde kısa yol). */
+        public Input(String tcNo, String fullName, TransferType transferType, String university,
+                String facultyDepartment, LocalDate registrationDate, PrepStatus prepStatus,
+                DepartmentLanguage departmentLanguage, Long gradeTableId, Long planId, List<MatchInput> matches,
+                Integer placementClassLevel, Integer placementSemester, Boolean confirmed,
+                List<SourceCourseInput> sourceCourses, Integer academicStartYear) {
+            this(tcNo, fullName, transferType, university, facultyDepartment, registrationDate, prepStatus,
+                    departmentLanguage, gradeTableId, planId, matches, placementClassLevel, placementSemester,
+                    confirmed, sourceCourses, academicStartYear, null);
+        }
 
         /** Yıl gelmeden (yeni kayıtta aktif yıl kullanılır; testlerde kısa yol). */
         public Input(String tcNo, String fullName, TransferType transferType, String university,
@@ -226,7 +247,7 @@ public class RecordService {
         List<SourceCourseInput> sources = sourcesOf(input);
         List<Lenient> lenient = matches.stream().map(m -> lenient(m, sources)).toList();
         return evaluation(lenient.stream().map(Lenient::in).toList(), lenient.stream().map(Lenient::links).toList(),
-                rowsOf(input == null ? null : input.gradeTableId()),
+                rowsOf(input == null ? null : input.gradeTableId()), lenientScale(input),
                 input == null ? null : input.transferType(), prepOf(input), departmentOf(input));
     }
 
@@ -238,6 +259,7 @@ public class RecordService {
         record.setAcademicStartYear(input.academicStartYear() == null ? activeYear.startYear()
                 : input.academicStartYear());
         record.replaceSourceCourses(prepared.sources());
+        record.replaceGradeScale(prepared.scale());
         record.replaceMatches(input.gradeTableId(), input.planId(), prepared.matches());
         record.decidePlacement(input.placementClassLevel(), input.placementSemester());
         return toDetail(repository.save(record));
@@ -256,6 +278,7 @@ public class RecordService {
             record.setAcademicStartYear(input.academicStartYear());
         }
         record.replaceSourceCourses(prepared.sources());
+        record.replaceGradeScale(prepared.scale());
         record.replaceMatches(input.gradeTableId(), input.planId(), prepared.matches());
         record.decidePlacement(input.placementClassLevel(), input.placementSemester());
         return toDetail(record);
@@ -298,7 +321,7 @@ public class RecordService {
     // ---- Kurallar ----
 
     private record Prepared(IntibakRecord.StudentInfo info, List<IntibakMatch> matches,
-            List<IntibakSourceCourse> sources) {
+            List<IntibakSourceCourse> sources, List<IntibakGradeScale> scale) {
     }
 
     // Karşı dersin listeye bağlantısı (ekranda hangi satırdan geldiği ve yarıyılı); hesaba girmez, sadece gösterilir.
@@ -330,6 +353,8 @@ public class RecordService {
             throw new BadRequestException("Eğitim-öğretim yılı " + ActiveYearService.MIN_YEAR + " ile "
                     + ActiveYearService.MAX_YEAR + " arasında olmalı.");
         }
+
+        List<IntibakGradeScale> scale = gradeScale(in);
 
         // Öğrencinin ders listesi: her satırın adı zorunlu, sayılar ve metin uzunlukları kontrol edilir.
         List<SourceCourseInput> sources = sourcesOf(in);
@@ -367,14 +392,61 @@ public class RecordService {
         // Dil farkı, başarısız not gibi kural uyarıları kaydı engellemez; komisyon bilerek sayabilir (kural 8).
         List<GradeTableRow> rows = rowsOf(in.gradeTableId());
         for (int i = 0; i < ins.size(); i++) {
-            MatchCalculator.MatchResult result = MatchCalculator.evaluate(ins.get(i), rows, info.prepStatus(),
-                    info.departmentLanguage());
+            MatchCalculator.MatchResult result = MatchCalculator.evaluate(ins.get(i), rows, toCalcScale(scale),
+                    info.prepStatus(), info.departmentLanguage());
             if (ins.get(i).counted() && !result.problems().isEmpty()) {
                 throw new BadRequestException("Eşleştirme " + (i + 1) + ". satır sayılamaz: "
                         + String.join(" ", result.problems()));
             }
         }
-        return new Prepared(info, matches, sourceEntities);
+        return new Prepared(info, matches, sourceEntities, scale);
+    }
+
+    // Bir kayıtta en fazla bu kadar not satırı (harf sistemleri 8-15 satırdır).
+    private static final int MAX_SCALE_ROWS = 40;
+
+    /**
+     * Öğrencinin not tablosu: her satırda harf ve üst puan zorunlu, puanlar 0-999.9, alt puan üst puandan büyük olamaz,
+     * aynı harf iki kez yazılamaz (hangi aralığın geçerli olduğu belli olmazdı).
+     */
+    private static List<IntibakGradeScale> gradeScale(Input in) {
+        List<ScaleInput> rows = in.gradeScale() == null ? List.of() : in.gradeScale();
+        if (rows.size() > MAX_SCALE_ROWS) {
+            throw new BadRequestException("Öğrencinin not tablosuna en fazla " + MAX_SCALE_ROWS + " satır girilebilir.");
+        }
+        List<IntibakGradeScale> result = new ArrayList<>();
+        Set<String> letters = new HashSet<>();
+        for (ScaleInput row : rows) {
+            String prefix = "Öğrencinin not tablosu " + (result.size() + 1) + ". satır: ";
+            String letter = row == null ? null : text(row.letter(), 10, prefix + "harf");
+            if (letter == null || row.maxScore() == null) {
+                throw new BadRequestException(prefix + "harf ve üst puan girilmeli.");
+            }
+            checkNumber(row.minScore(), prefix + letter + " alt puanı");
+            checkNumber(row.maxScore(), prefix + letter + " üst puanı");
+            if (row.minScore() != null && row.minScore().compareTo(row.maxScore()) > 0) {
+                throw new BadRequestException(prefix + letter + " alt puanı üst puandan büyük olamaz.");
+            }
+            if (!letters.add(letter.toUpperCase(TR))) {
+                throw new BadRequestException(prefix + letter + " harfi tabloda iki kez yazılmış.");
+            }
+            result.add(new IntibakGradeScale(result.size(), letter, row.minScore(), row.maxScore()));
+        }
+        return result;
+    }
+
+    private static List<MatchCalculator.ScaleRow> toCalcScale(List<IntibakGradeScale> scale) {
+        return scale.stream()
+                .map(r -> new MatchCalculator.ScaleRow(r.getLetter(), r.getMinScore(), r.getMaxScore()))
+                .toList();
+    }
+
+    // Önizlemede yarım satırlar (harfi ya da üst puanı yok) yok sayılır.
+    private static List<MatchCalculator.ScaleRow> lenientScale(Input in) {
+        return (in == null || in.gradeScale() == null ? List.<ScaleInput>of() : in.gradeScale()).stream()
+                .filter(r -> r != null && r.letter() != null && !r.letter().isBlank() && r.maxScore() != null)
+                .map(r -> new MatchCalculator.ScaleRow(r.letter().trim(), r.minScore(), r.maxScore()))
+                .toList();
     }
 
     private static List<SourceCourseInput> sourcesOf(Input in) {
@@ -556,8 +628,8 @@ public class RecordService {
     // Hesap sonucunu ekrana gidecek biçime çevirir (her karşı dersin yanına Yalova karşılığı eklenir).
     // links: her satırın karşı derslerinin listeye bağlantısı (ins ile aynı sırada).
     private static Evaluation evaluation(List<MatchCalculator.MatchIn> ins, List<List<Link>> links,
-            List<GradeTableRow> rows, TransferType transferType, PrepStatus prep, DepartmentLanguage department) {
-        MatchCalculator.Evaluation result = MatchCalculator.evaluate(ins, rows, transferType, prep, department);
+            List<GradeTableRow> rows, List<MatchCalculator.ScaleRow> scale, TransferType transferType, PrepStatus prep, DepartmentLanguage department) {
+        MatchCalculator.Evaluation result = MatchCalculator.evaluate(ins, rows, scale, transferType, prep, department);
         List<MatchView> views = new ArrayList<>();
         for (int i = 0; i < ins.size(); i++) {
             MatchCalculator.MatchIn in = ins.get(i);
@@ -610,8 +682,8 @@ public class RecordService {
                 .map(m -> m.coursesOn(MatchSide.INCOMING).stream()
                         .map(c -> new Link(c.getSourcePosition(), c.getSemester())).toList())
                 .toList();
-        Evaluation evaluation = evaluation(ins, links, rowsOf(r.getGradeTableId()), r.getTransferType(),
-                r.getPrepStatus(), r.getDepartmentLanguage());
+        Evaluation evaluation = evaluation(ins, links, rowsOf(r.getGradeTableId()), toCalcScale(r.getGradeScale()),
+                r.getTransferType(), r.getPrepStatus(), r.getDepartmentLanguage());
         List<SourceCourseView> sources = r.getSourceCourses().stream()
                 .map(s -> new SourceCourseView(s.getCode(), s.getName(), s.getSemester(), s.getCredit(), s.getEcts(),
                         s.getLanguage(), s.getGrade()))
@@ -622,6 +694,7 @@ public class RecordService {
                 r.getStatus().label(), r.getCreatedByName(), r.getCreatedAt(), r.getUpdatedByName(),
                 r.getUpdatedAt(), r.getGradeTableId(), r.getPlanId(), evaluation, r.getPlacementClassLevel(),
                 r.getPlacementSemester(), sources, r.getAcademicStartYear(),
-                ActiveYearService.label(r.getAcademicStartYear()));
+                ActiveYearService.label(r.getAcademicStartYear()), r.getGradeScale().stream()
+                        .map(g -> new ScaleView(g.getLetter(), g.getMinScore(), g.getMaxScore())).toList());
     }
 }

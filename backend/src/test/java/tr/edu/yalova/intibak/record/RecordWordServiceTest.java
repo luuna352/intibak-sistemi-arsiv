@@ -67,7 +67,7 @@ class RecordWordServiceTest {
                 "Ankara Üniversitesi", "Mühendislik Fakültesi Bilgisayar Mühendisliği", LocalDate.of(2025, 9, 15),
                 PrepStatus.UNKNOWN, DepartmentLanguage.UNKNOWN, RecordStatus.DEGISTIRILIYOR, "Değiştiriliyor",
                 "Üye 1", NOW, null, null, null, 7L, evaluation, decidedClass, decidedClass == null ? null : 3,
-                List.of(), 2026, "2026-2027");
+                List.of(), 2026, "2026-2027", List.of());
     }
 
     @Test

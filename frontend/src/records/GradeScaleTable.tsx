@@ -1,0 +1,65 @@
+import Alert from '@mui/material/Alert'
+import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
+import IconButton from '@mui/material/IconButton'
+import TextField from '@mui/material/TextField'
+import Typography from '@mui/material/Typography'
+import { emptyScaleRow, lettersMissingFromScale, type EditScale } from './gradeScale'
+
+type Props = {
+  rows: EditScale[]
+  onChange: (rows: EditScale[]) => void
+  // Öğrencinin ders listesindeki notlar: tabloda olmayan harfleri göstermek için.
+  grades: (string | null)[]
+  disabled?: boolean
+}
+
+/**
+ * Öğrencinin geldiği üniversitenin not tablosu: her satırda harf ve puan aralığı (transkriptin altında/arkasında
+ * yazar). Şimdilik komisyon elle girer, ileride transkript okuma doldurur. Boş bırakılırsa notlar doğrudan seçilen PT
+ * tablosunda aranır (docs/eslestirme-kurallari.md "Not çevirme").
+ */
+export default function GradeScaleTable({ rows, onChange, grades, disabled }: Props) {
+  const missing = lettersMissingFromScale(rows, grades)
+
+  const update = (key: string, field: 'letter' | 'minScore' | 'maxScore', value: string) =>
+    onChange(rows.map((r) => (r.key === key ? { ...r, [field]: value } : r)))
+
+  return (
+    <Box sx={{ mb: 2 }}>
+      <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+        Öğrencinin not tablosu (geldiği üniversite)
+      </Typography>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+        Transkriptteki not tablosundan her harfin puan aralığını yazın. Öğrenci lehine aralığın üst puanı alınır ve
+        seçilen PT tablosundan (puan için PT1) Yalova notuna çevrilir. Örnek: BB 73-80 → 80 puan → PT1. Boş bırakılırsa
+        not doğrudan PT tablosunda aranır.
+      </Typography>
+      {rows.map((r) => (
+        <Box key={r.key} sx={{ display: 'flex', gap: 1, mb: 1, alignItems: 'center' }}>
+          <TextField size="small" label="Harf" value={r.letter} disabled={disabled} sx={{ width: 90 }}
+            onChange={(e) => update(r.key, 'letter', e.target.value)} />
+          <TextField size="small" label="Alt puan" value={r.minScore} disabled={disabled} sx={{ width: 100 }}
+            slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+            onChange={(e) => update(r.key, 'minScore', e.target.value)} />
+          <TextField size="small" label="Üst puan" value={r.maxScore} disabled={disabled} sx={{ width: 100 }}
+            slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+            onChange={(e) => update(r.key, 'maxScore', e.target.value)} />
+          <IconButton aria-label={`${r.letter || 'satırı'} sil`} disabled={disabled}
+            onClick={() => onChange(rows.filter((x) => x.key !== r.key))}>
+            ✕
+          </IconButton>
+        </Box>
+      ))}
+      <Button size="small" disabled={disabled} onClick={() => onChange([...rows, emptyScaleRow()])}>
+        + Satır ekle
+      </Button>
+      {missing.length > 0 && (
+        <Alert severity="warning" sx={{ mt: 1 }}>
+          Ders listesindeki şu notlar tabloda yok: {missing.join(', ')}. Transkriptteki tabloyu kontrol edin (bu notlar
+          doğrudan PT tablosunda aranır).
+        </Alert>
+      )}
+    </Box>
+  )
+}

@@ -88,6 +88,11 @@ public class IntibakRecord {
     @OrderBy("position")
     private List<IntibakSourceCourse> sourceCourses = new ArrayList<>();
 
+    // V16: öğrencinin geldiği üniversitenin not tablosu (harf -> puan aralığı); kayıtla birlikte kaydedilir.
+    @OneToMany(mappedBy = "record", cascade = CascadeType.ALL, orphanRemoval = true)
+    @OrderBy("position")
+    private List<IntibakGradeScale> gradeScale = new ArrayList<>();
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private RecordStatus status;
@@ -190,6 +195,19 @@ public class IntibakRecord {
 
     public List<IntibakSourceCourse> getSourceCourses() {
         return sourceCourses;
+    }
+
+    /** Öğrencinin not tablosunu ekrandaki haliyle değiştirir (eski satırlar silinir, yenileri eklenir). */
+    public void replaceGradeScale(List<IntibakGradeScale> rows) {
+        gradeScale.clear();
+        for (IntibakGradeScale row : rows) {
+            row.attachTo(this);
+            gradeScale.add(row);
+        }
+    }
+
+    public List<IntibakGradeScale> getGradeScale() {
+        return gradeScale;
     }
 
     /** Kaydın eğitim-öğretim yılı (aralık kontrolü RecordService'te). Kaydın durumunu kendisi değiştirmez. */

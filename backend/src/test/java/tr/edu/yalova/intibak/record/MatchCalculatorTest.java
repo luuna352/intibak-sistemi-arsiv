@@ -60,6 +60,43 @@ class MatchCalculatorTest {
     }
 
     @Test
+    void studentScaleTurnsLetterIntoTopScoreThenPt() {
+        // Öğrencinin üniversitesinde BB = 73-80, AA = 90-100 (Yalova ile aynı harfler, farklı dilimler).
+        List<MatchCalculator.ScaleRow> scale = List.of(
+                new MatchCalculator.ScaleRow("AA", new BigDecimal("90"), new BigDecimal("100")),
+                new MatchCalculator.ScaleRow("BB", new BigDecimal("73"), new BigDecimal("80")),
+                new MatchCalculator.ScaleRow("DD", new BigDecimal("50"), new BigDecimal("55")));
+        // Öğrenci lehine üst sınır: BB -> 80.
+        assertThat(MatchCalculator.scaleScore(" bb ", scale)).isEqualByComparingTo("80");
+        // Sayı ya da tabloda olmayan harf: ilk adım yok.
+        assertThat(MatchCalculator.scaleScore("85", scale)).isNull();
+        assertThat(MatchCalculator.scaleScore("CB", scale)).isNull();
+
+        MatchCalculator.MatchIn bb = new MatchCalculator.MatchIn(true, List.of(incoming("BB", "4", CourseLanguage.TR)),
+                List.of(yalova("4", CourseLanguage.TR)));
+        // 80 -> 75-84 aralığı (BB). Tabloda doğrudan "BB" satırı da var ama iki adımlı çeviri önce gelir.
+        assertThat(MatchCalculator.evaluate(bb, ROWS, scale, PASSED, TR).grade()).isEqualTo(YalovaGrade.BB);
+        // DD 50-55 -> 55: PT tablosunda 50-74 arası boşluk; öğrenci lehine üstteki aralık (BB).
+        MatchCalculator.MatchIn dd = new MatchCalculator.MatchIn(true, List.of(incoming("DD", "4", CourseLanguage.TR)),
+                List.of(yalova("4", CourseLanguage.TR)));
+        assertThat(MatchCalculator.evaluate(dd, ROWS, scale, PASSED, TR).grade()).isEqualTo(YalovaGrade.BB);
+        // Tablo yoksa bugünkü gibi: "DD" harfi PT tablosunda aranır, yok -> eksik bilgi.
+        assertThat(MatchCalculator.evaluate(dd, ROWS, List.of(), PASSED, TR).problems()).hasSize(1);
+    }
+
+    @Test
+    void studentScaleNeedsAScoreTable() {
+        // Seçilen tabloda puan aralığı yok (sadece harf): 80 puan çevrilemez, PT1 seçilmesi söylenir.
+        List<GradeTableRow> lettersOnly = List.of(new GradeTableRow(0, "A1", null, null, YalovaGrade.AA));
+        MatchCalculator.MatchIn bb = new MatchCalculator.MatchIn(true, List.of(incoming("BB", "4", CourseLanguage.TR)),
+                List.of(yalova("4", CourseLanguage.TR)));
+        List<MatchCalculator.ScaleRow> scale = List.of(
+                new MatchCalculator.ScaleRow("BB", null, new BigDecimal("80")));
+        assertThat(MatchCalculator.evaluate(bb, lettersOnly, scale, PASSED, TR).problems())
+                .singleElement().asString().contains("80 puan", "PT1");
+    }
+
+    @Test
     void scoreInGapGetsTheHigherGradeForTheStudent() {
         // 89.5 hiçbir aralıkta değil: 85-89 (BA) ile 90-100 (AA) arasında; öğrenci lehine AA.
         assertThat(MatchCalculator.convert("89.5", ROWS)).isEqualTo(YalovaGrade.AA);

@@ -39,6 +39,23 @@ sayılamaz (eksik bilgi). "Sayıldı mı?" kutusu satırı silmeden sayımdan ç
 > Kullanıcı (23 Kasım): "Komisyon değiştirebilir olsun. Sistem önersin. Sistemde her şey değiştirilebilir olacak, bu
 > derslerle alakalı şeylerde esnek olacak yani. Öneri ve kolaylık için yapılıyor bu sistem, işleri hızlandırmak için."
 
+## Not çevirme (25 Kasım kararı)
+
+Hocanın ses kayıtlarından (Standard recording 6, 1-3. parça) ve kullanıcının onayıyla:
+
+1. **Ayarlar'da sadece EK-1'in üç tablosu durur** (PT1 100'lük, PT2 A/A-/B+, PT3 A1-F3), şu anki gibi. Üniversiteye
+   özel tablo ayarlara konmaz, saklanıp başka kayıtta önerilmez.
+2. **Öğrencinin kendi üniversitesinin not tablosu kayda aittir** (harf → puan aralığı, ör. BB = 73-80). Öğrencinin
+   transkriptinden okunur: şimdilik komisyon elle girer, ileride yerel model (Ollama/Qwen) transkriptten okuyup
+   doldurur. Komisyon her zaman görür ve düzeltir. Her kayıt kendi tablosunu taşır, kayıtlar arasında paylaşılmaz.
+3. **İki adımlı çeviri:** öğrencinin harfi → kendi tablosundaki aralık → **aralığın üst sınırı** (öğrenci lehine) →
+   Ayarlar'daki EK-1 tablosu (puan olduğu için PT1) → Yalova harfi. Örnek: BB 73-80 → 80 → PT1 → Yalova harfi.
+4. Böylece karşı kurum AA-FF kullansa da not çevrilir; harfler aynı ama puan dilimleri farklıysa Yalova harfi düşebilir
+   ya da yükselebilir.
+5. **PT4:** hiçbir tabloya uymayan not sistemleri için komisyon Ayarlar > Not tabloları'nda elle yeni tablo
+   tanımlayabilir (PDF'ten okunmaz). Sistemde yeni tablo ekleme zaten var.
+6. Kayıtta öğrencinin not tablosu girilmediyse bugünkü gibi not doğrudan seçilen PT tablosunda aranır.
+
 ## Uygulama ayrıntıları
 
 - **Dersin dili:** adından anlaşılır; formdaki "Dil" alanını (TR/EN) komisyon ada bakarak seçer.
@@ -109,6 +126,11 @@ sayılamaz (eksik bilgi). "Sayıldı mı?" kutusu satırı silmeden sayımdan ç
 
 - **DGS = 5. dönem:** hoca "5. dönem miydi tam emin değilim, Aykut Bey'e / yönetmeliğe sorun" dedi. Sistem şu an DGS'yi
   5. döneme yerleştiriyor; Aykut Bey'e sorulacak.
+- **PT2 ve PT3 ne zaman kullanılır?** İki adımlı çeviride puan PT1'den geçer. Muhtemelen PT2/PT3, öğrencinin
+  belgesinde puan tablosu yoksa ve notu doğrudan A/A-/B+ ya da A1-F3 biçimindeyse kullanılır (kullanıcı: "muhtemelen
+  böyle"). Hocaya / ses kayıtlarına sorulacak. Sistem şimdilik bu şekilde çalışır (kural 6).
+- **DC/DD şartlı mı?** Kullanıcı "şartlı sayılır" dedi; ses kayıtlarında şart geçmiyor, formdaki örnekte DD notlu
+  dersler kabul edilmiş. Sistem şu an DC/DD'yi sayar.
 
 ## Uygulanmayan öneriler (kullanıcı onaylarsa eklenir)
 

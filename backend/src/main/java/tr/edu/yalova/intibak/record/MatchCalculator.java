@@ -17,7 +17,8 @@ import tr.edu.yalova.intibak.grade.YalovaGrade;
 
 /**
  * İntibak formunun hesapları (veritabanına dokunmaz, sadece hesaplar; bu yüzden kolay test edilir):
- * 1) Karşı kurum notunu seçilen PT tablosuyla Yalova harf notuna çevirir.
+ * 1) Karşı kurum notunu seçilen PT tablosuyla Yalova harf notuna çevirir. Kayıtta öğrencinin üniversitesinin not
+ *    tablosu varsa önce harf o tablodaki aralığın üst puanına çevrilir, puan PT tablosundan geçer (iki adım).
  * 2) Bir satırda birden çok karşı ders varsa (çoğa-bir) notları kredi ağırlıklı birleştirir.
  * 3) Satırın sorunlarını iki gruba ayırır: eksik bilgi (problems: hesap yapılamaz, satır sayılamaz) ve kural
  *    önerisi (warnings: kurala göre "sayılmaz" önerilir ama komisyon yine de sayabilir; kural 8).
@@ -66,6 +67,10 @@ final class MatchCalculator {
     record MatchIn(boolean counted, List<CourseIn> incoming, List<CourseIn> yalova) {
     }
 
+    /** Öğrencinin üniversitesinin not tablosundaki bir satır: harf ve puan aralığı (ör. BB 73-80). */
+    record ScaleRow(String letter, BigDecimal min, BigDecimal max) {
+    }
+
     /**
      * Bir satırın sonucu: her karşı dersin Yalova karşılığı (çevrilemediyse null), satırın birleşik notu,
      * satırdaki Yalova derslerinin kredi toplamı, eksik bilgiler (problems: satır sayılamaz) ve kural önerileri
@@ -93,10 +98,16 @@ final class MatchCalculator {
      */
     static Evaluation evaluate(List<MatchIn> matches, List<GradeTableRow> rows, TransferType transferType,
             PrepStatus prep, DepartmentLanguage department) {
+        return evaluate(matches, rows, List.of(), transferType, prep, department);
+    }
+
+    /** scale: öğrencinin üniversitesinin not tablosu (boşsa not doğrudan PT tablosunda aranır). */
+    static Evaluation evaluate(List<MatchIn> matches, List<GradeTableRow> rows, List<ScaleRow> scale,
+            TransferType transferType, PrepStatus prep, DepartmentLanguage department) {
         List<MatchResult> results = new ArrayList<>();
         BigDecimal countedCredit = BigDecimal.ZERO;
         for (MatchIn match : matches) {
-            MatchResult result = evaluate(match, rows, prep, department);
+            MatchResult result = evaluate(match, rows, scale, prep, department);
             results.add(result);
             // Eksik bilgili satır "sayıldı" işaretli olsa bile toplama girmez (kaydetmede de engellenir). Kural
             // uyarısı olan satır ise komisyon "sayıldı" dediyse toplama girer.
@@ -108,6 +119,11 @@ final class MatchCalculator {
     }
 
     static MatchResult evaluate(MatchIn match, List<GradeTableRow> rows, PrepStatus prep,
+            DepartmentLanguage department) {
+        return evaluate(match, rows, List.of(), prep, department);
+    }
+
+    static MatchResult evaluate(MatchIn match, List<GradeTableRow> rows, List<ScaleRow> scale, PrepStatus prep,
             DepartmentLanguage department) {
         List<String> problems = new ArrayList<>();
         if (match.incoming().isEmpty()) {
@@ -126,8 +142,13 @@ final class MatchCalculator {
             if (course.grade() == null || course.grade().isBlank()) {
                 problems.add(course.name() + ": not girilmedi.");
             } else if (rows != null) {
-                converted = convert(course.grade(), rows);
-                if (converted == null) {
+                BigDecimal top = scaleScore(course.grade(), scale);
+                converted = top != null ? convert(top.toPlainString(), rows) : convert(course.grade(), rows);
+                if (converted == null && top != null) {
+                    problems.add(course.name() + ": \"" + course.grade().trim() + "\" öğrencinin not tablosunda "
+                            + top.stripTrailingZeros().toPlainString() + " puan; bu puan seçilen tabloda yok. Puan"
+                            + " tablosu (PT1, 100'lük) seçin.");
+                } else if (converted == null) {
                     problems.add(course.name() + ": \"" + course.grade().trim() + "\" notu seçilen tabloda yok. Başka bir PT tablosu"
                             + " seçin; hiçbir tablo uymuyorsa dekanlığa/manuel incelemeye aktarılmalı.");
                 }
@@ -267,6 +288,22 @@ final class MatchCalculator {
         return rows.stream()
                 .filter(r -> r.getSourceLetter() != null && r.getSourceLetter().toUpperCase(TR).equals(letter))
                 .map(GradeTableRow::getTargetLetter)
+                .findFirst()
+                .orElse(null);
+    }
+
+    /**
+     * İki adımlı çevirinin ilk adımı: harf notu öğrencinin üniversitesinin tablosunda varsa aralığın üst sınırı
+     * (öğrenci lehine; BB 73-80 -> 80). Not sayıysa ya da tabloda yoksa null (not doğrudan PT tablosunda aranır).
+     */
+    static BigDecimal scaleScore(String grade, List<ScaleRow> scale) {
+        if (grade == null || scale == null || parse(grade.trim()) != null) {
+            return null;
+        }
+        String letter = grade.trim().toUpperCase(TR);
+        return scale.stream()
+                .filter(r -> r.letter() != null && r.max() != null && r.letter().trim().toUpperCase(TR).equals(letter))
+                .map(ScaleRow::max)
                 .findFirst()
                 .orElse(null);
     }

@@ -115,6 +115,43 @@ class RecordServiceTest {
     }
 
     @Test
+    void savesStudentGradeScaleAndUsesItInTheEvaluation() {
+        when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        GradeTable pt1 = new GradeTable("PT1", "100'lük", GradeSystem.SCORE, "x", NOW);
+        pt1.replace("100'lük", List.of(new GradeTableRow(0, null, new BigDecimal("75"), new BigDecimal("84"), YalovaGrade.BB),
+                new GradeTableRow(1, null, new BigDecimal("85"), new BigDecimal("100"), YalovaGrade.AA)), "x", NOW);
+        when(gradeTables.existsById(1L)).thenReturn(true);
+        when(gradeTables.findById(1L)).thenReturn(Optional.of(pt1));
+        RecordService.MatchInput match = new RecordService.MatchInput(true,
+                List.of(new RecordService.CourseInput(null, "Fizik", new BigDecimal("4"), null, CourseLanguage.TR, "BA",
+                        null)),
+                List.of(new RecordService.CourseInput("BSM103", "Fizik", new BigDecimal("4"), null, CourseLanguage.TR,
+                        null, null)));
+        List<RecordService.ScaleInput> scale = List.of(
+                new RecordService.ScaleInput(" BA ", new BigDecimal("80"), new BigDecimal("85")));
+
+        RecordService.Detail saved = service.create(new RecordService.Input(VALID_TC, "Ayşe", TransferType.YATAY, null,
+                null, null, null, null, 1L, null, List.of(match), null, null, true, null, null, scale), "Üye 1");
+
+        // BA -> öğrenci lehine 85 -> PT1'de 85-100 -> AA.
+        assertThat(saved.evaluation().matches().get(0).grade()).isEqualTo(YalovaGrade.AA);
+        assertThat(saved.gradeScale()).containsExactly(
+                new RecordService.ScaleView("BA", new BigDecimal("80"), new BigDecimal("85")));
+
+        // Aynı harf iki kez ya da alt puan üst puandan büyük: kaydedilmez.
+        List<RecordService.ScaleInput> twice = List.of(new RecordService.ScaleInput("BA", null, new BigDecimal("85")),
+                new RecordService.ScaleInput("ba", null, new BigDecimal("80")));
+        assertThatThrownBy(() -> service.create(new RecordService.Input(VALID_TC, "Ayşe", TransferType.YATAY, null,
+                null, null, null, null, null, null, List.of(), null, null, true, null, null, twice), "Üye 1"))
+                .hasMessageContaining("iki kez");
+        List<RecordService.ScaleInput> reversed = List.of(
+                new RecordService.ScaleInput("BA", new BigDecimal("90"), new BigDecimal("85")));
+        assertThatThrownBy(() -> service.create(new RecordService.Input(VALID_TC, "Ayşe", TransferType.YATAY, null,
+                null, null, null, null, null, null, List.of(), null, null, true, null, null, reversed), "Üye 1"))
+                .hasMessageContaining("alt puanı üst puandan büyük");
+    }
+
+    @Test
     void invalidInputIsRejected() {
         assertThatThrownBy(() -> RecordService.validate(input("10000000147", "Ayşe")))
                 .isInstanceOf(BadRequestException.class).hasMessageContaining("TC");

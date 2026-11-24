@@ -12,7 +12,9 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { api, downloadPost } from '../api/client'
 import CourseBoard from '../records/CourseBoard'
+import GradeScaleTable from '../records/GradeScaleTable'
 import GradeTablePreview from '../records/GradeTablePreview'
+import { scaleToSend, toEditScale, type EditScale, type ScaleView } from '../records/gradeScale'
 import MatchTable from '../records/MatchTable'
 import RecordDocuments from '../records/RecordDocuments'
 import SameStudentRecords from '../records/SameStudentRecords'
@@ -58,6 +60,8 @@ type Detail = RecordDetail & {
   // Kaydın eğitim-öğretim yılı (V15): 2026 = "2026-2027"; aktif yıl sonradan değişse de kayıt kendi yılında kalır.
   academicStartYear: number
   academicYearLabel: string
+  // Öğrencinin üniversitesinin not tablosu (V16).
+  gradeScale: ScaleView[]
 }
 
 // Komisyonun seçebileceği sınıf/dönemler: 1. sınıf (1. ve 2. dönem) ... 4. sınıf (7. ve 8. dönem). Değer "2-3" gibi.
@@ -124,6 +128,8 @@ export default function RecordFormPage() {
   const [planCourses, setPlanCourses] = useState<PlanCourse[]>([])
   // Öğrencinin ders listesi (sol sütun) ve eşleştirme satırları; satırlardaki karşı dersler listeye key ile bağlı.
   const [sources, setSources] = useState<EditSource[]>([])
+  // Öğrencinin üniversitesinin not tablosu (harf -> puan aralığı); hesapta üst puan kullanılır.
+  const [scale, setScale] = useState<EditScale[]>([])
   const [matches, setMatches] = useState<EditMatch[]>([])
   // Öğrencinin ders içeriklerinin bölümleri ("Belgede bul" için): kayıtlı içerik belgesinden ya da içerikler
   // transkriptteyse transkriptten okunur (RecordDocuments).
@@ -189,6 +195,7 @@ export default function RecordFormPage() {
           departmentLanguage: form.departmentLanguage,
           gradeTableId: gradeTableId === '' ? null : Number(gradeTableId),
           sourceCourses: list.map(toSourceInput),
+          gradeScale: scaleToSend(scale),
           matches: matches.map((m) => toMatchInput(m, indexOf)),
         },
       })
@@ -202,7 +209,7 @@ export default function RecordFormPage() {
         })
     }, 500)
     return () => clearTimeout(timer)
-  }, [form.transferType, form.prepStatus, form.departmentLanguage, gradeTableId, sources, matches])
+  }, [form.transferType, form.prepStatus, form.departmentLanguage, gradeTableId, sources, matches, scale])
 
   // Geçerli sınıf: komisyon karar verdiyse o, vermediyse sistemin önerisi. Plan önerisi bu sınıfa göre yapılır.
   const decided = PLACEMENTS.find((p) => p.value === placementChoice)
@@ -221,6 +228,7 @@ export default function RecordFormPage() {
     setRecord(d)
     setForm(toForm(d))
     setGradeTableId(d.gradeTableId === null ? '' : String(d.gradeTableId))
+    setScale(d.gradeScale.map(toEditScale))
     setPlanId(d.planId === null ? '' : String(d.planId))
     // Kayıttaki ders listesi ekrana alınır; karşı dersler listedeki sırasıyla (source) bağlanır. V14'ten önce
     // açılmış kayıtlarda karşı dersin listede yeri yoktur (source boş): o ders listenin sonuna eklenir.
@@ -260,6 +268,7 @@ export default function RecordFormPage() {
       gradeTableId: gradeTableId === '' ? null : Number(gradeTableId),
       planId: planId === '' ? null : Number(planId),
       sourceCourses: list.map(toSourceInput),
+      gradeScale: scaleToSend(scale),
       matches: matches.map((m) => toMatchInput(m, indexOf)),
       placementClassLevel: decided?.classLevel ?? null,
       placementSemester: decided?.semester ?? null,
@@ -419,6 +428,7 @@ export default function RecordFormPage() {
             ))}
           </TextField>
         </Box>
+        <GradeScaleTable rows={scale} onChange={setScale} grades={sources.map((x) => x.grade)} disabled={cancelled} />
         {plans.length === 0 && (
           <Alert severity="warning" sx={{ mb: 2 }}>
             Henüz ders planı yüklenmemiş. Ayarlar &gt; Ders planları'ndan yükleyin.
@@ -432,7 +442,8 @@ export default function RecordFormPage() {
         <MatchTable matches={matches} onChange={setMatches} results={evaluation?.matches ?? []} sources={sources}
           planCourses={planCourses} sections={sections} disabled={cancelled} />
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          Notlar seçilen PT tablosuyla Yalova notuna çevrilir. Puan iki aralığın arasında kalırsa ya da birleştirilen
+          Notlar seçilen PT tablosuyla Yalova notuna çevrilir (öğrencinin not tablosu girildiyse önce harfin üst puanı
+          alınır). Puan iki aralığın arasında kalırsa ya da birleştirilen
           derslerin ortalaması iki harf arasında kalırsa öğrenci lehine üstteki not verilir. İngilizce Yalova dersi
           Türkçe dersle ve FD/FF/DZ notuyla sistem "sayılmaz" önerir; komisyon yine de sayabilir.
         </Typography>
