@@ -66,8 +66,12 @@ export default function ContentComparison({ match, result, sections, sources, on
     setNotFound(found ? notFound.filter((k) => k !== key) : [...notFound.filter((k) => k !== key), key])
   }
 
+  // unmountOnExit: bölüm kapalıyken içi (yazı kutuları, konu kutucukları) hiç çizilmez, açılınca çizilir. 36 satırlık
+  // kayıtta kapalı bölümler de çiziliyordu (yaklaşık 4.600 öğe, 144 yazı kutusu) ve kayıt açılırken sayfa saniyelerce
+  // kilitleniyordu. Açık/kapalı bilgisi ve içerikler bu bileşende ve formda durduğu için kapatınca kaybolmaz.
   return (
-    <Accordion expanded={open ?? result?.basis === 'CONTENT'} onChange={(_, v) => setOpen(v)} disableGutters variant="outlined" sx={{ mt: 1 }}>
+    <Accordion expanded={open ?? result?.basis === 'CONTENT'} onChange={(_, v) => setOpen(v)} disableGutters variant="outlined" sx={{ mt: 1 }}
+      slotProps={{ transition: { unmountOnExit: true } }}>
       <AccordionSummary expandIcon={<ExpandMore />}>
         <Typography variant="body2">
           <b>İçerik karşılaştırması</b> · {summary}
