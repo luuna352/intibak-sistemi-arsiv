@@ -79,9 +79,12 @@ public class RecordService {
             String grade, YalovaGrade convertedGrade, List<TopicView> topics, Integer source, String semester) {
     }
 
-    /** Öğrencinin transkriptindeki bir ders (V14; eşleşmeyenler de listede durur). */
+    /**
+     * Öğrencinin transkriptindeki bir ders (V14; eşleşmeyenler de listede durur). id: dersin kalıcı kimliği (V19);
+     * ekran kaydederken geri gönderir, böylece ders silinip yeniden yazılmaz, yerinde güncellenir.
+     */
     public record SourceCourseView(String code, String name, String semester, BigDecimal credit, BigDecimal ects,
-            CourseLanguage language, String grade) {
+            CourseLanguage language, String grade, Long id) {
     }
 
     /**
@@ -140,9 +143,19 @@ public class RecordService {
         }
     }
 
-    /** Öğrencinin ders listesindeki bir ders (formdaki iki sütunlu ekranın sol tarafı). */
+    /**
+     * Öğrencinin ders listesindeki bir ders (formdaki iki sütunlu ekranın sol tarafı). id: kayıtta zaten olan dersin
+     * kimliği (yeni eklenen satırda boş). Eşleştirmedeki karşı ders bu listeye istekteki sırasıyla (source) bağlanır;
+     * kaydedilirken bağlantı dersin kimliğine çevrilir.
+     */
     public record SourceCourseInput(String code, String name, String semester, BigDecimal credit, BigDecimal ects,
-            CourseLanguage language, String grade) {
+            CourseLanguage language, String grade, Long id) {
+
+        /** Yeni ders (kimliği yok; testlerde kısa yol). */
+        public SourceCourseInput(String code, String name, String semester, BigDecimal credit, BigDecimal ects,
+                CourseLanguage language, String grade) {
+            this(code, name, semester, credit, ects, language, grade, null);
+        }
     }
 
     public record MatchInput(Boolean counted, List<CourseInput> incoming, List<CourseInput> yalova) {
@@ -259,18 +272,21 @@ public class RecordService {
 
     @Transactional
     public Detail create(Input input, String actorName) {
-        Prepared prepared = prepare(input);
+        Prepared prepared = prepare(input, null);
         IntibakRecord record = new IntibakRecord(prepared.info(), actorName, Instant.now(clock));
         // Formda yıl seçilmediyse kayıt bu yılın (ayarlardaki aktif yılın) formudur.
         record.setAcademicStartYear(input.academicStartYear() == null ? activeYear.startYear()
                 : input.academicStartYear());
         record.replaceSourceCourses(prepared.sources());
         record.replaceGradeScale(prepared.scale());
-        record.replaceMatches(input.gradeTableId(), input.planId(), prepared.matches());
-        record.decidePlacement(input.placementClassLevel(), input.placementSemester());
+        // Önce kayıt ve ders listesi yazılır: eşleştirmedeki karşı dersler listedeki derslere kimlikle bağlanacağı
+        // için o dersler veritabanında önce oluşmalı (V19).
+        IntibakRecord saved = repository.save(record);
+        saved.replaceMatches(input.gradeTableId(), input.planId(), prepared.matches());
+        saved.decidePlacement(input.placementClassLevel(), input.placementSemester());
         // Ekranda onaylanan hesabın yerleşim kısmı da saklanır (satırların sonucu prepare'de satırlara yazıldı).
-        record.storeSuggestedPlacement(prepared.placement());
-        return toDetail(repository.save(record));
+        saved.storeSuggestedPlacement(prepared.placement());
+        return toDetail(saved);
     }
 
     @Transactional
@@ -279,14 +295,18 @@ public class RecordService {
         if (record.isCancelled()) {
             throw new BadRequestException("İptal edilmiş kayıt değiştirilemez. Önce iptali geri alın.");
         }
-        Prepared prepared = prepare(input);
+        Prepared prepared = prepare(input, record);
         record.update(prepared.info(), actorName, Instant.now(clock));
         // Yıl gelmezse kaydın kendi yılı kalır: aktif yıl değişti diye eski kaydın yılı değişmez.
         if (input.academicStartYear() != null) {
             record.setAcademicStartYear(input.academicStartYear());
         }
+        // Sıra önemli (V19): eski eşleştirme satırları silinir, ders listesi güncellenir ve veritabanına yazılır (yeni
+        // dersler kimlik alır), sonra yeni satırlar bu derslere kimlikle bağlanarak eklenir.
+        record.clearMatches();
         record.replaceSourceCourses(prepared.sources());
         record.replaceGradeScale(prepared.scale());
+        repository.flush();
         record.replaceMatches(input.gradeTableId(), input.planId(), prepared.matches());
         record.decidePlacement(input.placementClassLevel(), input.placementSemester());
         // Ekranda onaylanan hesabın yerleşim kısmı da saklanır (satırların sonucu prepare'de satırlara yazıldı).
@@ -346,7 +366,8 @@ public class RecordService {
      * Kaydetmeden önceki kontroller (sırayla): onay kutusu, öğrenci bilgileri, PT ve plan, her dersin alanları,
      * "sayıldı" işaretli satırlarda eksik bilgi olmaması (kural uyarısı engel değil: karar komisyonun). Bir kural tutmazsa hiçbir şey kaydedilmez.
      */
-    private Prepared prepare(Input in) {
+    // existing: değiştirilen kayıt (yeni kayıtta null); ders listesindeki satırlar kimlikleriyle bunda aranır.
+    private Prepared prepare(Input in, IntibakRecord existing) {
         if (in == null || !Boolean.TRUE.equals(in.confirmed())) {
             throw new BadRequestException("Kaydetmek için \"Kontrol ettim / Onaylıyorum\" kutusu işaretlenmeli.");
         }
@@ -374,7 +395,7 @@ public class RecordService {
         }
         List<IntibakSourceCourse> sourceEntities = new ArrayList<>();
         for (int i = 0; i < sources.size(); i++) {
-            sourceEntities.add(sourceCourse(i, sources.get(i)));
+            sourceEntities.add(sourceCourse(i, sources.get(i), existing));
         }
 
         List<MatchInput> inputs = in.matches() == null ? List.of() : in.matches();
@@ -387,7 +408,12 @@ public class RecordService {
             List<CourseInput> yalova = m.yalova() == null ? List.of() : m.yalova();
             List<IntibakMatchCourse> courses = new ArrayList<>();
             for (CourseInput c : incoming) {
-                courses.add(course(courses.size(), MatchSide.INCOMING, resolveStrict(c, sources, prefix), prefix));
+                CourseInput resolved = resolveStrict(c, sources, prefix);
+                IntibakMatchCourse course = course(courses.size(), MatchSide.INCOMING, resolved, prefix);
+                // Karşı ders listedeki dersin kendisine bağlanır (sıra numarasına değil; V19).
+                course.linkToSource(resolved.source() == null ? null : sourceEntities.get(resolved.source()),
+                        text(resolved.semester(), 20, prefix + course.getName() + " yarıyılı"));
+                courses.add(course);
             }
             for (CourseInput c : yalova) {
                 courses.add(course(courses.size(), MatchSide.YALOVA, c, prefix));
@@ -469,8 +495,11 @@ public class RecordService {
         return in == null || in.sourceCourses() == null ? List.of() : in.sourceCourses();
     }
 
-    /** Öğrencinin ders listesindeki bir satır: ad zorunlu, sayılar 0-999.9, dil boşsa TR. */
-    private static IntibakSourceCourse sourceCourse(int position, SourceCourseInput s) {
+    /**
+     * Öğrencinin ders listesindeki bir satır: ad zorunlu, sayılar 0-999.9, dil boşsa TR. Kimliği verilmiş ve kayıtta
+     * bulunan ders yerinde güncellenir (kimliği değişmez); kimliksiz ya da bu kayda ait olmayan kimlik yeni ders olur.
+     */
+    private static IntibakSourceCourse sourceCourse(int position, SourceCourseInput s, IntibakRecord existing) {
         String prefix = "Öğrencinin ders listesi " + (position + 1) + ". satır: ";
         String name = s == null ? null : text(s.name(), 200, prefix + "ders adı");
         if (name == null) {
@@ -478,9 +507,17 @@ public class RecordService {
         }
         checkNumber(s.credit(), prefix + name + " kredisi");
         checkNumber(s.ects(), prefix + name + " AKTS'si");
-        return new IntibakSourceCourse(position, text(s.code(), 20, prefix + "ders kodu"), name,
-                text(s.semester(), 20, prefix + name + " yarıyılı"), s.credit(), s.ects(),
-                s.language() == null ? CourseLanguage.TR : s.language(), text(s.grade(), 10, prefix + name + " notu"));
+        String code = text(s.code(), 20, prefix + "ders kodu");
+        String semester = text(s.semester(), 20, prefix + name + " yarıyılı");
+        CourseLanguage language = s.language() == null ? CourseLanguage.TR : s.language();
+        String grade = text(s.grade(), 10, prefix + name + " notu");
+        IntibakSourceCourse old = existing == null || s.id() == null ? null
+                : existing.getSourceCourses().stream().filter(c -> s.id().equals(c.getId())).findFirst().orElse(null);
+        if (old != null) {
+            old.update(position, code, name, semester, s.credit(), s.ects(), language, grade);
+            return old;
+        }
+        return new IntibakSourceCourse(position, code, name, semester, s.credit(), s.ects(), language, grade);
     }
 
     /**
@@ -552,9 +589,6 @@ public class RecordService {
         String grade = side == MatchSide.INCOMING ? text(c.grade(), 10, prefix + name + " notu") : null;
         IntibakMatchCourse course = new IntibakMatchCourse(position, side, text(c.code(), 20, prefix + "ders kodu"),
                 name, c.credit(), c.ects(), c.language() == null ? CourseLanguage.TR : c.language(), grade);
-        if (side == MatchSide.INCOMING) {
-            course.linkToSource(c.source(), text(c.semester(), 20, prefix + name + " yarıyılı"));
-        }
         List<MatchCalculator.Topic> topics = topics(c, side);
         if (topics.size() > MAX_TOPICS) {
             throw new BadRequestException(prefix + name + ": en fazla " + MAX_TOPICS + " konu girilebilir.");
@@ -696,7 +730,8 @@ public class RecordService {
                 .toList();
         List<List<Link>> links = r.getMatches().stream()
                 .map(m -> m.coursesOn(MatchSide.INCOMING).stream()
-                        .map(c -> new Link(c.getSourcePosition(), c.getSemester())).toList())
+                        .map(c -> new Link(indexOf(r.getSourceCourses(), c.getSourceCourse()), c.getSemester()))
+                        .toList())
                 .toList();
         // Şu anki tablo ve kurallarla hesap: uyarılar ve öneriler buradan gelir.
         Evaluation live = evaluation(ins, links, rowsOf(r.getGradeTableId()), toCalcScale(r.getGradeScale()),
@@ -705,7 +740,7 @@ public class RecordService {
         Evaluation evaluation = stored(r, live);
         List<SourceCourseView> sources = r.getSourceCourses().stream()
                 .map(s -> new SourceCourseView(s.getCode(), s.getName(), s.getSemester(), s.getCredit(), s.getEcts(),
-                        s.getLanguage(), s.getGrade()))
+                        s.getLanguage(), s.getGrade(), s.getId()))
                 .toList();
         return new Detail(r.getId(), r.getTcNo(), r.getFullName(), r.getTransferType(), r.getTransferType().label(),
                 r.getUniversity(), r.getFacultyDepartment(), r.getRegistrationDate(), r.getPrepStatus(),
@@ -765,6 +800,23 @@ public class RecordService {
             }
         }
         return true;
+    }
+
+    /**
+     * Bağlı dersin listedeki sırası (ekran bağlantıyı bu sırayla kurar); bağlı değilse ya da ders listeden silindiyse
+     * null. Kimlikle karşılaştırılır: veritabanından okunan bağlantı, listedeki nesnenin vekili (proxy) olabilir.
+     */
+    private static Integer indexOf(List<IntibakSourceCourse> list, IntibakSourceCourse course) {
+        if (course == null) {
+            return null;
+        }
+        for (int i = 0; i < list.size(); i++) {
+            IntibakSourceCourse s = list.get(i);
+            if (s == course || (course.getId() != null && course.getId().equals(s.getId()))) {
+                return i;
+            }
+        }
+        return null;
     }
 
     private static boolean sameNumber(BigDecimal a, BigDecimal b) {

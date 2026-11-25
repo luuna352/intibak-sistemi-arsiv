@@ -80,7 +80,7 @@ flowchart LR
     UI["React SPA<br/>(Vite dev server :5173)"] -- "/api (JSON, session + CSRF)" --> API["Spring Boot REST API<br/>(:8080)"]
     API --> CALC["MatchCalculator<br/>rules, grades, placement"]
     API --> DOCS["Document readers<br/>POI / PDFBox"]
-    API -- "JPA" --> DB[("PostgreSQL 17<br/>Flyway V1–V18")]
+    API -- "JPA" --> DB[("PostgreSQL 17<br/>Flyway V1–V19")]
 ```
 
 - **Single source of truth for rules.** All matching, grade and placement rules live in the backend
@@ -161,7 +161,7 @@ backend/
     setting/      active academic year
     user/ security/ common/ system/
   src/main/resources/
-    db/migration/ Flyway migrations (V1–V18)
+    db/migration/ Flyway migrations (V1–V19)
     templates/    Word template of the official form
 frontend/
   src/pages/      screens (records, form, settings)

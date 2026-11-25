@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -16,6 +17,7 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 import tr.edu.yalova.intibak.common.BadRequestException;
 import tr.edu.yalova.intibak.curriculum.CourseLanguage;
@@ -377,6 +379,49 @@ class RecordServiceTest {
                 null, null, null, null, List.of(), null, null, true,
                 List.of(new RecordService.SourceCourseInput(null, " ", null, null, null, null, null)));
         assertThatThrownBy(() -> service.create(noName, "x")).hasMessageContaining("1. satır: ders adı girilmeli");
+    }
+
+    /**
+     * V19: kayıt değiştirilince öğrencinin listesindeki dersler silinip yeniden yazılmaz; kimliğiyle gelen ders aynı
+     * nesne (aynı veritabanı satırı) olarak güncellenir. Eşleştirmedeki karşı ders sıra numarasına değil dersin
+     * kendisine bağlanır: liste sırası değişse de doğru derse bağlı kalır.
+     */
+    @Test
+    void sourceCoursesKeepTheirIdentityAndMatchesLinkToThem() {
+        IntibakRecord record = existing();
+        IntibakSourceCourse physics = new IntibakSourceCourse(0, null, "Fizik I", "1", null, null, CourseLanguage.TR,
+                "BB");
+        IntibakSourceCourse chemistry = new IntibakSourceCourse(1, null, "Kimya", "1", null, null, CourseLanguage.TR,
+                "CC");
+        // Veritabanının verdiği kimlikler (testte elle).
+        ReflectionTestUtils.setField(physics, "id", 10L);
+        ReflectionTestUtils.setField(chemistry, "id", 11L);
+        record.replaceSourceCourses(List.of(physics, chemistry));
+
+        // Fizik listeden çıkarıldı, Kimya başa geçti (kimliğiyle), yeni Biyoloji eklendi; satır Kimya'ya bağlı.
+        List<RecordService.SourceCourseInput> sources = List.of(
+                new RecordService.SourceCourseInput(null, "Kimya", "2", null, null, null, "CB", 11L),
+                new RecordService.SourceCourseInput(null, "Biyoloji", "1", null, null, null, "AA"));
+        RecordService.MatchInput match = new RecordService.MatchInput(false,
+                List.of(new RecordService.CourseInput(null, null, null, null, null, null, null, null, 0)),
+                List.of(new RecordService.CourseInput("BSM105", "Kimya", new BigDecimal("3"), null, CourseLanguage.TR,
+                        null, null)));
+        RecordService.Detail updated = service.update(1L, new RecordService.Input(VALID_TC, "Ayşe", TransferType.YATAY,
+                null, null, null, null, null, null, null, List.of(match), null, null, true, sources), "Üye 2");
+
+        assertThat(record.getSourceCourses()).hasSize(2);
+        assertThat(record.getSourceCourses().get(0)).isSameAs(chemistry);
+        assertThat(chemistry.getPosition()).isZero();
+        assertThat(chemistry.getGrade()).isEqualTo("CB");
+        assertThat(record.getSourceCourses().get(1).getName()).isEqualTo("Biyoloji");
+        assertThat(record.getMatches().get(0).coursesOn(MatchSide.INCOMING).get(0).getSourceCourse())
+                .isSameAs(chemistry);
+        // Ekrana kimlik ve listedeki sıra gider.
+        assertThat(updated.sourceCourses().get(0).id()).isEqualTo(11L);
+        assertThat(updated.evaluation().matches().get(0).incoming().get(0).source()).isEqualTo(0);
+        assertThat(updated.evaluation().matches().get(0).incoming().get(0).grade()).isEqualTo("CB");
+        // Yeni dersler kimlik alsın diye satırlar eklenmeden önce liste veritabanına yazılır.
+        verify(repository).flush();
     }
 
     @Test

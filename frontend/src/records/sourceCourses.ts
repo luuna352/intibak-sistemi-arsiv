@@ -22,12 +22,16 @@ export type SourceCourseView = {
   ects: number | null
   language: Language
   grade: string | null
+  // Dersin kalıcı kimliği (V19): kaydederken geri gönderilir, ders yerinde güncellenir.
+  id: number | null
 }
 
 // Ekranda düzenlenen ders: kutular metin tutar. key: eşleştirmedeki karşı ders bu numarayla listedeki derse bağlanır
 // (dizideki sıra değil; satır silinince/eklenince bağlantılar karışmasın).
 export type EditSource = {
   key: number
+  // Kayıtta zaten olan dersin kimliği; yeni eklenen satırda null.
+  id: number | null
   code: string
   name: string
   semester: string
@@ -42,6 +46,7 @@ export type PlanCourse = YalovaCourse & { semester: number | null; groupName: st
 
 export const emptySource = (): EditSource => ({
   key: newKey(),
+  id: null,
   code: '',
   name: '',
   semester: '',
@@ -53,6 +58,7 @@ export const emptySource = (): EditSource => ({
 
 export const toEditSource = (s: SourceCourseView): EditSource => ({
   key: newKey(),
+  id: s.id,
   code: s.code ?? '',
   name: s.name,
   semester: s.semester ?? '',
@@ -72,6 +78,7 @@ export function sourcesToSend(sources: EditSource[], matches: EditMatch[]): Edit
 
 /** Backend'e gidecek biçim (RecordService.SourceCourseInput). */
 export const toSourceInput = (s: EditSource) => ({
+  id: s.id,
   code: s.code,
   name: s.name,
   semester: s.semester,

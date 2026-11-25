@@ -251,7 +251,7 @@ export default function RecordFormPage() {
     const keyOf = (c: CourseView) => {
       if (c.source !== null && list[c.source]) return list[c.source].key
       const s = toEditSource({ code: c.code, name: c.name, semester: c.semester, credit: c.credit, ects: c.ects,
-        language: c.language, grade: c.grade })
+        language: c.language, grade: c.grade, id: null })
       extra.push(s)
       return s.key
     }

@@ -107,6 +107,9 @@ Hocanın ses kayıtlarından (Standard recording 6, 1-3. parça) ve kullanıcın
   - Eşleştirme satırındaki karşı ders listedeki derse bağlıdır: not, kredi gibi bilgiler listede düzeltilir, satıra
     kendiliğinden yansır. Ders listeden silinirse satırlardan da çıkar. V14'ten önce açılmış kayıtların karşı dersleri
     açılınca listeye eklenir.
+  - **Kalıcı kimlik (V19):** listedeki her dersin değişmeyen bir kimliği vardır. Satırdaki karşı ders bu kimlikle bağlıdır
+    (eskiden listedeki sıra numarasıyla bağlıydı; sıra değişince başka derse kayabilirdi). Kayıt değiştirilince liste
+    silinip yeniden yazılmaz, dersler yerinde güncellenir. İleride transkript okuma da bu kimliklerle çalışacak.
 
 ## Bir öğrencinin birden çok kaydı (23 Kasım kararı)
 

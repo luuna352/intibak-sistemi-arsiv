@@ -197,15 +197,28 @@ public class IntibakRecord {
     }
 
     /**
-     * Öğrencinin ders listesini ekrandaki haliyle değiştirir: eski satırlar silinir, yenileri eklenir. Eşleştirmedeki
-     * karşı dersler listeye sıra numarasıyla (position) bağlı olduğu için ikisi aynı kayıtta birlikte değişir.
+     * Öğrencinin ders listesini ekrandaki haliyle değiştirir. Listede kalan satırlar aynı nesnelerdir (RecordService
+     * kimliğiyle bulup günceller), kimlikleri değişmez; listeden çıkan satır silinir, yeni satır eklenir. Sıra position
+     * alanına göre.
      */
     public void replaceSourceCourses(List<IntibakSourceCourse> newCourses) {
-        sourceCourses.clear();
+        // Nesne kimliğiyle karşılaştırılır (equals yazılmadı): aynı satır nesnesi listede kalır.
+        sourceCourses.removeIf(old -> newCourses.stream().noneMatch(c -> c == old));
         for (IntibakSourceCourse course : newCourses) {
-            course.attachTo(this);
-            sourceCourses.add(course);
+            if (sourceCourses.stream().noneMatch(c -> c == course)) {
+                course.attachTo(this);
+                sourceCourses.add(course);
+            }
         }
+        sourceCourses.sort(java.util.Comparator.comparingInt(IntibakSourceCourse::getPosition));
+    }
+
+    /**
+     * Eşleştirme satırlarını siler (PT ve plan aynı kalır). Kayıt değiştirilirken önce eski satırlar silinir; ders
+     * listesi kaydedilip yeni dersler kimlik aldıktan sonra yeni satırlar eklenir (RecordService.update).
+     */
+    public void clearMatches() {
+        matches.clear();
     }
 
     public List<IntibakSourceCourse> getSourceCourses() {

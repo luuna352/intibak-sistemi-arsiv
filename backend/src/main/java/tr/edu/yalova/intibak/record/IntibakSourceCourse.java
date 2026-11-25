@@ -18,7 +18,7 @@ import tr.edu.yalova.intibak.curriculum.CourseLanguage;
 
 /**
  * Öğrencinin transkriptindeki bir ders (V14). Eşleşmeyen dersler de burada durur; eşleştirme satırındaki karşı ders
- * bu listedeki sırasıyla (position) bu derse bağlanır.
+ * bu derse kimliğiyle (id) bağlanır (V19). Kayıt değiştirilince satır silinmez, yerinde güncellenir: kimliği değişmez.
  */
 @Entity
 @Table(name = "intibak_source_course")
@@ -63,6 +63,12 @@ public class IntibakSourceCourse {
 
     public IntibakSourceCourse(int position, String code, String name, String semester, BigDecimal credit,
             BigDecimal ects, CourseLanguage language, String grade) {
+        update(position, code, name, semester, credit, ects, language, grade);
+    }
+
+    /** Ekrandaki haliyle değiştirir (sırası dahil); kimliği ve ona bağlı eşleştirmeler aynı kalır. */
+    public void update(int position, String code, String name, String semester, BigDecimal credit, BigDecimal ects,
+            CourseLanguage language, String grade) {
         this.position = position;
         this.code = code;
         this.name = name;
@@ -75,6 +81,10 @@ public class IntibakSourceCourse {
 
     void attachTo(IntibakRecord record) {
         this.record = record;
+    }
+
+    public Long getId() {
+        return id;
     }
 
     public int getPosition() {

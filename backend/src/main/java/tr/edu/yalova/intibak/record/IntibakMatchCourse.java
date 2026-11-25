@@ -61,9 +61,11 @@ public class IntibakMatchCourse {
     @Column(length = 10)
     private String grade;
 
-    // V14: karşı ders öğrencinin ders listesindeki hangi dersten geldi (sıra numarası) ve o dersin yarıyılı.
-    @Column(name = "source_position")
-    private Integer sourcePosition;
+    // V19: karşı ders öğrencinin ders listesindeki hangi dersten geldi (dersin kimliği; liste sırası değişse de aynı
+    // derse bağlı kalır). Listeden seçilmediyse ya da ders listeden silindiyse boş. semester: o dersin yarıyılı (V14).
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "source_course_id")
+    private IntibakSourceCourse sourceCourse;
 
     @Column(length = 20)
     private String semester;
@@ -97,9 +99,9 @@ public class IntibakMatchCourse {
         this.match = match;
     }
 
-    /** Karşı dersin öğrencinin ders listesindeki yeri ve yarıyılı (listeden seçilmediyse ikisi de null). */
-    void linkToSource(Integer sourcePosition, String semester) {
-        this.sourcePosition = sourcePosition;
+    /** Karşı dersin öğrencinin ders listesindeki dersi ve yarıyılı (listeden seçilmediyse ders null). */
+    void linkToSource(IntibakSourceCourse sourceCourse, String semester) {
+        this.sourceCourse = sourceCourse;
         this.semester = semester;
     }
 
@@ -112,8 +114,8 @@ public class IntibakMatchCourse {
         return convertedGrade;
     }
 
-    public Integer getSourcePosition() {
-        return sourcePosition;
+    public IntibakSourceCourse getSourceCourse() {
+        return sourceCourse;
     }
 
     public String getSemester() {
