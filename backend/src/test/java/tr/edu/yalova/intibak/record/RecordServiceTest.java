@@ -256,6 +256,60 @@ class RecordServiceTest {
                 .hasMessageContaining("1. satır sayılamaz");
     }
 
+    /**
+     * V17: kaydedilen sonuç sonradan değişmez. Not tablosu Ayarlar'da düzeltilse bile kayıt açılınca kaydetme
+     * anındaki Yalova notu, kredi ve yerleşim görünür; ekran "şu anki hesap farklı" uyarısını alır.
+     */
+    @Test
+    void storedResultStaysWhenGradeTableChangesLater() {
+        GradeTable pt = new GradeTable("PT1", "100'lük", GradeSystem.SCORE, "x", NOW);
+        pt.replace("100'lük", List.of(new GradeTableRow(0, null, new BigDecimal("90"), new BigDecimal("100"),
+                YalovaGrade.AA)), "x", NOW);
+        when(gradeTables.existsById(1L)).thenReturn(true);
+        when(gradeTables.findById(1L)).thenReturn(Optional.of(pt));
+        // Kaydedilen kayıt sonra get(1) ile aynı nesne olarak okunur (veritabanı yerine).
+        IntibakRecord[] saved = new IntibakRecord[1];
+        when(repository.save(any())).thenAnswer(inv -> saved[0] = inv.getArgument(0));
+        when(repository.findById(1L)).thenAnswer(inv -> Optional.of(saved[0]));
+        RecordService.MatchInput match = new RecordService.MatchInput(true,
+                List.of(new RecordService.CourseInput(null, "Fizik", new BigDecimal("4"), null, CourseLanguage.TR,
+                        "95", null)),
+                List.of(new RecordService.CourseInput("BSM103", "Fizik", new BigDecimal("4"), null, CourseLanguage.TR,
+                        null, null)));
+        RecordService.Detail created = service.create(new RecordService.Input(VALID_TC, "Ayşe", TransferType.YATAY,
+                null, null, null, null, null, 1L, null, List.of(match), null, null, true), "Üye 1");
+        assertThat(created.resultOutdated()).isFalse();
+        assertThat(saved[0].getMatches().get(0).getYalovaGrade()).isEqualTo(YalovaGrade.AA);
+
+        // Tablo sonradan değişti: 90-100 artık BA.
+        pt.replace("100'lük", List.of(new GradeTableRow(0, null, new BigDecimal("90"), new BigDecimal("100"),
+                YalovaGrade.BA)), "x", NOW);
+        RecordService.Detail reopened = service.get(1L);
+
+        RecordService.MatchView view = reopened.evaluation().matches().get(0);
+        assertThat(view.grade()).isEqualTo(YalovaGrade.AA);
+        assertThat(view.incoming().get(0).convertedGrade()).isEqualTo(YalovaGrade.AA);
+        assertThat(view.yalovaCredit()).isEqualByComparingTo("4");
+        assertThat(reopened.evaluation().placement().countedCredit()).isEqualByComparingTo("4");
+        assertThat(reopened.evaluation().placement().classLevel()).isEqualTo(1);
+        assertThat(reopened.resultOutdated()).isTrue();
+
+        // Yeniden kaydedince şu anki tabloyla hesaplanıp saklanır, uyarı kalkar.
+        RecordService.Detail resaved = service.update(1L, new RecordService.Input(VALID_TC, "Ayşe",
+                TransferType.YATAY, null, null, null, null, null, 1L, null, List.of(match), null, null, true), "Üye 2");
+        assertThat(resaved.evaluation().matches().get(0).grade()).isEqualTo(YalovaGrade.BA);
+        assertThat(resaved.resultOutdated()).isFalse();
+    }
+
+    @Test
+    void recordSavedBeforeV17ShowsLiveResult() {
+        // Sonuç saklanmamış eski kayıt (V17'den önce): o anki kurallarla hesaplanan gösterilir, uyarı yok.
+        existing();
+        RecordService.Detail detail = service.get(1L);
+        assertThat(detail.evaluation().placement().countedCredit()).isEqualByComparingTo("0");
+        assertThat(detail.resultOutdated()).isFalse();
+    }
+
     @Test
     void savesTopicsAndComputesContentPercent() {
         when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));

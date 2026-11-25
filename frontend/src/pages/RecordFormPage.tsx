@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
@@ -62,6 +62,8 @@ type Detail = RecordDetail & {
   academicYearLabel: string
   // Öğrencinin üniversitesinin not tablosu (V16).
   gradeScale: ScaleView[]
+  // V17: evaluation kaydetme anında saklanan sonuçtur; şu anki tablo/kurallarla hesap ondan farklıysa true.
+  resultOutdated: boolean
 }
 
 // Komisyonun seçebileceği sınıf/dönemler: 1. sınıf (1. ve 2. dönem) ... 4. sınıf (7. ve 8. dönem). Değer "2-3" gibi.
@@ -142,6 +144,11 @@ export default function RecordFormPage() {
   const [placementChoice, setPlacementChoice] = useState("")
   const [confirmed, setConfirmed] = useState(false)
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  // Kayıt açılınca ekranda kayıttaki (saklanan) sonuç durur; canlı hesap ancak komisyon bir şeyi değiştirince
+  // çalışır. loaded: kaydın ekrana alındığı andaki değerler (canlı hesabı tetikleyen alanlar).
+  const loaded = useRef<unknown[] | null>(null)
+  // Şu anki tablolarla hesap kayıttakinden farklı mı (backend söyler); canlı hesap başlayınca uyarı kalkar.
+  const [outdated, setOutdated] = useState(false)
 
   // Açılır listeler: geçiş türleri, PT tabloları, ders planları. Yeni kayıtta ilk PT ve aktif yılın (ya da en yakın
   // eski) planı önceden seçilir.
@@ -183,6 +190,11 @@ export default function RecordFormPage() {
   // Canlı hesap: form değiştikçe (yarım saniye bekleyip) backend'e kaydetmeden hesaplatılır. Hesap kuralları tek
   // yerde (backend MatchCalculator) durur; ekran sadece sonucu gösterir.
   useEffect(() => {
+    // Kayıt yeni açıldı ve hiçbir şey değişmedi: kayıttaki sonuç gösterilir, yeniden hesaplanmaz. Not tablosu
+    // sonradan değişse bile komisyonun onayladığı notlar ve sınıf ekranda (ve Word'de) aynı kalır.
+    const now = [form.transferType, form.prepStatus, form.departmentLanguage, gradeTableId, sources, matches, scale]
+    if (loaded.current && now.every((v, i) => v === loaded.current?.[i])) return
+    loaded.current = null
     const timer = setTimeout(() => {
       const keys = matches.map((m) => m.key)
       const { list, indexOf } = sendPlan(sources, matches)
@@ -201,6 +213,8 @@ export default function RecordFormPage() {
       })
         .then((e) => {
           setEvaluation(e)
+          // Ekranda artık şu anki tablolarla hesap var; "kayıttaki sonuç farklı" uyarısı geçerli değil.
+          setOutdated(false)
           // Komisyonun dokunmadığı satırlarda "Sayıldı mı?" sistemin önerisini izler.
           setMatches((current) => applySuggestions(current, keys, e.matches))
         })
@@ -226,9 +240,6 @@ export default function RecordFormPage() {
 
   function show(d: Detail) {
     setRecord(d)
-    setForm(toForm(d))
-    setGradeTableId(d.gradeTableId === null ? '' : String(d.gradeTableId))
-    setScale(d.gradeScale.map(toEditScale))
     setPlanId(d.planId === null ? '' : String(d.planId))
     // Kayıttaki ders listesi ekrana alınır; karşı dersler listedeki sırasıyla (source) bağlanır. V14'ten önce
     // açılmış kayıtlarda karşı dersin listede yeri yoktur (source boş): o ders listenin sonuna eklenir.
@@ -241,9 +252,21 @@ export default function RecordFormPage() {
       extra.push(s)
       return s.key
     }
-    setMatches(d.evaluation.matches.map((m) => toEditMatch(m, keyOf)))
-    setSources([...list, ...extra])
+    const editMatches = d.evaluation.matches.map((m) => toEditMatch(m, keyOf))
+    const editSources = [...list, ...extra]
+    const editScale = d.gradeScale.map(toEditScale)
+    const editForm = toForm(d)
+    const editTable = d.gradeTableId === null ? '' : String(d.gradeTableId)
+    setForm(editForm)
+    setGradeTableId(editTable)
+    setScale(editScale)
+    setMatches(editMatches)
+    setSources(editSources)
     setEvaluation(d.evaluation)
+    setOutdated(d.resultOutdated)
+    // Canlı hesap bu değerlerle tetiklenmesin (yukarıdaki useEffect aynı sırayla karşılaştırır).
+    loaded.current = [editForm.transferType, editForm.prepStatus, editForm.departmentLanguage, editTable,
+      editSources, editMatches, editScale]
     setPlacementChoice(
       d.placementClassLevel !== null && d.placementSemester !== null ? `${d.placementClassLevel}-${d.placementSemester}` : "",
     )
@@ -342,6 +365,13 @@ export default function RecordFormPage() {
       {cancelled && (
         <Alert severity="warning" sx={{ mb: 2 }}>
           Bu kayıt iptal edilmiş. Değiştirmek için önce iptali geri alın.
+        </Alert>
+      )}
+      {outdated && (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          Ekrandaki notlar ve sınıf, kaydın kaydedildiği andaki hesaptır. Not tablosu ya da kurallar o zamandan beri
+          değiştiği için şu anki hesap farklı çıkıyor. Kayıt böyle kalır; "Kaydet"e basarsanız şu anki tablolarla yeniden
+          hesaplanıp kaydedilir.
         </Alert>
       )}
 

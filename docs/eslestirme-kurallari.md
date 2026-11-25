@@ -122,6 +122,18 @@ Hocanın ses kayıtlarından (Standard recording 6, 1-3. parça) ve kullanıcın
   gerektiği henüz belli değil. Şimdilik her kayıt yerleşimi kendi kredisiyle önerir; komisyon yerleşimi formda
   elle değiştirebilir.
 
+## Kaydedilen sonuç değişmez (25 Kasım)
+
+- "Kaydet" anında ekranda görülen hesap kayda yazılır (V17): her satırın Yalova notu ve kredisi, karşı derslerin
+  çevrilmiş notu, sayılan toplam kredi ve sistemin sınıf/dönem önerisi.
+- Kayıt sonra açılınca ve Word'e aktarılınca bu saklanan değerler kullanılır. Ayarlar'da not tablosu düzeltilse ya da
+  bir kural değişse bile eski kaydın notları ve sınıfı kendiliğinden değişmez.
+- Şu anki tablolarla hesap farklı çıkıyorsa formda bilgi yazısı görünür. Komisyon bir şeyi değiştirince ekranda şu
+  anki hesap görünür; "Kaydet"e basılınca yeni değerler yazılır.
+- Uyarılar ve öneriler ("sayılmaz önerilir", içerik yüzdesi) her açılışta o anki kurallarla gösterilir; bunlar karar
+  değil, yardımdır.
+- V17'den önce kaydedilmiş kayıtlarda saklanmış sonuç yoktur: ilk "Kaydet"e kadar o anki hesap gösterilir.
+
 ## Teyit edilecekler
 
 - **DGS = 5. dönem:** hoca "5. dönem miydi tam emin değilim, Aykut Bey'e / yönetmeliğe sorun" dedi. Sistem şu an DGS'yi

@@ -20,6 +20,7 @@ import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 
 import tr.edu.yalova.intibak.curriculum.CourseLanguage;
+import tr.edu.yalova.intibak.grade.YalovaGrade;
 
 /** Eşleştirme satırındaki bir ders. Yalova dersi de plandan METİN olarak kopyalanır (fatura mantığı). */
 @Entity
@@ -67,6 +68,11 @@ public class IntibakMatchCourse {
     @Column(length = 20)
     private String semester;
 
+    // V17: karşı dersin notunun kaydetme anındaki Yalova karşılığı (Yalova dersinde ve çevrilemediyse boş).
+    @Enumerated(EnumType.STRING)
+    @Column(name = "converted_grade", length = 2)
+    private YalovaGrade convertedGrade;
+
     // Kural 5: dersin içeriği, konu konu (V10). Dersle birlikte kaydedilir, listeden çıkan konu silinir.
     @OneToMany(mappedBy = "course", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position")
@@ -95,6 +101,15 @@ public class IntibakMatchCourse {
     void linkToSource(Integer sourcePosition, String semester) {
         this.sourcePosition = sourcePosition;
         this.semester = semester;
+    }
+
+    /** Kaydetme anındaki not çevirisini saklar (RecordService.prepare). */
+    void storeConvertedGrade(YalovaGrade grade) {
+        this.convertedGrade = grade;
+    }
+
+    public YalovaGrade getConvertedGrade() {
+        return convertedGrade;
     }
 
     public Integer getSourcePosition() {

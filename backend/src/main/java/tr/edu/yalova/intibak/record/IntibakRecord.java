@@ -1,5 +1,6 @@
 package tr.edu.yalova.intibak.record;
 
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.ArrayList;
@@ -68,6 +69,20 @@ public class IntibakRecord {
 
     @Column(name = "placement_semester")
     private Integer placementSemester;
+
+    // V17: sistemin kaydetme anındaki yerleşim önerisi (sayılan kredi, sınıf, dönem, gerekçe). countedCredit boşsa
+    // kayıt V17'den önce kaydedilmiştir ve saklanmış sonuç yoktur.
+    @Column(name = "counted_credit", precision = 6, scale = 1)
+    private BigDecimal countedCredit;
+
+    @Column(name = "suggested_class_level")
+    private Integer suggestedClassLevel;
+
+    @Column(name = "suggested_semester")
+    private Integer suggestedSemester;
+
+    @Column(name = "placement_reason", length = 300)
+    private String placementReason;
 
     // V15: kaydın eğitim-öğretim yılının ilk yılı (2026 = "2026-2027"). Açılışta aktif yıl yazılır, komisyon
     // değiştirebilir; aktif yıl sonradan değişse de bu kayıt (ve Word çıktısı) kendi yılında kalır.
@@ -223,6 +238,22 @@ public class IntibakRecord {
     public void decidePlacement(Integer classLevel, Integer semester) {
         this.placementClassLevel = classLevel;
         this.placementSemester = semester;
+    }
+
+    /** Sistemin kaydetme anındaki yerleşim önerisini saklar (komisyonun kararı decidePlacement ile ayrı tutulur). */
+    void storeSuggestedPlacement(MatchCalculator.Placement placement) {
+        this.countedCredit = placement.countedCredit();
+        this.suggestedClassLevel = placement.classLevel();
+        this.suggestedSemester = placement.semester();
+        this.placementReason = placement.reason();
+    }
+
+    /** Saklanmış yerleşim önerisi; kayıt V17'den önce kaydedildiyse (sonuç saklanmamışsa) null. */
+    MatchCalculator.Placement getStoredPlacement() {
+        if (countedCredit == null || suggestedClassLevel == null || suggestedSemester == null) {
+            return null;
+        }
+        return new MatchCalculator.Placement(countedCredit, suggestedClassLevel, suggestedSemester, placementReason);
     }
 
     private void apply(StudentInfo info) {

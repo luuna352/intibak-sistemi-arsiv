@@ -1,11 +1,14 @@
 package tr.edu.yalova.intibak.record;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
 import java.util.List;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -15,6 +18,8 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+
+import tr.edu.yalova.intibak.grade.YalovaGrade;
 
 /** Eşleştirme tablosunun bir satırı: karşı kurum ders(ler)i <-> Yalova ders(ler)i (V6__create_intibak_match.sql). */
 @Entity
@@ -35,6 +40,15 @@ public class IntibakMatch {
     @Column(nullable = false)
     private boolean counted;
 
+    // V17: kaydedildiği andaki hesap sonucu (birleşik Yalova notu, Yalova kredisi). Not tablosu sonradan değişse de
+    // kayıt bu değerlerle görünür; bir sonraki "Kaydet" yeniden hesaplar.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "yalova_grade", length = 2)
+    private YalovaGrade yalovaGrade;
+
+    @Column(name = "yalova_credit", precision = 5, scale = 1)
+    private BigDecimal yalovaCredit;
+
     // Satırın iki tarafındaki dersler tek listede; side alanı hangi tarafta olduğunu söyler.
     @OneToMany(mappedBy = "match", cascade = CascadeType.ALL, orphanRemoval = true)
     @OrderBy("position")
@@ -54,6 +68,20 @@ public class IntibakMatch {
 
     void attachTo(IntibakRecord record) {
         this.record = record;
+    }
+
+    /** Kaydetme anındaki hesap sonucunu saklar (RecordService.prepare). */
+    void storeResult(YalovaGrade grade, BigDecimal credit) {
+        this.yalovaGrade = grade;
+        this.yalovaCredit = credit;
+    }
+
+    public YalovaGrade getYalovaGrade() {
+        return yalovaGrade;
+    }
+
+    public BigDecimal getYalovaCredit() {
+        return yalovaCredit;
     }
 
     public int getPosition() {

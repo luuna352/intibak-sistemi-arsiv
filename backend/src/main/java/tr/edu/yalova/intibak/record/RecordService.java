@@ -99,13 +99,19 @@ public class RecordService {
     public record Evaluation(List<MatchView> matches, MatchCalculator.Placement placement) {
     }
 
+    /**
+     * Kayıt detayı. evaluation: kaydetme anında saklanan sonuç (Yalova notları, krediler, yerleşim önerisi; V17).
+     * Kurallardan gelen uyarılar ve öneriler (problems, warnings, suggestCounted, basis, contentPercent) açılışta
+     * yeniden hesaplanır. resultOutdated: şu anki not tablosu ve kurallarla hesap, saklanan sonuçtan farklı çıkıyor
+     * (ör. Ayarlar'da tablo düzeltildi); kayıt yeniden kaydedilince yeni değerler yazılır.
+     */
     public record Detail(Long id, String tcNo, String fullName, TransferType transferType, String transferTypeLabel,
             String university, String facultyDepartment, LocalDate registrationDate, PrepStatus prepStatus,
             DepartmentLanguage departmentLanguage, RecordStatus status,
             String statusLabel, String createdByName, Instant createdAt, String updatedByName, Instant updatedAt,
             Long gradeTableId, Long planId, Evaluation evaluation, Integer placementClassLevel,
             Integer placementSemester, List<SourceCourseView> sourceCourses, int academicStartYear,
-            String academicYearLabel, List<ScaleView> gradeScale) {
+            String academicYearLabel, List<ScaleView> gradeScale, boolean resultOutdated) {
     }
 
     /** Öğrencinin üniversitesinin not tablosundaki bir satır (V16): harf ve puan aralığı (ör. BB 73-80). */
@@ -262,6 +268,8 @@ public class RecordService {
         record.replaceGradeScale(prepared.scale());
         record.replaceMatches(input.gradeTableId(), input.planId(), prepared.matches());
         record.decidePlacement(input.placementClassLevel(), input.placementSemester());
+        // Ekranda onaylanan hesabın yerleşim kısmı da saklanır (satırların sonucu prepare'de satırlara yazıldı).
+        record.storeSuggestedPlacement(prepared.placement());
         return toDetail(repository.save(record));
     }
 
@@ -281,6 +289,8 @@ public class RecordService {
         record.replaceGradeScale(prepared.scale());
         record.replaceMatches(input.gradeTableId(), input.planId(), prepared.matches());
         record.decidePlacement(input.placementClassLevel(), input.placementSemester());
+        // Ekranda onaylanan hesabın yerleşim kısmı da saklanır (satırların sonucu prepare'de satırlara yazıldı).
+        record.storeSuggestedPlacement(prepared.placement());
         return toDetail(record);
     }
 
@@ -321,7 +331,7 @@ public class RecordService {
     // ---- Kurallar ----
 
     private record Prepared(IntibakRecord.StudentInfo info, List<IntibakMatch> matches,
-            List<IntibakSourceCourse> sources, List<IntibakGradeScale> scale) {
+            List<IntibakSourceCourse> sources, List<IntibakGradeScale> scale, MatchCalculator.Placement placement) {
     }
 
     // Karşı dersin listeye bağlantısı (ekranda hangi satırdan geldiği ve yarıyılı); hesaba girmez, sadece gösterilir.
@@ -390,16 +400,22 @@ public class RecordService {
 
         // "Sayıldı" işaretli satırda eksik bilgi olmamalı (örn. not girilmemiş ya da tabloda yok: hesap yapılamaz).
         // Dil farkı, başarısız not gibi kural uyarıları kaydı engellemez; komisyon bilerek sayabilir (kural 8).
-        List<GradeTableRow> rows = rowsOf(in.gradeTableId());
+        MatchCalculator.Evaluation result = MatchCalculator.evaluate(ins, rowsOf(in.gradeTableId()),
+                toCalcScale(scale), info.transferType(), info.prepStatus(), info.departmentLanguage());
         for (int i = 0; i < ins.size(); i++) {
-            MatchCalculator.MatchResult result = MatchCalculator.evaluate(ins.get(i), rows, toCalcScale(scale),
-                    info.prepStatus(), info.departmentLanguage());
-            if (ins.get(i).counted() && !result.problems().isEmpty()) {
+            MatchCalculator.MatchResult r = result.matches().get(i);
+            if (ins.get(i).counted() && !r.problems().isEmpty()) {
                 throw new BadRequestException("Eşleştirme " + (i + 1) + ". satır sayılamaz: "
-                        + String.join(" ", result.problems()));
+                        + String.join(" ", r.problems()));
+            }
+            // Onaylanan hesap satıra yazılır (V17): kayıt sonra açılınca not tablosu değişmiş olsa da bu görünür.
+            matches.get(i).storeResult(r.grade(), r.yalovaCredit());
+            List<IntibakMatchCourse> incoming = matches.get(i).coursesOn(MatchSide.INCOMING);
+            for (int j = 0; j < incoming.size(); j++) {
+                incoming.get(j).storeConvertedGrade(r.incomingGrades().get(j));
             }
         }
-        return new Prepared(info, matches, sourceEntities, scale);
+        return new Prepared(info, matches, sourceEntities, scale, result.placement());
     }
 
     // Bir kayıtta en fazla bu kadar not satırı (harf sistemleri 8-15 satırdır).
@@ -682,8 +698,11 @@ public class RecordService {
                 .map(m -> m.coursesOn(MatchSide.INCOMING).stream()
                         .map(c -> new Link(c.getSourcePosition(), c.getSemester())).toList())
                 .toList();
-        Evaluation evaluation = evaluation(ins, links, rowsOf(r.getGradeTableId()), toCalcScale(r.getGradeScale()),
+        // Şu anki tablo ve kurallarla hesap: uyarılar ve öneriler buradan gelir.
+        Evaluation live = evaluation(ins, links, rowsOf(r.getGradeTableId()), toCalcScale(r.getGradeScale()),
                 r.getTransferType(), r.getPrepStatus(), r.getDepartmentLanguage());
+        // Notlar, krediler ve yerleşim önerisi kaydetme anında saklanan değerlerdir (V17'den önceki kayıtta yoktur).
+        Evaluation evaluation = stored(r, live);
         List<SourceCourseView> sources = r.getSourceCourses().stream()
                 .map(s -> new SourceCourseView(s.getCode(), s.getName(), s.getSemester(), s.getCredit(), s.getEcts(),
                         s.getLanguage(), s.getGrade()))
@@ -695,6 +714,60 @@ public class RecordService {
                 r.getUpdatedAt(), r.getGradeTableId(), r.getPlanId(), evaluation, r.getPlacementClassLevel(),
                 r.getPlacementSemester(), sources, r.getAcademicStartYear(),
                 ActiveYearService.label(r.getAcademicStartYear()), r.getGradeScale().stream()
-                        .map(g -> new ScaleView(g.getLetter(), g.getMinScore(), g.getMaxScore())).toList());
+                        .map(g -> new ScaleView(g.getLetter(), g.getMinScore(), g.getMaxScore())).toList(),
+                !sameResult(evaluation, live));
+    }
+
+    /**
+     * Saklanan sonuç (V17): canlı hesabın notu, kredisi, not çevirileri ve yerleşim önerisi kayıttakilerle değiştirilir;
+     * uyarılar canlı kalır. Kayıt V17'den önce kaydedildiyse saklanmış sonuç yoktur, canlı hesap olduğu gibi döner.
+     */
+    private static Evaluation stored(IntibakRecord r, Evaluation live) {
+        MatchCalculator.Placement placement = r.getStoredPlacement();
+        if (placement == null) {
+            return live;
+        }
+        List<MatchView> views = new ArrayList<>();
+        for (int i = 0; i < live.matches().size(); i++) {
+            MatchView v = live.matches().get(i);
+            IntibakMatch m = r.getMatches().get(i);
+            List<IntibakMatchCourse> courses = m.coursesOn(MatchSide.INCOMING);
+            List<CourseView> incoming = new ArrayList<>();
+            for (int j = 0; j < v.incoming().size(); j++) {
+                CourseView c = v.incoming().get(j);
+                incoming.add(new CourseView(c.code(), c.name(), c.credit(), c.ects(), c.language(), c.grade(),
+                        courses.get(j).getConvertedGrade(), c.topics(), c.source(), c.semester()));
+            }
+            views.add(new MatchView(v.counted(), incoming, v.yalova(), m.getYalovaGrade(), m.getYalovaCredit(),
+                    v.problems(), v.warnings(), v.suggestCounted(), v.basis(), v.basisLabel(), v.contentPercent()));
+        }
+        return new Evaluation(views, placement);
+    }
+
+    // Saklanan ve canlı hesap aynı mı: satır notları, krediler, not çevirileri, sayılan kredi, sınıf ve dönem.
+    // Krediler compareTo ile karşılaştırılır (4.0 ile 4 aynı sayı).
+    private static boolean sameResult(Evaluation a, Evaluation b) {
+        if (!sameNumber(a.placement().countedCredit(), b.placement().countedCredit())
+                || a.placement().classLevel() != b.placement().classLevel()
+                || a.placement().semester() != b.placement().semester()) {
+            return false;
+        }
+        for (int i = 0; i < a.matches().size(); i++) {
+            MatchView x = a.matches().get(i);
+            MatchView y = b.matches().get(i);
+            if (x.grade() != y.grade() || !sameNumber(x.yalovaCredit(), y.yalovaCredit())) {
+                return false;
+            }
+            for (int j = 0; j < x.incoming().size(); j++) {
+                if (x.incoming().get(j).convertedGrade() != y.incoming().get(j).convertedGrade()) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
+    private static boolean sameNumber(BigDecimal a, BigDecimal b) {
+        return a == null ? b == null : b != null && a.compareTo(b) == 0;
     }
 }
