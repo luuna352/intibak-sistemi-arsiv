@@ -134,4 +134,9 @@ Taslak (`IntibakWordExporter.java`, bu klasörde, geçmiş için duruyor) backen
 - Uç nokta: `POST /api/records/{id}/word` (durum değiştirdiği için POST). Kayıt "Word'e aktarıldı" olur; iptal
   edilmiş kayıt aktarılmaz. Formdaki "Kaydet ve Word'e aktar" önce kaydeder (onay kutusu şart), sonra indirir; böylece
   Word ekrandakiyle aynıdır.
+- Word arşivi (V18, `intibak_export`): her aktarmada üretilen dosya sürüm numarasıyla (1, 2, 3 ...) saklanır, eskisi
+  silinmez. Formdaki "Word çıktıları" listesinden indirilir (`GET /api/records/{id}/exports`,
+  `GET /api/records/{id}/exports/{exportId}/file`). Kayıt son çıktıdan sonra değiştirildiyse liste bunu uyarır.
+- Word, kaydın saklanan sonucundan üretilir (V17): not tablosu sonradan değişse de yeniden aktarılan form kayıttaki
+  notları yazar; yeni tabloyla hesap için kayıt önce yeniden kaydedilmelidir.
 - Kayıt türü satırı (bölüm 7) hâlâ sabit yazı; bölüm 8 soru 1 cevaplanınca doldurulacak.

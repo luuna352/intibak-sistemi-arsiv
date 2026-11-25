@@ -98,6 +98,7 @@ public class RecordController {
     /**
      * "Word'e aktar": kaydın kaydedilmiş halinden resmi formu üretir, dosyayı indirir ve kaydı "Word'e aktarıldı"
      * yapar. Durum değiştirdiği için GET değil POST (CSRF korumalı). Dosya adı Türkçe harf içerebilir: UTF-8.
+     * Üretilen dosya ayrıca arşive yazılır (V18).
      */
     @PostMapping("/{id}/word")
     public ResponseEntity<byte[]> word(@PathVariable long id, Authentication authentication) {
@@ -107,6 +108,23 @@ public class RecordController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
                         .filename(export.fileName(), StandardCharsets.UTF_8).build().toString())
                 .body(export.data());
+    }
+
+    /** Kaydın önceki Word çıktıları (formdaki "Word çıktıları" listesi). */
+    @GetMapping("/{id}/exports")
+    public List<ExportSummary> exports(@PathVariable long id) {
+        return wordService.exports(id);
+    }
+
+    /** Arşivdeki bir Word çıktısını indirir (dosya üretildiği gibi; kayıt sonra değişmiş olabilir). */
+    @GetMapping("/{id}/exports/{exportId}/file")
+    public ResponseEntity<byte[]> exportFile(@PathVariable long id, @PathVariable long exportId) {
+        IntibakExport export = wordService.exportFile(id, exportId);
+        return ResponseEntity.ok()
+                .contentType(DOCX)
+                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
+                        .filename(export.getFileName(), StandardCharsets.UTF_8).build().toString())
+                .body(export.getData());
     }
 
     @PostMapping("/{id}/restore")

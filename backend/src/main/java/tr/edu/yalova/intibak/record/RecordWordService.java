@@ -47,14 +47,17 @@ public class RecordWordService {
     private final IntibakRecordRepository repository;
     private final CurriculumPlanRepository plans;
     private final AppUserRepository users;
+    // V18: her çıktı arşive yazılır (imzaya giden form sonradan aynen indirilebilsin).
+    private final IntibakExportRepository exports;
     private final Clock clock;
 
     public RecordWordService(RecordService records, IntibakRecordRepository repository,
-            CurriculumPlanRepository plans, AppUserRepository users, Clock clock) {
+            CurriculumPlanRepository plans, AppUserRepository users, IntibakExportRepository exports, Clock clock) {
         this.records = records;
         this.repository = repository;
         this.plans = plans;
         this.users = users;
+        this.exports = exports;
         this.clock = clock;
     }
 
@@ -79,8 +82,28 @@ public class RecordWordService {
         } catch (IOException e) {
             throw new UncheckedIOException("Word şablonu okunamadı", e);
         }
-        record.markExported(actorName, Instant.now(clock));
-        return new Export("Intibak - " + detail.fullName() + ".docx", data);
+        Instant now = Instant.now(clock);
+        record.markExported(actorName, now);
+        String fileName = "Intibak - " + detail.fullName() + ".docx";
+        // Dosya arşive yeni sürüm olarak eklenir; önceki çıktılar silinmez.
+        exports.save(new IntibakExport(id, exports.maxVersion(id) + 1, fileName, data, actorName, now));
+        return new Export(fileName, data);
+    }
+
+    /** Kaydın Word çıktıları (dosyasız özet, en yenisi üstte). */
+    @Transactional(readOnly = true)
+    public List<ExportSummary> exports(long id) {
+        if (!repository.existsById(id)) {
+            throw new NotFoundException("Kayıt bulunamadı.");
+        }
+        return exports.summaries(id);
+    }
+
+    /** Arşivdeki bir çıktının kendisi (indirme). Çıktı bu kayda ait değilse bulunamadı denir. */
+    @Transactional(readOnly = true)
+    public IntibakExport exportFile(long id, long exportId) {
+        return exports.findByIdAndRecordId(exportId, id)
+                .orElseThrow(() -> new NotFoundException("Word çıktısı bulunamadı."));
     }
 
     /** Üst bilgi, karşı kurum başlığı ve imza adları (etiket → değer). */

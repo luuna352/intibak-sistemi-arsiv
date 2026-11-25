@@ -2,7 +2,9 @@ package tr.edu.yalova.intibak.record;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.math.BigDecimal;
@@ -16,8 +18,10 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import tr.edu.yalova.intibak.common.BadRequestException;
+import tr.edu.yalova.intibak.common.NotFoundException;
 import tr.edu.yalova.intibak.curriculum.CourseLanguage;
 import tr.edu.yalova.intibak.curriculum.CurriculumPlan;
 import tr.edu.yalova.intibak.curriculum.CurriculumPlanRepository;
@@ -37,6 +41,7 @@ class RecordWordServiceTest {
     private IntibakRecordRepository repository;
     private CurriculumPlanRepository plans;
     private AppUserRepository users;
+    private IntibakExportRepository exports;
     private RecordWordService service;
 
     @BeforeEach
@@ -45,7 +50,8 @@ class RecordWordServiceTest {
         repository = mock(IntibakRecordRepository.class);
         plans = mock(CurriculumPlanRepository.class);
         users = mock(AppUserRepository.class);
-        service = new RecordWordService(records, repository, plans, users, Clock.fixed(NOW, ZoneOffset.UTC));
+        exports = mock(IntibakExportRepository.class);
+        service = new RecordWordService(records, repository, plans, users, exports, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     private static RecordService.CourseView course(String code, String name, String credit, String grade,
@@ -126,6 +132,8 @@ class RecordWordServiceTest {
                 TransferType.YATAY, null, null, null, PrepStatus.UNKNOWN, DepartmentLanguage.UNKNOWN), "Üye 1", NOW);
         when(repository.findById(1L)).thenReturn(Optional.of(record));
         when(records.get(1L)).thenReturn(detail(null, List.of()));
+        when(exports.maxVersion(1L)).thenReturn(2);
+        when(exports.save(any())).thenAnswer(inv -> inv.getArgument(0));
 
         RecordWordService.Export export = service.export(1L, "Sekreter");
 
@@ -134,8 +142,24 @@ class RecordWordServiceTest {
         assertThat(record.getStatus()).isEqualTo(RecordStatus.WORDE_AKTARILDI);
         assertThat(record.getUpdatedByName()).isEqualTo("Sekreter");
 
+        // Dosya arşive bir sonraki sürüm numarasıyla yazılır (önceden 2 çıktı vardı -> 3).
+        ArgumentCaptor<IntibakExport> archived = ArgumentCaptor.forClass(IntibakExport.class);
+        verify(exports).save(archived.capture());
+        assertThat(archived.getValue().getVersion()).isEqualTo(3);
+        assertThat(archived.getValue().getData()).isEqualTo(export.data());
+        assertThat(archived.getValue().getCreatedByName()).isEqualTo("Sekreter");
+
         record.cancel("Sekreter", NOW);
         assertThatThrownBy(() -> service.export(1L, "Sekreter")).isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("İptal edilmiş");
+    }
+
+    @Test
+    void archivedFileBelongsToItsRecord() {
+        // Adresteki kayıt numarası başka bir kayda aitse dosya verilmez.
+        when(exports.findByIdAndRecordId(5L, 2L)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.exportFile(2L, 5L)).isInstanceOf(NotFoundException.class);
+        when(repository.existsById(9L)).thenReturn(false);
+        assertThatThrownBy(() -> service.exports(9L)).isInstanceOf(NotFoundException.class);
     }
 }

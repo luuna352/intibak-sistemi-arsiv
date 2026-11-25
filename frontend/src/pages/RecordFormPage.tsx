@@ -17,6 +17,7 @@ import GradeTablePreview from '../records/GradeTablePreview'
 import { scaleToSend, toEditScale, type EditScale, type ScaleView } from '../records/gradeScale'
 import MatchTable from '../records/MatchTable'
 import RecordDocuments from '../records/RecordDocuments'
+import RecordExports from '../records/RecordExports'
 import SameStudentRecords from '../records/SameStudentRecords'
 import { EMPTY_PENDING, uploadPending, type PendingDocuments } from '../records/documents'
 import {
@@ -149,6 +150,8 @@ export default function RecordFormPage() {
   const loaded = useRef<unknown[] | null>(null)
   // Şu anki tablolarla hesap kayıttakinden farklı mı (backend söyler); canlı hesap başlayınca uyarı kalkar.
   const [outdated, setOutdated] = useState(false)
+  // Word çıktıları listesini yeniden okutmak için sayaç (yeni çıktı alınınca artar).
+  const [exportsKey, setExportsKey] = useState(0)
 
   // Açılır listeler: geçiş türleri, PT tabloları, ders planları. Yeni kayıtta ilk PT ve aktif yılın (ya da en yakın
   // eski) planı önceden seçilir.
@@ -314,6 +317,7 @@ export default function RecordFormPage() {
           await downloadPost(`/api/records/${saved.id}/word`, "intibak.docx")
           // Durum "Word'e aktarıldı" oldu: kayıt yeniden okunur (üstteki durum ve "son değiştiren" güncellensin).
           setRecord(await api<Detail>(`/api/records/${saved.id}`))
+          setExportsKey((k) => k + 1)
         } catch (e) {
           wordError = (e as Error).message
         }
@@ -560,6 +564,15 @@ export default function RecordFormPage() {
           eşleştirmeler girer.
         </Typography>
       </Paper>
+      {record && (
+        <Paper sx={{ p: 2, mb: 1 }}>
+          <Typography variant="h6" sx={{ mb: 1 }}>
+            Word çıktıları
+          </Typography>
+          <RecordExports recordId={record.id} refreshKey={exportsKey}
+            changedSinceExport={record.status === 'DEGISTIRILIYOR'} />
+        </Paper>
+      )}
       {record && (
         <Typography variant="body2" color="text.secondary">
           Kaydı açan: {record.createdByName} · {new Date(record.createdAt).toLocaleString('tr-TR')}
