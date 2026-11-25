@@ -53,7 +53,7 @@ const SOURCE_COLUMNS = '30px 64px minmax(110px, 1fr) 36px 40px 40px 44px 52px 84
  * Otomatik eşleştirme düğmeyle yapılır, yazarken kendiliğinden değil: yarım yazılmış adla yanlış eşleşme olmasın ve
  * komisyonun sildiği satır geri gelmesin.
  */
-export default function CourseBoard({
+function CourseBoard({
   sources,
   onSourcesChange,
   matches,
@@ -233,6 +233,9 @@ export default function CourseBoard({
     </Paper>
   )
 }
+
+// memo: formun başka bir alanına (ör. öğrenci adı) yazınca bu bölüm yeniden çizilmez; sadece kendi bilgileri değişince.
+export default memo(CourseBoard)
 
 const toggle = <T,>(list: T[], item: T) => (list.includes(item) ? list.filter((x) => x !== item) : [...list, item])
 

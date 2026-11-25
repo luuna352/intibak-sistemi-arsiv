@@ -1,3 +1,4 @@
+import { memo } from 'react'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -19,7 +20,7 @@ type Props = {
  * yazar). Şimdilik komisyon elle girer, ileride transkript okuma doldurur. Boş bırakılırsa notlar doğrudan seçilen PT
  * tablosunda aranır (docs/eslestirme-kurallari.md "Not çevirme").
  */
-export default function GradeScaleTable({ rows, onChange, grades, disabled }: Props) {
+function GradeScaleTable({ rows, onChange, grades, disabled }: Props) {
   const missing = lettersMissingFromScale(rows, grades)
 
   const update = (key: string, field: 'letter' | 'minScore' | 'maxScore', value: string) =>
@@ -63,3 +64,6 @@ export default function GradeScaleTable({ rows, onChange, grades, disabled }: Pr
     </Box>
   )
 }
+
+// memo: formun başka bir alanına yazınca not tablosu yeniden çizilmez.
+export default memo(GradeScaleTable)

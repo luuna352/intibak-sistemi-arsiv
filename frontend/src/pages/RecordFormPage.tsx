@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { startTransition, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
@@ -83,6 +83,9 @@ type Form = {
   // Boşsa (yeni kayıtta) ayarlardaki aktif yıl kullanılır.
   academicStartYear: string
 }
+// Önizleme sonucu henüz yokken eşleştirme tablosuna giden boş liste. Sabit tutulur: her çizimde yeni [] verilirse
+// memo'lu tablo boşuna yeniden çizilir.
+const NO_RESULTS: Evaluation['matches'] = []
 const EMPTY: Form = {
   tcNo: '',
   fullName: '',
@@ -152,6 +155,13 @@ export default function RecordFormPage() {
   const [outdated, setOutdated] = useState(false)
   // Word çıktıları listesini yeniden okutmak için sayaç (yeni çıktı alınınca artar).
   const [exportsKey, setExportsKey] = useState(0)
+  // Not tablosunun "tabloda olmayan harf" uyarısı için öğrencinin notları. Ders listesi değişmedikçe aynı dizi kalır
+  // (her çizimde yeni dizi verilirse memo'lu not tablosu boşuna yeniden çizilir).
+  const grades = useMemo(() => sources.map((x) => x.grade), [sources])
+  // Eşleştirme tablosuna giden ders listesi bir adım geriden gelir (useDeferredValue): ders listesindeki bir kutuya
+  // yazınca önce o kutu hemen güncellenir, 36 satırlık eşleştirme tablosu ardından, yazmayı engellemeden yenilenir.
+  // Eskiden her harfte tablo da beklenirdi ve sayfa yaklaşık 1 saniye donuyordu.
+  const matchSources = useDeferredValue(sources)
 
   // Açılır listeler: geçiş türleri, PT tabloları, ders planları. Yeni kayıtta ilk PT ve aktif yılın (ya da en yakın
   // eski) planı önceden seçilir.
@@ -215,11 +225,15 @@ export default function RecordFormPage() {
         },
       })
         .then((e) => {
-          setEvaluation(e)
-          // Ekranda artık şu anki tablolarla hesap var; "kayıttaki sonuç farklı" uyarısı geçerli değil.
-          setOutdated(false)
-          // Komisyonun dokunmadığı satırlarda "Sayıldı mı?" sistemin önerisini izler.
-          setMatches((current) => applySuggestions(current, keys, e.matches))
+          // startTransition: sonucun ekrana çizilmesi acil değil; kullanıcı o sırada yazıyorsa önce yazdığı harf
+          // gösterilir, sonuç arkadan çizilir (sayfa takılmaz).
+          startTransition(() => {
+            setEvaluation(e)
+            // Ekranda artık şu anki tablolarla hesap var; "kayıttaki sonuç farklı" uyarısı geçerli değil.
+            setOutdated(false)
+            // Komisyonun dokunmadığı satırlarda "Sayıldı mı?" sistemin önerisini izler.
+            setMatches((current) => applySuggestions(current, keys, e.matches))
+          })
         })
         .catch(() => {
           // Önizleme hatası formu engellemez; kaydederken kurallar ayrıca kontrol edilir.
@@ -462,7 +476,7 @@ export default function RecordFormPage() {
             ))}
           </TextField>
         </Box>
-        <GradeScaleTable rows={scale} onChange={setScale} grades={sources.map((x) => x.grade)} disabled={cancelled} />
+        <GradeScaleTable rows={scale} onChange={setScale} grades={grades} disabled={cancelled} />
         {plans.length === 0 && (
           <Alert severity="warning" sx={{ mb: 2 }}>
             Henüz ders planı yüklenmemiş. Ayarlar &gt; Ders planları'ndan yükleyin.
@@ -473,7 +487,7 @@ export default function RecordFormPage() {
         <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
           Eşleştirme satırları
         </Typography>
-        <MatchTable matches={matches} onChange={setMatches} results={evaluation?.matches ?? []} sources={sources}
+        <MatchTable matches={matches} onChange={setMatches} results={evaluation?.matches ?? NO_RESULTS} sources={matchSources}
           planCourses={planCourses} sections={sections} disabled={cancelled} />
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           Notlar seçilen PT tablosuyla Yalova notuna çevrilir (öğrencinin not tablosu girildiyse önce harfin üst puanı
