@@ -10,7 +10,7 @@ import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { api } from '../api/client'
-import { useActiveYear, type ActiveYear } from '../settings/activeYear'
+import { MAX_YEAR, MIN_YEAR, useActiveYear, yearError, type ActiveYear } from '../settings/activeYear'
 
 // Ayarlar > Aktif eğitim-öğretim yılı (mockup: ekran 7). İlk yıl yazılır, ikinci yıl otomatik bir fazlasıdır.
 export default function ActiveYearPage() {
@@ -20,16 +20,19 @@ export default function ActiveYearPage() {
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
   const text = input ?? (activeYear ? String(activeYear.startYear) : '')
-  const typed = Number.parseInt(text, 10)
-  // Yazarken canlı önizleme: 2026 -> 2026-2027.
-  const preview = Number.isNaN(typed) ? '' : `${typed}-${typed + 1}`
+  // Kullanıcı yazmaya başlayınca kontrol edilir; sayfa açılırken kayıtlı değer zaten geçerlidir.
+  const error = input === null ? null : yearError(input)
+  const year = error ? null : Number(text.trim())
+  // Yazarken canlı önizleme: 2026 -> 2026-2027. Hatalı yılda önizleme yok.
+  const preview = year === null ? '' : `${year}-${year + 1}`
 
   async function save() {
+    if (year === null) return
     setMessage(null)
     try {
       const saved = await api<ActiveYear>('/api/settings/active-year', {
         method: 'PUT',
-        body: { startYear: Number.isNaN(typed) ? null : typed },
+        body: { startYear: year },
       })
       setActiveYear(saved)
       setInput(null)
@@ -53,12 +56,16 @@ export default function ActiveYearPage() {
       )}
 
       <Paper sx={{ p: 2, mb: 2, maxWidth: 420 }}>
+        {/* type="number" değil: tarayıcı 2026.5 ve 2e3'ü sessizce kabul ediyordu. Metin alınır, kurala göre denetlenir.
+            Uzunluk sınırı da yok: 2026.5 sessizce 2026'ya kesilmesin, uyarı görünsün. */}
         <TextField
           label="İlk yıl"
-          type="number"
           fullWidth
           value={text}
           onChange={(e) => setInput(e.target.value)}
+          error={error !== null}
+          helperText={error ?? `${MIN_YEAR} ile ${MAX_YEAR} arasında bir yıl, örn. 2026`}
+          slotProps={{ htmlInput: { inputMode: 'numeric' } }}
         />
         <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
           Aktif yıl (otomatik)
@@ -66,7 +73,7 @@ export default function ActiveYearPage() {
         <Typography variant="h5" sx={{ fontWeight: 700, mb: 2 }}>
           {preview || '-'}
         </Typography>
-        <Button variant="contained" onClick={save}>
+        <Button variant="contained" onClick={save} disabled={year === null}>
           Kaydet
         </Button>
         {activeYear?.updatedByName && activeYear.updatedAt && (

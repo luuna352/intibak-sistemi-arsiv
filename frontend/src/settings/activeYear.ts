@@ -21,6 +21,24 @@ export type ClassPlan = {
   planLabel: string | null
 }
 
+// Backend'deki ActiveYearService.MIN_YEAR / MAX_YEAR ile aynı aralık.
+export const MIN_YEAR = 2000
+export const MAX_YEAR = 2100
+
+/**
+ * "İlk yıl" kutusundaki metnin hatası; geçerliyse null. Yazarken anında gösterilir. Sunucu aynı kontrolü yine yapar,
+ * bu sadece kullanıcıya kolaylıktır.
+ */
+export function yearError(text: string): string | null {
+  const value = text.trim()
+  if (value === '') return 'Yıl girilmeli'
+  // Eksi işaretli tam sayı da tam sayıdır; onun sorunu aralıktır.
+  if (!/^-?\d+$/.test(value)) return 'Tam sayı olmalı'
+  const year = Number(value)
+  if (year < MIN_YEAR || year > MAX_YEAR) return `${MIN_YEAR} ile ${MAX_YEAR} arasında olmalı`
+  return null
+}
+
 /** Aktif yıl bilgisini (üst çubuk + ayar sayfası) paylaşan context. */
 export type ActiveYearState = {
   activeYear: ActiveYear | null
