@@ -20,9 +20,11 @@ export default function ActiveYearPage() {
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
   const text = input ?? (activeYear ? String(activeYear.startYear) : '')
-  // Kullanıcı yazmaya başlayınca kontrol edilir; sayfa açılırken kayıtlı değer zaten geçerlidir.
-  const error = input === null ? null : yearError(input)
-  const year = error ? null : Number(text.trim())
+  // Geçerlilik her zaman kutudaki metne göre; kırmızı uyarı ise kullanıcı yazmaya başlayınca gösterilir. Yıl daha
+  // yüklenmemişken kutu boştur: önizleme çıkmaz, düğme pasif kalır ama kutu kırmızı olmaz.
+  const invalid = yearError(text)
+  const error = input === null ? null : invalid
+  const year = invalid ? null : Number(text.trim())
   // Yazarken canlı önizleme: 2026 -> 2026-2027. Hatalı yılda önizleme yok.
   const preview = year === null ? '' : `${year}-${year + 1}`
 

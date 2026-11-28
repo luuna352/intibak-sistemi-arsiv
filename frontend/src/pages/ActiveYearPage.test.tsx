@@ -9,7 +9,7 @@ const year = (startYear: number): ActiveYear => ({
   startYear, label: `${startYear}-${startYear + 1}`, updatedByName: null, updatedAt: null, classPlans: [],
 })
 
-function renderPage() {
+function renderPage(activeYear: ActiveYear | null = year(2026)) {
   const setActiveYear = vi.fn()
   // Sahte backend: PUT gövdesindeki yılı kaydedilmiş gibi geri döner.
   const fetch = vi.fn().mockImplementation((_path: string, init: RequestInit) => {
@@ -18,7 +18,7 @@ function renderPage() {
   })
   vi.stubGlobal('fetch', fetch)
   render(
-    <ActiveYearContext.Provider value={{ activeYear: year(2026), setActiveYear }}>
+    <ActiveYearContext.Provider value={{ activeYear, setActiveYear }}>
       <ActiveYearPage />
     </ActiveYearContext.Provider>,
   )
@@ -49,5 +49,13 @@ describe('ActiveYearPage', () => {
     expect(fetch).not.toHaveBeenCalled()
     expect(screen.getByText('Tam sayı olmalı')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Güncelle' })).toBeDisabled()
+  })
+
+  it('yıl yüklenirken boş kutudan "0-1" önizlemesi çıkmaz, düğme pasif kalır', () => {
+    renderPage(null)
+    expect(screen.queryByText('0-1')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Güncelle' })).toBeDisabled()
+    // Kullanıcı henüz yazmadı: kutu kırmızı olmaz.
+    expect(screen.queryByText('Yıl girilmeli')).not.toBeInTheDocument()
   })
 })
