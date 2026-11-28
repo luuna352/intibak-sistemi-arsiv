@@ -1,0 +1,126 @@
+# Yol haritası
+
+- **İstekler:** [change-requests-2026-11-28.md](change-requests-2026-11-28.md)
+- **Test durumları:** [testing/test-plan.md](testing/test-plan.md)
+- **Dal:** `feature/advisor-review`
+
+Çalışan site (5173, `feature/icerik-karsilastirma`) bu işler bitene kadar olduğu gibi kalır. Her adım bu dalda,
+ayrı bir test sitesinde ve ayrı bir test veritabanında yapılır.
+
+## Çalışma yöntemi (her ekran için aynı)
+
+Bir ekran bitmeden sonrakine geçilmez. Her ekran şu 5 adımdan geçer:
+
+1. **Test tablosu:** Ekrandaki her alan ve her düğme için test planındaki ilgili test durumları alınır. Eksik kalan
+   durumlar aşağıdaki "Durum kataloğu"ndan tamamlanır ve test planına eklenir. Her satırda girilen değer, beklenen
+   davranış ve dayandığı kural yazılır.
+2. **Şu anki davranış:** Tablo test sitesinde baştan sona denenir. Her satır için şu an ne olduğu yazılır:
+   - anında uyarı veriyor,
+   - Kaydet'e basınca uyarı veriyor,
+   - sunucu reddediyor,
+   - sessizce kabul ediyor,
+   - sayfa bozuluyor.
+3. **Onay:** Hangi satırların düzeltileceğine ve sırasına birlikte karar verilir.
+4. **Düzeltme:** Sorunlar tek tek düzeltilir. Önce hatayı gösteren test yazılır (kırmızı), sonra düzeltilir (yeşil).
+   Her düzeltme ayrı commit olur ve tarayıcıda denenir.
+5. **Tekrar test ve belge:** Tablonun tamamı yeniden denenir. Test planındaki durumlar güncellenir (⬜ → ✅, ❗ →
+   commit).
+
+### Durum kataloğu
+
+| Alan türü | Denenecek durumlar |
+|---|---|
+| Metin | Boş, sadece boşluk, baştaki/sondaki boşluk, 1 karakter, sınır uzunluk, sınır+1, çok uzun (10.000), Türkçe karakter (ğüşıöçİ), özel karakter, HTML/script (`<b>`, `<script>`), SQL benzeri (`' OR 1=1 --`), emoji |
+| Tam sayı | Boş, harf, negatif, 0, alt sınır -1/0/+1, üst sınır -1/0/+1, ondalık (nokta ve virgül), bilimsel yazım (`1e3`), çok büyük sayı, başta sıfır (`007`) |
+| Tarih | Boş, bugün, yarın, çok ileri (2030), çok eski (1900), geçersiz (31.02), elle yazım |
+| Seçim listesi | Seçilmemiş, her seçenek, listede olmayan değer (API ile) |
+| Kod (ders kodu vb.) | Küçük harf, boşluklu, tekrar eden (aynı yerde / farklı yerde), Türkçe harf |
+| Ekran düzeyi | Kaydetmeden çıkma, çift tıklama, sayfa yenileme, iki kullanıcı aynı anda, oturum süresi dolmuş, sunucu kapalı |
+
+Uyarılar her ekranda aynı biçimde gösterilir:
+- Hatalı alan anında kırmızı olur, altında ne yanlış olduğu yazar.
+- Kaydet'e basılırsa üstte hataların özeti çıkar.
+- Tarayıcıdaki kontrol sadece kolaylık sağlar. Aynı kontrol sunucuda da yapılır; böylece API'ye doğrudan gönderilen
+  hatalı veri de reddedilir.
+
+## Adımlar
+
+Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
+
+### 0. Hazırlık
+
+| # | İş | Test planı | Durum |
+|---|---|---|---|
+| 0.1 | Hız düzeltmesi karşılaştırma dalına alındı, `feature/advisor-review` açıldı, istekler kaydedildi | | ✅ |
+| 0.2 | Test ortamı: ayrı test veritabanı (aynı Docker PostgreSQL içinde), bu dalın backend'i 8081'de, frontend'i 5176'da | | ⬜ |
+| 0.3 | Backend integration testleri için Testcontainers; şema ve migration testleri | 6.1, 6.2 (DB-01…08) | ⬜ |
+| 0.4 | GitHub Actions CI | 15 | ⬜ |
+| 0.5 | Ortak uyarı yapısı: alan kırmızısı, açıklama ve üstte hata özeti. Bütün ekranlar bunu kullanır. Bozuk JSON ve tarih için Türkçe hata mesajı | NUM-09, DT-05, API-19 | ⬜ |
+
+### 1. Ayarlar ekranları
+
+| # | Ekran | Bu ekrandaki istekler | Test planı | Durum |
+|---|---|---|---|---|
+| 1.1 | Aktif Eğitim Yılı | 3 sütunlu tablo (Sınıf / Başlama yılı / Kullanılacak plan), dönem yazıları kalkar | YR-01…05, API-13, FE-C-21, CC-04 | ⬜ |
+| 1.2 | Kullanıcılar | Görünen ad alanı; sağ üstte adın her zaman doğru görünmesi | LEN-10, LEN-16, API-02, API-16, API-17, FE-C-03 | ⬜ |
+| 1.3 | Not Tabloları | BL, YT, M, YZ, BZ, DZ; 0-100 boşluksuz kapsama, çakışma yok, sadece tam sayı; "Değişiklikler kaybolacak" uyarısı | 4.9 (GT-01…10), LEN-11, LEN-12, FE-C-16, FE-C-17, AC-06, AC-07 | ⬜ |
+| 1.4 | Ders Planları | "Excel'den İçeri Aktar", "Excel'e aktar" kalkar; sabit başlık; kod büyük harf; sınıfa göre dönem; aynı plan ve dönemde aynı kod yok; "Grup" sadece seçmelide; içerik salt okunur; Teknik / Sosyal seçmeli | NUM-01…08, LEN-13…15, UP-20, UP-21, IT-10, FE-C-18…20 | ⬜ |
+| 1.5 | Kayıt Türleri (yeni sekme) | Yatay geçiş, DGS, YÖS gibi türler Ayarlar'dan eklenir ve düzenlenir; koddaki sabit liste kalkar | PL-11, Ç6 | ⬜ |
+| 1.6 | Üniversite / Fakülte (yeni sekme) | Üniversite, fakülte, bölüm listesi; ekleme ve düzenleme. S4 cevaplanmadan veri yüklenmez | Yazılacak | ⬜ |
+| 1.7 | Ayarlar genelinde kaydetme | Enter ile kaydetme; düğme kalan yerlerde adı "Güncelle" | Yazılacak | ⬜ |
+
+### 2. Öğrenci bilgileri formu
+
+| # | İş | Test planı | Durum |
+|---|---|---|---|
+| 2.1 | Form alanlarının anında uyarıları: TC algoritması yazarken çalışır, kayıt tarihi bugünden ileri olamaz | 4.1 (TC-01…14), LEN-01…03, LEN-17, LEN-18, DT-01…06, FE-C-04…08, AC-01, AC-02, SEC-08, SEC-09 | ⬜ |
+| 2.2 | Yıldızlar ve test yazıları kalkar | FE-C-07 | ⬜ |
+| 2.3 | "İngilizce hazırlık" ve "bölümün eğitim dili" alanları kalkar; kural 2b kaldırılır, kurallar belgesi güncellenir | 5.4 ve 4.6'daki hazırlık testleri güncellenir | ⬜ |
+| 2.4 | Üniversite / fakülte / bölüm yazarak aranır (1.6'ya bağlı) | Yazılacak | ⬜ |
+| 2.5 | Yıl ve plan seçimi kalkar: kullanıcı sınıfı seçer, plan otomatik gelir ve salt okunur etiketle gösterilir; DGS → 3. sınıf (S3'e bağlı) | PL-09, PL-10, IT-09, AC-03 | ⬜ |
+| 2.6 | Bilinen hata: sadece ad düzeltilip kaydedilince notun değişmesi | IT-04 | ⬜ |
+
+### 3. Ders eşleştirme
+
+| # | İş | Test planı | Durum |
+|---|---|---|---|
+| 3.1 | Word formu gibi karşılıklı satırlar: solda gelen ders, tam karşısında Yalova dersi; iki sütunlu ekran ve alttaki liste kalkar | FE-C-11…15 yeni ekrana göre yeniden yazılır | ⬜ |
+| 3.2 | Yalova dersi otomatik tamamlamayla seçilir | AC-05 | ⬜ |
+| 3.3 | "Sayıldı mı?" yerine onay tiki; elle girişte işaretli gelir | FE-C-14 | ⬜ |
+| 3.4 | Toplam kredi ve sınıf en üstte sabit panelde, anında güncellenir | PL-01…08, PL-17…21, FE-C-09, AC-04 | ⬜ |
+| 3.5 | AKTS / kredi kontrolü: uymayan satır kırmızı (S1 ve S2'ye bağlı) | DT-E7 | ⬜ |
+| 3.6 | Eşleştirme kuralları ve not çevirme testleri | 4.3, 4.4, 4.6, 4.7, 4.8, 5.3 | ⬜ |
+
+### 4. Genel arayüz
+
+| # | İş | Test planı | Durum |
+|---|---|---|---|
+| 4.1 | Sol üstteki "İntibak Sistemi" yazısının ve menü düğmesinin ne yaptığı netleşir | Yazılacak | ⬜ |
+| 4.2 | Sayfa yenilemeden güncelleme: bir yerde yapılan değişiklik başka yerde yenilemeden görünür | FE-C-09 | ⬜ |
+| 4.3 | İki kullanıcının aynı kaydı aynı anda değiştirmesi (değişiklik kaybı), aynı anda iki Word çıktısı, oturum süresinin dolması, sunucunun kapalı olması, çift tıklama | CC-01, CC-03, E2E-07, E2E-08 | ⬜ |
+
+### 5. Sunum ve tez
+
+| # | İş | Test planı | Durum |
+|---|---|---|---|
+| 5.1 | Test raporu: test planındaki sonuçların özeti (`docs/testing/`) | 17, 18 | ⬜ |
+| 5.2 | DBeaver / pgAdmin ile Docker veritabanına bağlanma belgesi ve deneme | 12.2 | ⬜ |
+| 5.3 | Tez için "AI nerede, ne amaçla kullanıldı" bölümü taslağı | | ⬜ |
+| 5.4 | Sunumda istenebilecek değişiklikler için kısa rehber (düğme rengi, sorgu, kütüphane nerede) | | ⬜ |
+| 5.5 | Word çıktısı testleri ve ana akışın E2E testi | 10, 11 | ⬜ |
+
+### 6. Sonra
+
+- PDF / AI ile transkript okuma. Elle giriş kusursuz olmadan, yani 1-5 bitmeden başlanmaz.
+- Test planında "sonra" olarak ayrılan işler: mutation testi, property-based test, erişilebilirlik taraması.
+- Listede olmayan ama bilinen hata: Word arşivinden silme yok.
+
+## Açık sorular
+
+| # | Soru | Beklettiği adım |
+|---|---|---|
+| S1 | Kredi oranı: Senato Esasları 5/g'deki %65 mi? Yıllık derste kredi ×2 mi sayılır? Kredi yoksa 5/h'ye göre AKTS %75 mi aranır? | 3.5 |
+| S2 | Uymayan eşleşme tamamen engellensin mi, yoksa kırmızı uyarıyla komisyon yine sayabilsin mi (kural 8)? | 3.5 |
+| S3 | Sınıfı kullanıcı seçince krediye göre önerilen sınıf ne olsun: üstte gösterilip farklıysa uyarı mı? | 2.5, 3.4 |
+| S4 | Üniversite / fakülte / bölüm listesi nereden gelecek (elde bir liste mi, YÖK Atlas gibi kamuya açık bir kaynak mı)? | 1.6, 2.4 |
+| S5 | Test planındaki kaynak kitapların bölüm ve sayfa atıfları kitaplardan doğrulanacak | 5.1 |

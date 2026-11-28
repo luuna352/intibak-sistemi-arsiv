@@ -1,0 +1,1082 @@
+# İntibak Sistemi (Credit Transfer System): Test Planı
+
+> Sürüm 0.2 · 28 Kasım 2026
+> Dal: `feature/advisor-review`. İstekler: [change-requests-2026-11-28.md](../change-requests-2026-11-28.md). Çalışma
+> sırası: [roadmap.md](../roadmap.md); sıra konusunda yol haritası esastır.
+
+Bu dosya projenin **her tür testini** tek yerde toplar: ne test edilecek, hangi teknikle, hangi araçla, beklenen sonuç
+ne ve şu an durumu ne. Test yazıldıkça güncellenen çalışan bir belgedir. "Durum" sütunundaki değerler:
+
+| Durum | Anlamı |
+|---|---|
+| ✅ Var | Kodda bu davranışı test eden bir test zaten var (sınır değerleri yine kontrol edilecek) |
+| ⬜ Yazılacak | Test henüz yok |
+| ❗ Bulgu | Kodu okurken bulunan, test yazılınca büyük ihtimalle **fail** edecek bir eksik/hata |
+| ❓ Karar | Beklenen sonuç belli değil; açık soru olarak netleşecek |
+
+---
+
+## İçindekiler
+
+0. [Kaynaklar: hangi kitaptan ne alındı](#0-kaynaklar-hangi-kitaptan-ne-alındı)
+1. [Mevcut durum (test envanteri)](#1-mevcut-durum-test-envanteri)
+2. [Test stratejisi ve risk analizi](#2-test-stratejisi-ve-risk-analizi)
+3. [Test seviyeleri ve araçlar](#3-test-seviyeleri-ve-araçlar)
+4. [Backend: black-box test tasarımı](#4-backend-black-box-test-tasarımı)
+5. [Backend: white-box testler ve coverage](#5-backend-white-box-testler-ve-coverage)
+6. [Backend: integration testleri (gerçek PostgreSQL)](#6-backend-integration-testleri-gerçek-postgresql)
+7. [API testleri](#7-api-testleri)
+8. [Güvenlik ve KVKK testleri](#8-güvenlik-ve-kvkk-testleri)
+9. [Frontend testleri](#9-frontend-testleri)
+10. [End-to-end (E2E) testler](#10-end-to-end-e2e-testler)
+11. [Word çıktısı testleri](#11-word-çıktısı-testleri)
+12. [Non-functional testler](#12-non-functional-testler)
+13. [Static testing (review) ve bulunan sorunlar](#13-static-testing-review-ve-bulunan-sorunlar)
+14. [Acceptance testleri](#14-acceptance-testleri)
+15. [Regression ve CI](#15-regression-ve-ci)
+16. [Test verisi ve KVKK](#16-test-verisi-ve-kvkk)
+17. [Defect raporu şablonu](#17-defect-raporu-şablonu)
+18. [Uygulama sırası](#18-uygulama-sırası)
+
+---
+
+## 0. Kaynaklar: hangi kitaptan ne alındı
+
+Bu planın her bölümü aşağıdaki kitapların tekniklerine dayanıyor. Sayfa numarası henüz verilmedi; bölüm ve sayfa
+atıfları kitaplardan doğrulanıp eklenecek.
+
+| Kitap | Bu planda nerede kullanıldı |
+|---|---|
+| **Software Testing: An ISTQB-BCS Certified Tester Foundation Level Guide** (CTFL v4.0) | Test seviyeleri ve türleri, 7 test prensibi, black-box teknikleri (equivalence partitioning, boundary value analysis 2-value/3-value, decision table, state transition), white-box (statement/branch coverage), experience-based (error guessing, exploratory, checklist), static testing (review), risk-based testing, test pyramid, testing quadrants, defect raporu. Bölüm 2, 4, 5, 13, 14, 17 |
+| **Vladimir Khorikov, Unit Testing: Principles, Practices, and Patterns** | İyi testin 4 sütunu, output-based / state-based / communication-based test ayrımı, "mock sadece unmanaged out-of-process dependency için", functional core / imperative shell (bizde `MatchCalculator`), integration testte gerçek veritabanı. Bölüm 3, 5, 6 |
+| **Maurício Aniche, Effective Software Testing** | Specification-based testing adımları, boundary'ler için on-point / off-point, MC/DC coverage, property-based testing, mutation testing. Bölüm 4, 5 |
+| **Lisa Crispin & Janet Gregory, Agile Testing** | Agile testing quadrants (Q1-Q4), acceptance test'lerin müşteriyle (komisyonla) birlikte yazılması. Bölüm 2, 14 |
+| **Glenford Myers, The Art of Software Testing** | Error guessing, "testin amacı hata bulmaktır" bakışı, geçersiz girdiler için test case tasarımı. Bölüm 4, 8 |
+| Kitap değil ama referans: **OWASP Web Security Testing Guide** ve **Testing Library dokümantasyonu** | Güvenlik testleri (Bölüm 8) ve frontend testlerinin kullanıcı gibi yazılması (Bölüm 9) |
+
+### CTFL'nin 7 test prensibi ve bu projeye karşılığı
+
+| # | Prensip | Bu projede ne demek |
+|---|---|---|
+| 1 | Test hataların varlığını gösterir, yokluğunu kanıtlamaz | 147 testin geçmesi "not çevirme doğru" demek değil; sadece test edilen girdilerde doğru demek |
+| 2 | Exhaustive testing imkânsız | Her not × her PT × her ders kombinasyonu denenemez; equivalence partitioning ve BVA ile seçeceğiz |
+| 3 | Early testing (shift-left) | `docs/eslestirme-kurallari.md` kod yazılmadan önce review edilmeli (Bölüm 13) |
+| 4 | Defect clustering | Hataların çoğu `RecordService` (825 satır) ve `MatchCalculator`'da toplanır; test eforu oraya |
+| 5 | Pesticide paradox (testler eskir) | Yeni kural geldikçe (kredi %60-70, BL/YT/M notları) test case'ler de güncellenmeli |
+| 6 | Testing is context dependent | Resmi belge (Word formu) ve kişisel veri (TC) olduğu için doğruluk ve KVKK, performanstan önemli |
+| 7 | Absence-of-errors fallacy | Hatasız ama komisyonun işine yaramayan ekran da başarısızlıktır; acceptance testleri komisyonla (Bölüm 14) |
+
+---
+
+## 1. Mevcut durum (test envanteri)
+
+28 Kasım itibarıyla kodda olan testler:
+
+| Katman | Dosya sayısı | Test sayısı | Tür |
+|---|---|---|---|
+| Backend | 14 test sınıfı | 91 `@Test` | Çoğu unit test (Mockito), 4 sınıf `@WebMvcTest` (controller + Spring Security) |
+| Frontend | 11 test dosyası | 56 `it/test` | Vitest + Testing Library: yardımcı fonksiyonlar ve birkaç component |
+
+En çok test edilen sınıflar: `RecordServiceTest` (16), `MatchCalculatorTest` (12), `sourceCourses.test.ts` (13),
+`records.test.ts` (10).
+
+**Hiç olmayan test türleri:**
+
+| Eksik | Neden önemli |
+|---|---|
+| Gerçek PostgreSQL ile integration test | Flyway migration'ları (V1–V19), CHECK kısıtları, `ddl-auto=validate` ve V19'daki ders kimliği bağlantısı hiç gerçek veritabanında test edilmiyor |
+| E2E test | "Giriş → kayıt aç → eşleştir → onayla → Word indir" akışı sadece elle deneniyor |
+| CI | Bu repoda `.github/workflows` yok; testler sadece elle çalışınca koşuyor |
+| Coverage ölçümü | Hangi satırların/dalların test edilmediği bilinmiyor |
+| Güvenlik testi | CSRF ve 401 kısmen `AuthFlowTest`'te var; brute force, dosya yükleme saldırıları yok |
+| Performans testi | 200 dersli kayıtta canlı önizlemenin (`/api/records/evaluate`) hızı ölçülmedi |
+| Accessibility testi | Yok |
+
+Bir de elle yapılmış uçtan uca deneme var: `raporlar/transkript-testi-sorunlar.pdf` (25 Kasım, 44 derslik gerçek
+transkript, karartılmış). Bu, CTFL'deki **exploratory testing**'in güzel bir örneği; bulduğu sorunlar Bölüm 13'te.
+
+---
+
+## 2. Test stratejisi ve risk analizi
+
+### 2.1 Risk-based testing
+
+CTFL'de risk = **olasılık × etki**. Test eforunu riskin yüksek olduğu yere veriyoruz.
+
+| # | Risk | Olasılık | Etki | Seviye | Nerede test edilir |
+|---|---|---|---|---|---|
+| R1 | Not yanlış çevrilir (öğrenci yanlış harf alır) | Orta | Çok yüksek (resmi karar, hukuki sorumluluk) | 🔴 | 4.3, 4.4, 5 |
+| R2 | Sınıf/dönem yanlış önerilir | Orta | Yüksek | 🔴 | 4.2 |
+| R3 | Word formu yanlış ya da eksik çıkar | Orta | Çok yüksek (imzalanan belge) | 🔴 | 11 |
+| R4 | İki komisyon üyesi aynı kaydı aynı anda değiştirir, biri diğerinin işini siler (lost update) | Düşük-orta | Yüksek | 🟠 | 6.4 |
+| R5 | Eşleştirme kuralı (dil, ad aynı, içerik) yanlış öneri verir | Orta | Orta (komisyon düzeltebilir, kural 8) | 🟠 | 4.6, 4.8 |
+| R6 | TC ve transkript sızar (KVKK) | Düşük | Çok yüksek | 🔴 | 8 |
+| R7 | Yetkisiz giriş | Düşük | Yüksek | 🟠 | 8 |
+| R8 | Kaydedilen sonuç sonradan kendiliğinden değişir (V17 kararına aykırı) | Düşük | Yüksek | 🟠 | 6.3 |
+| R9 | Yanlış dosya yüklenir / sunucu bozuk dosyada çöker | Orta | Orta | 🟡 | 4.10 |
+| R10 | Form yavaşlar, komisyon kullanamaz | Orta | Orta | 🟡 | 12 |
+
+### 2.2 Test pyramid
+
+```text
+            ▲  E2E (Playwright)          ~10 senaryo   yavaş, kırılgan, az
+           ▲▲▲ Integration (Testcontainers + MockMvc)  ~30-40
+        ▲▲▲▲▲▲ Unit (JUnit 5 / Vitest)                 çok, hızlı
+```
+
+Mantığı: hesaplama kuralları (`MatchCalculator`) unit testte binlerce kombinasyonla ucuza test edilir. Veritabanı ve
+Spring bağlantısı integration testte, kullanıcı akışı E2E'de birkaç senaryoyla test edilir. Aynı kural üç seviyede
+tekrar test edilmez.
+
+### 2.3 Agile testing quadrants (Crispin & Gregory)
+
+| | Takımı destekleyen | Ürünü eleştiren |
+|---|---|---|
+| **Teknoloji yüzlü** | Q1: unit + component testleri (Bölüm 4, 5, 9) | Q4: performans, güvenlik (Bölüm 8, 12) |
+| **İş yüzlü** | Q2: kural örnekleriyle functional test, acceptance (Bölüm 4.6, 14) | Q3: exploratory, usability, komisyonla deneme (Bölüm 12.3, 14) |
+
+### 2.4 Giriş ve çıkış kriterleri (entry / exit criteria)
+
+- **Giriş:** `docs/eslestirme-kurallari.md` ve istek listesi review edilmiş (Bölüm 13), test ortamı kurulu (Docker,
+  Java 21, Node).
+- **Çıkış (dönem sonu demo için):** 🔴 risklerin bütün test case'leri geçiyor, `MatchCalculator` branch coverage ≥ %90,
+  açık "Engel" seviyeli defect yok, E2E ana akış geçiyor, CI yeşil.
+
+---
+
+## 3. Test seviyeleri ve araçlar
+
+| Seviye | Araç | Ne için | Projede var mı |
+|---|---|---|---|
+| Unit (backend) | JUnit 5, AssertJ, Mockito | `MatchCalculator`, `TcNo`, `GradeTableService` doğrulamaları, `WordFormExporter` | ✅ |
+| Integration (backend) | `@SpringBootTest` + **Testcontainers** (PostgreSQL 17) | Flyway, JPA, CHECK kısıtları, transaction'lar | ⬜ (bağımlılık eklenecek) |
+| API | MockMvc (`@WebMvcTest` / `@AutoConfigureMockMvc`) | HTTP status, JSON, CSRF, 401 | Kısmen ✅ |
+| Unit / component (frontend) | Vitest, Testing Library, user-event, jsdom | Yardımcı fonksiyonlar, form davranışı | ✅ |
+| E2E | **Playwright** | Tarayıcıda tüm akış | ⬜ |
+| Coverage | **JaCoCo** (backend), `vitest --coverage` (frontend) | Test edilmeyen satır/dal | ⬜ |
+| Mutation | **PIT (pitest)** | Testlerin hatayı gerçekten yakalayıp yakalamadığı | ⬜ |
+| Static | ESLint, `tsc -b`, (isteğe bağlı) SpotBugs | Kod okumadan bulunan hatalar | ✅ ESLint, tsc |
+| Accessibility | axe-core (`@axe-core/playwright`) | Klavye, etiket, kontrast | ⬜ |
+
+### 3.1 Khorikov'a göre "iyi test" ölçüsü
+
+Her yeni testi şu 4 sütuna göre değerlendireceğiz:
+
+1. **Protection against regressions:** Kod bozulunca test fail ediyor mu? (Mutation testing bunu ölçer.)
+2. **Resistance to refactoring:** Kodun iç yapısı değişip davranışı aynı kalınca test **geçmeye devam ediyor mu?**
+   Private metodu ya da "şu metot 1 kez çağrıldı mı"yı test eden testler bunu bozar.
+3. **Fast feedback:** Saniyeler içinde koşuyor mu?
+4. **Maintainability:** Okunuyor mu, kurulumu kısa mı?
+
+### 3.2 Khorikov'un sınıflandırması bu projeye nasıl oturuyor
+
+| Kod | Tür | Nasıl test edilir |
+|---|---|---|
+| `MatchCalculator` | **Functional core**: veritabanına dokunmuyor, girdi alıp sonuç döndürüyor | **Output-based** test: girdi ver, çıktıyı kontrol et. Mock yok. En değerli testler burada |
+| `TcNo`, `GradeTableService` doğrulamaları, `PlanExcel`, `ContentDocument` | Saf mantık | Output-based |
+| `RecordService`, `RecordWordService` | **Controller** (Khorikov anlamında: koordine eden kod) | Integration test, **gerçek veritabanıyla**. Repository'leri mock'lamak yerine Testcontainers |
+| Veritabanı | **Managed dependency** (sadece bizim uygulama kullanıyor) | Mock'lanmaz, gerçeği kullanılır |
+| İleride Ollama / yerel LLM | **Unmanaged dependency** (dışarıdaki süreç) | Sadece bu mock'lanır |
+
+Bugünkü `RecordServiceTest` Mockito ile repository'leri mock'luyor. Bu testler hızlı ama V19 gibi "önce flush, sonra
+bağla" sırası hatalarını yakalayamaz, çünkü mock veritabanı gibi davranmaz. Bölüm 6'daki integration testler bu
+boşluğu kapatır.
+
+---
+
+## 4. Backend: black-box test tasarımı
+
+Bu bölüm CTFL Bölüm 4.2'nin teknikleriyle yazıldı. Her tabloda: **ID · girdi · beklenen · teknik · durum**.
+
+Kısaltmalar: EP = equivalence partitioning, BVA = boundary value analysis, DT = decision table, ST = state
+transition, EG = error guessing.
+
+### 4.1 TC Kimlik No (`TcNo.isValid`, `RecordService.validate`)
+
+Kural: 11 hane, ilk hane 0 değil, 10. ve 11. hane resmi algoritmayla tutmalı. Aradaki boşluklar silinir.
+
+| ID | Girdi | Beklenen | Teknik | Durum |
+|---|---|---|---|---|
+| TC-01 | `10000000146` | Geçerli | EP (geçerli sınıf) | ✅ |
+| TC-02 | `11111111110` | Geçerli (algoritma tutuyor) | EP | ⬜ |
+| TC-03 | `99999999999` | Geçersiz (istek listesindeki örnek) | EG | ⬜ |
+| TC-04 | `12345678901` | Geçersiz (kontrol hanesi tutmuyor) | EP | ⬜ |
+| TC-05 | `10000000147` | Geçersiz (sadece 11. hane yanlış) | EP | ⬜ |
+| TC-06 | `10000000156` | Geçersiz (sadece 10. hane yanlış) | EP | ⬜ |
+| TC-07 | `01234567890` | Geçersiz (ilk hane 0) | EP | ⬜ |
+| TC-08 | 10 hane `1000000014` | Geçersiz | BVA (uzunluk 10) | ⬜ |
+| TC-09 | 12 hane `100000001460` | Geçersiz | BVA (uzunluk 12) | ⬜ |
+| TC-10 | `100 000 001 46` | Geçerli (boşluklar silinir) | EG | ⬜ |
+| TC-11 | `1000000014a` | Geçersiz | EP (harf) | ⬜ |
+| TC-12 | `null`, `""` | Geçersiz, mesaj "TC Kimlik No geçersiz" | EP | ⬜ |
+| TC-13 | `١٠٠٠٠٠٠٠١٤٦` (Arapça rakam) | Geçersiz (regex `[0-9]` sadece ASCII) | EG | ⬜ |
+| TC-14 | `mask("10000000146")` | `100•••••146` | EP | ⬜ |
+
+> TC-02, TC-03 ve TC-04'ün sonuçları algoritmayla hesaplandı; test yazılırken yeniden kontrol edilecek.
+
+### 4.2 Yerleşim (sınıf/dönem) önerisi (`MatchCalculator.place`)
+
+Kural 7: sayılan kredi < 30 → 1. sınıf 1. dönem; 30–60 (ikisi dahil) → 2. sınıf 3. dönem; > 60 → 3. sınıf 5. dönem;
+DGS her zaman 5. dönem. Kredi virgülden sonra en fazla 1 hane olabildiği için en küçük adım **0.1**.
+
+**3-value BVA** (CTFL v4.0): her sınırın kendisi, bir altı, bir üstü.
+
+| ID | Sayılan kredi | Geçiş türü | Beklenen sınıf / dönem | Durum |
+|---|---|---|---|---|
+| PL-01 | 0 | YATAY | 1 / 1 | ✅ (`placementThresholds`, değerleri kontrol et) |
+| PL-02 | 29.9 | YATAY | 1 / 1 | ⬜ |
+| PL-03 | 30 | YATAY | 2 / 3 | ⬜ |
+| PL-04 | 30.1 | YATAY | 2 / 3 | ⬜ |
+| PL-05 | 59.9 | YATAY | 2 / 3 | ⬜ |
+| PL-06 | 60 | YATAY | 2 / 3 | ⬜ |
+| PL-07 | 60.1 | YATAY | 3 / 5 | ⬜ |
+| PL-08 | 240 | YATAY | 3 / 5 (4. sınıf önerilmez) | ❓ 4. sınıf hiç önerilmeyecek mi? |
+| PL-09 | 0 | DGS | 3 / 5 | ⬜ |
+| PL-10 | 100 | DGS | 3 / 5 | ⬜ (❓ "DGS = 5. dönem" teyit edilecek) |
+| PL-11 | 45 | AF, YOS, OSYS | 2 / 3 | ⬜ (diğer geçiş türleri YATAY gibi mi davranıyor?) |
+
+**Komisyonun elle kararı** (`RecordService.checkPlacement`): sınıf 1–4, dönem o sınıfın iki döneminden biri.
+
+| ID | Sınıf / dönem | Beklenen | Teknik | Durum |
+|---|---|---|---|---|
+| PL-12 | boş / boş | Kabul (sistem önerisi kullanılır) | EP | ⬜ |
+| PL-13 | 1/1, 1/2, 4/7, 4/8 | Kabul | BVA (sınırlar) | ⬜ |
+| PL-14 | 0/1, 5/9 | 400 | BVA (dışı) | ⬜ |
+| PL-15 | 2/2, 2/5 | 400 (dönem sınıfa ait değil) | EP | ⬜ |
+| PL-16 | 2 / boş | 400 (ikisi birlikte girilmeli) | EP | ⬜ |
+
+**Sayılan krediye ne girer** (`evaluate`): sadece "sayıldı" işaretli ve eksik bilgisi olmayan satırlar. Kural uyarılı
+ama "sayıldı" işaretli satır **girer** (kural 8).
+
+| ID | Durum | Beklenen | Durum |
+|---|---|---|---|
+| PL-17 | Satır sayıldı + eksik bilgi yok | Kredi toplama girer | ⬜ |
+| PL-18 | Satır sayılmadı | Girmez | ⬜ |
+| PL-19 | Satır sayıldı + not girilmemiş | Girmez (önizlemede), kaydetme 400 | ✅ (`rulesOnlySuggestButMissingDataBlocks`) |
+| PL-20 | Satır sayıldı + FF notu (kural uyarısı) | Girer | ⬜ |
+| PL-21 | Çoğa-bir satır: 2 Yalova dersi 3 + 4 kredi | 7 kredi eklenir (Yalova kredisi sayılır, karşı ders değil) | ⬜ |
+
+### 4.3 Not çevirme: PT1 (100'lük) (`MatchCalculator.convert`)
+
+PT1 aralıkları (V3): 90–100 AA · 85–89 BA · 80–84 BB · 75–79 CB · 65–74 CC · 58–64 DC · 50–57 DD · 40–49 FD · 0–39 FF ·
+"DEVAMSIZ" DZ. Aralıklar tam sayı; 89 ile 90 arası gibi boşluklara düşen puan **öğrenci lehine üst aralığa** gider.
+
+Aniche'nin **on-point / off-point** yöntemi: her sınırın tam üstündeki değer (on-point) ve hemen yanındaki değer
+(off-point).
+
+| ID | Girdi | Beklenen | Teknik | Durum |
+|---|---|---|---|---|
+| PT1-01 | `100` | AA | BVA (üst sınır) | ⬜ |
+| PT1-02 | `90` | AA | BVA | ⬜ |
+| PT1-03 | `89` | BA | BVA | ⬜ |
+| PT1-04 | `89.5` | AA (boşluk → üst) | BVA | ✅ (`scoreInGapGetsTheHigherGradeForTheStudent`) |
+| PT1-05 | `89.01` | AA | BVA + EG | ❓ 89.01 bile AA oluyor. Komisyon "yuvarlama" mı istiyor (89.4 → 89 → BA), "her zaman yukarı" mı? |
+| PT1-06 | `85`, `84`, `80`, `79`, `75`, `74`, `65`, `64`, `58`, `57`, `50`, `49`, `40`, `39` | Her biri kendi aralığının harfi | BVA (bütün iç sınırlar) | ⬜ (parameterized test) |
+| PT1-07 | `0` | FF | BVA (alt sınır) | ⬜ |
+| PT1-08 | `-1`, `-0.1` | Çevrilmez → "notu seçilen tabloda yok" | BVA (dışı) | ⬜ |
+| PT1-09 | `100.1`, `101` | Çevrilmez | BVA (dışı) | ⬜ |
+| PT1-10 | `72,5` (virgül) | CC | EG (Türkçe yazım) | ⬜ |
+| PT1-11 | `  85  ` | BA (kırpılır) | EG | ⬜ |
+| PT1-12 | `devamsız`, `DEVAMSIZ` | DZ (büyük/küçük harf farkı yok) | EP | ⬜ |
+| PT1-13 | `BA` (PT1 seçiliyken) | Çevrilmez → "başka PT tablosu seçin" | EP | ⬜ |
+| PT1-14 | `1e2` | ❓ `BigDecimal("1e2")` = 100 → AA olur. Bilimsel yazım kabul edilmeli mi? | EG | ⬜ |
+| PT1-15 | `85.` / `.5` | ❓ Java `BigDecimal` ikisini de kabul eder | EG | ⬜ |
+
+### 4.4 Not çevirme: PT2, PT3 ve iki adımlı çeviri
+
+| ID | Tablo | Girdi | Beklenen | Teknik | Durum |
+|---|---|---|---|---|---|
+| PT2-01 | PT2 | `A-` | AA | EP | ✅ |
+| PT2-02 | PT2 | `a-` | AA (harf büyütülür) | EG | ⬜ |
+| PT2-03 | PT2 | `3.5` (sayı) | 3.30 ile 3.70 arası → üstteki A- → AA | BVA | ⬜ |
+| PT2-04 | PT2 | `3.30` / `3.29` | BA / B+ ile B arası → üst B+ → BA | BVA | ⬜ |
+| PT2-05 | PT2 | `F0` | DZ | EP | ⬜ (❓ F0 → DZ komisyona sorulacak, V7 notu) |
+| PT2-06 | PT2 | `4.01` | Çevrilmez | BVA | ⬜ |
+| PT3-01 | PT3 | `A1` … `F3` her biri | V3'teki karşılık | EP | ⬜ (parameterized) |
+| SC-01 | Öğrenci tablosu BB 73–80 + PT1 | `BB` | 80 → BB | EP | ✅ (`studentScaleTurnsLetterIntoTopScoreThenPt`) |
+| SC-02 | Öğrenci tablosu BB 73–80 + PT2 | `BB` | 80 puan PT2'de yok → "PT1 seçin" uyarısı | EP | ✅ (`studentScaleNeedsAScoreTable`) |
+| SC-03 | Öğrenci tablosu var, not tabloda yok (`XX`) | `XX` | Not doğrudan PT tablosunda aranır | EP | ⬜ |
+| SC-04 | Öğrenci tablosu var, not sayı (`85`) | `85` | Öğrenci tablosu atlanır, PT1 → BA | EP | ⬜ |
+| SC-05 | Öğrenci tablosu `bb 73-80`, not `BB` | | Eşleşir (harf büyütülür) | EG | ⬜ |
+| SC-06 | Öğrenci tablosu BB üst puanı 89.5 | `BB` | 89.5 → AA (boşluk kuralı ikinci adımda da işliyor) | EG | ⬜ |
+
+**Öğrenci not tablosunun doğrulaması** (`RecordService.gradeScale`):
+
+| ID | Girdi | Beklenen | Teknik | Durum |
+|---|---|---|---|---|
+| SC-07 | 40 satır | Kabul | BVA | ⬜ |
+| SC-08 | 41 satır | 400 "en fazla 40 satır" | BVA | ⬜ |
+| SC-09 | Harf boş ya da üst puan boş | 400 | EP | ⬜ |
+| SC-10 | Alt 81, üst 80 | 400 | BVA | ⬜ |
+| SC-11 | Alt 80, üst 80 | Kabul (alt = üst) | BVA | ⬜ |
+| SC-12 | Aynı harf iki kez (`BB`, `bb`) | 400 | EG | ⬜ (büyük/küçük harf farkı da yakalanıyor mu?) |
+| SC-13 | Puan -0.1 / 999.9 / 1000 | 400 / kabul / 400 | BVA | ⬜ |
+| SC-14 | Harf 10 / 11 karakter | Kabul / 400 | BVA | ⬜ |
+| SC-15 | İki aralık çakışıyor (BB 73-80, CB 78-85) | ❗ Şu an kontrol edilmiyor; iki harf aynı puanı paylaşabilir | EG | ❗ |
+
+### 4.5 Sayı ve metin alanları: sınır değerler
+
+İstek listesi, bölüm 6: negatif sayılar, aşırı uzun metinler, çakışan tarihler gibi durumlar test tekniklerine uygun
+olarak test edilecek ve belgelenecek. Bu tablo o belgenin kendisi.
+
+**Sayılar** (kredi, AKTS, T/U saat; `checkNumber`, `CurriculumService`): 0 ile 999.9 arası, en fazla 1 ondalık.
+
+| ID | Değer | Beklenen | Durum |
+|---|---|---|---|
+| NUM-01 | `-0.1` | 400 | ⬜ |
+| NUM-02 | `0` | Kabul | ⬜ |
+| NUM-03 | `0.1` | Kabul | ⬜ |
+| NUM-04 | `999.9` | Kabul | ⬜ |
+| NUM-05 | `1000` | 400 | ⬜ |
+| NUM-06 | `1.25` | 400 (2 ondalık) | ⬜ |
+| NUM-07 | `1.50` | Kabul (`stripTrailingZeros` → 1.5) | ⬜ |
+| NUM-08 | `null` | Kabul (değer yok) | ⬜ |
+| NUM-09 | JSON'da `"abc"` | 400, anlaşılır Türkçe mesaj | ❗ `HttpMessageNotReadableException` için handler yok; Spring'in genel 400'ü döner, mesaj Türkçe değil |
+
+**Metin uzunlukları** (her biri için `max` ve `max+1` denenir; ayrıca boş ve sadece boşluk):
+
+| ID | Alan | Max | max → | max+1 → | Durum |
+|---|---|---|---|---|---|
+| LEN-01 | Ad-soyad | 200 | Kabul | 400 | ⬜ |
+| LEN-02 | Geldiği üniversite | 200 | Kabul | 400 | ⬜ |
+| LEN-03 | Fakülte / bölüm | 300 | Kabul | 400 | ⬜ |
+| LEN-04 | Ders adı (kayıt) | 200 | Kabul | 400 | ⬜ |
+| LEN-05 | Ders kodu | 20 | Kabul | 400 | ⬜ |
+| LEN-06 | Karşı ders notu | 10 | Kabul | 400 | ⬜ |
+| LEN-07 | Bir konu | 500 | Kabul | 400 | ⬜ |
+| LEN-08 | Konu sayısı (bir ders) | 100 | Kabul | 400 | ⬜ |
+| LEN-09 | Öğrencinin ders listesi | 200 ders | Kabul | 400 | ⬜ |
+| LEN-10 | Görünen ad (kullanıcı) | 200 | Kabul | 400 | ⬜ |
+| LEN-11 | Not tablosu adı | 200 | Kabul | 400 | ⬜ |
+| LEN-12 | Not tablosu harf | 10 | Kabul | 400 | ⬜ |
+| LEN-13 | Plan dersi adı / kod / grup | 200 / 20 / 100 | Kabul | 400 | ⬜ |
+| LEN-14 | Plan dersi içeriği | 20 000 | Kabul | 400 (DB CHECK de var) | ⬜ |
+| LEN-15 | Excel satır sayısı | 1000 | Kabul | 400 | ⬜ |
+| LEN-16 | Parola (sıfırlanmış hesap) | min 8 | 7 → 400 | 8 → kabul | ⬜ |
+| LEN-17 | Ad-soyad `"   "` (sadece boşluk) | | 400 "Ad-soyad girilmeli" | | ⬜ |
+| LEN-18 | Ad-soyad `"  Ayşe  Yılmaz "` | | Baş/son boşluk kırpılır | | ⬜ |
+
+> Not: Java'da `String.length()` UTF-16 birimini sayar. Emoji gibi bazı karakterler 2 sayılır. 199 harf + 1 emoji
+> = 201 → 400 döner. Hata değil ama bilinmesi iyi (EG).
+
+**Yıllar** (aktif yıl, plan başlangıç yılı, kaydın eğitim yılı): 2000–2100.
+
+| ID | Değer | Beklenen | Durum |
+|---|---|---|---|
+| YR-01 | 1999 | 400 | ⬜ |
+| YR-02 | 2000 | Kabul | ⬜ |
+| YR-03 | 2100 | Kabul | ⬜ |
+| YR-04 | 2101 | 400 | ⬜ |
+| YR-05 | `null` (aktif yıl) | 400 "Yıl girilmelidir" | ✅ (kontrol et) |
+
+**Tarih: kayıt tarihi** (`registrationDate`):
+
+| ID | Değer | Beklenen (istek) | Şu an | Durum |
+|---|---|---|---|---|
+| DT-01 | Bugün | Kabul | Kabul | ⬜ |
+| DT-02 | Yarın | **400** ("ileri tarih girilemez") | Kabul ediliyor | ❗ Ne backend'de ne `type="date"` alanında `max` var |
+| DT-03 | 2030-01-01 | 400 | Kabul | ❗ |
+| DT-04 | 1900-01-01 | ❓ Alt sınır ne olmalı? (öğrencinin ilk kaydı için 2000 makul) | Kabul | ❓ |
+| DT-05 | `2026-02-30` | 400 | Spring 400 döner, mesaj Türkçe değil | ❗ (NUM-09 ile aynı kök) |
+| DT-06 | Boş | Kabul mü? (istek: "tüm alanlar zorunlu") | Kabul | ❓ |
+
+### 4.6 Eşleştirme kuralları: decision table (kural 1, 2, 2b, 3, 4, 5, 5b)
+
+Koşullar ve sonuçlar `MatchCalculator.evaluate` ve `basis` metodundan. "Hazırlık OK" = öğrenci hazırlığı geçmiş **ya
+da** bölümü en az %30 İngilizce. Bir sütun = bir test case.
+
+| Koşul / Sonuç | D1 | D2 | D3 | D4 | D5 | D6 | D7 | D8 | D9 | D10 |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Yalova dersi İngilizce | H | E | H | H | H | H | H | E | H | H |
+| Karşı ders İngilizce | H | H | E | E | E | H | H | E | H | H |
+| Hazırlık OK | – | – | E | H | Bilinmiyor | – | – | E | – | – |
+| Yalova dersi Türk Dili / Atatürk / İnkılap | H | H | H | H | H | E | H | H | H | H |
+| Ad aynı (normalize) | E | H | H | H | H | – | H | E | H | H |
+| Yalova dersinin içeriği var | – | E | E | E | E | – | E | – | H | E |
+| Not başarısız (FD/FF/DZ) | H | H | H | H | H | H | H | H | H | E |
+| **basis** | SAME_NAME | CONTENT | CONTENT | CONTENT | CONTENT | COMMON_COURSE | CONTENT | SAME_NAME | CONTENT | CONTENT |
+| **Uyarı** | – | Dil (kural 1) | – | Hazırlık | Hazırlık "bilgi girilmeli" | – | – | – | 5b "içeriği yok" | Başarısız not |
+| **suggestCounted** | E | H | E | H | H | E | E | E | H | H |
+
+Ek durumlar (EG):
+
+| ID | Durum | Beklenen | Durum |
+|---|---|---|---|
+| DT-E1 | Çoğa-bir: 2 karşı dersten biri TR, biri EN; Yalova dersi EN | Kural 1 uyarısı (en az biri Türkçe) | ⬜ |
+| DT-E2 | Çoğa-bir: Yalova tarafında 2 ders, biri Türk Dili biri değil | COMMON_COURSE değil (hepsi olmalı) | ⬜ |
+| DT-E3 | Birden çok Yalova dersi, sadece birinin karşı tarafta aynı adlısı var | CONTENT | ⬜ |
+| DT-E4 | Karşı ders yok / Yalova dersi yok | problems'a "girilmedi/seçilmedi", basis `null` | ⬜ |
+| DT-E5 | PT seçilmemiş | problems: "PT seçilmedi" | ⬜ |
+| DT-E6 | Ad aynı ama Yalova içeriği yok | 5b uyarısı **yok** (kural 4 geçerli) | ✅ (kontrol et) |
+| DT-E7 | ❓ İstek: "AKTS/kredi %60–70 karşılamıyorsa satır kırmızı ve eşleşme engellensin" | Kural henüz yok; kural 6 "şimdilik uygulanmaz" ile çelişiyor | ❓ |
+
+### 4.7 Ad karşılaştırma (`normalizeName`, `isCommonCourse`)
+
+| ID | Ad 1 | Ad 2 | Beklenen | Teknik | Durum |
+|---|---|---|---|---|---|
+| NM-01 | `Veri Yapıları` | `veri  yapıları` | Aynı | EP | ✅ |
+| NM-02 | `Fizik I` | `Fizik 1` | Aynı | EP | ✅ |
+| NM-03 | `Fizik - II` | `fizik 2` | Aynı | EP | ⬜ |
+| NM-04 | `İŞLETİM SİSTEMLERİ` | `işletim sistemleri` | Aynı (Türkçe locale: İ → i) | EG | ⬜ |
+| NM-05 | `Fizik IV` | `Fizik 4` | Aynı | BVA (tablonun son elemanı) | ⬜ |
+| NM-06 | `Fizik V` | `Fizik 5` | ❗ **Farklı** çıkar (Roma tablosu IV'te bitiyor) | BVA (tablonun dışı) | ❗ |
+| NM-07 | `Programlama` | `Programlama I` | Farklı | EP | ⬜ |
+| NM-08 | `Türk Dili I` | `Turk Dili 1` (ASCII) | ❗ Farklı çıkar; `isCommonCourse("Turk Dili")` da false | EG | ❗ ❓ |
+| NM-09 | `Ataturk Ilkeleri` (ASCII) | | ❗ Ortak ders sayılmaz | EG | ❗ ❓ |
+| NM-10 | `Object Oriented Programming` | `Object Oriented Programming 1` | Farklı (25 Kasım raporu, Sorun 2) | EP | ❓ |
+| NM-11 | `---` / `""` / `null` | | Çökmeden `""` | EG | ⬜ |
+| NM-12 | `Matematik I.` (sonda nokta) | `Matematik 1` | Aynı (noktalama boşluk olur) | EG | ⬜ |
+| NM-13 | Tek kelimelik ders adı `I` | | `"1"` olur; çökmez | EG | ⬜ |
+
+**Property-based test fikri** (Aniche): rastgele üretilen her ad için `normalizeName(normalizeName(x)) ==
+normalizeName(x)` (idempotent) ve `normalizeName(x.toUpperCase(TR)) == normalizeName(x)` olmalı. Java'da `jqwik`
+kütüphanesiyle yazılır.
+
+### 4.8 Çoğa-bir not birleştirme (`combine`)
+
+Kredi ağırlıklı ortalama, iki harf arasında kalırsa üstteki harf.
+
+| ID | Girdi (Yalova harfi, kredi) | Hesap | Beklenen | Durum |
+|---|---|---|---|---|
+| CB-01 | (AA, 3) | tek ders | AA | ⬜ |
+| CB-02 | (AA 4.00, 3) + (BB 3.00, 3) | 3.50 | BA (tam eşit) | ⬜ |
+| CB-03 | (AA, 3) + (BB, 2) | 3.60 | AA (üst harf) | ✅ (`manyToOneUsesCreditWeightedAverageRoundedUp`, değeri kontrol et) |
+| CB-04 | (AA, 3) + (BB, kredi yok) | Düz ortalama 3.50 | BA | ⬜ |
+| CB-05 | (AA, 0) + (BB, 3) | Kredi 0 → düz ortalama | BA | ⬜ |
+| CB-06 | (FF, 3) + (AA, 3) | 2.00 | CC, başarısız uyarısı **yok** | ❓ Bir dersi FF olan çoğa-bir satır kabul mü? |
+| CB-07 | (DZ, 3) + (AA, 3) | 2.00 | CC (DZ yuvarlamada kullanılmaz ama ortalamaya 0 olarak girer) | ❓ |
+| CB-08 | Bir dersin notu çevrilemedi | | Birleşik not `null`, problems dolu | ⬜ |
+
+### 4.9 Not dönüşüm tablosu yönetimi (`GradeTableService`)
+
+| ID | Girdi | Beklenen | Teknik | Durum |
+|---|---|---|---|---|
+| GT-01 | 80–85 ve 85–89 | 400 "üst üste biniyor" | BVA | ✅ (kontrol et) |
+| GT-02 | 80–84 ve 85–89 | Kabul | BVA | ⬜ |
+| GT-03 | 80–84.5 ve 84.5–89 | 400 | BVA | ⬜ |
+| GT-04 | -1–39 / 90–101 | 400 | BVA | ⬜ |
+| GT-05 | 0–39 ve 41–100 (40 boşta) | ❗ İstek: "0–100 eksiksiz kapsanmalı" → 400 beklenir; şu an kabul | EP | ❗ |
+| GT-06 | Alt sınır var, üst yok | 400 | EP | ⬜ |
+| GT-07 | Aynı harf iki kez | 400 | EP | ✅ (kontrol et) |
+| GT-08 | Satır yok | 400 | BVA (0 satır) | ⬜ |
+| GT-09 | İstek: BL, YT, M, YZ, BZ notları | ❗ `YalovaGrade` enum'unda ve DB CHECK'te sadece AA…FF, DZ var | ❗ ❓ Bu notların Yalova karşılığı ne olacak? |
+| GT-10 | Hazır tablo PT1–PT3 değiştirilebiliyor mu? | ❓ Değiştirilmemeli mi? | ❓ |
+
+### 4.10 Dosya yükleme (`RecordDocumentService`, `ContentDocument`, `PlanExcel`)
+
+| ID | Dosya | Beklenen | Teknik | Durum |
+|---|---|---|---|---|
+| UP-01 | Geçerli PDF | Kabul | EP | ✅ |
+| UP-02 | Geçerli DOCX | Kabul | EP | ✅ |
+| UP-03 | `.pdf` uzantılı ama içi ZIP (`PK`) | 400 | EG | ⬜ |
+| UP-04 | `.docx` uzantılı ama içi PDF | 400 | EG | ⬜ |
+| UP-05 | `.PDF` (büyük harf uzantı) | Kabul | EG | ⬜ |
+| UP-06 | `.doc` | 400 "Farklı kaydet" mesajı | EP | ✅ (kontrol et) |
+| UP-07 | 0 bayt | 400 "Dosya boş" | BVA | ⬜ |
+| UP-08 | Tam 30 MB (31 457 280 bayt) | Kabul | BVA | ⬜ |
+| UP-09 | 30 MB + 1 bayt | 400 | BVA | ⬜ |
+| UP-10 | 31 MB üstü (istek sınırı) | 400 "en fazla 30 MB" (handler) | BVA | ⬜ |
+| UP-11 | Dosya adı `C:\Users\x\transkript.pdf` | Ad `transkript.pdf` olarak saklanır | EG | ✅ (kontrol et) |
+| UP-12 | 300 karakterlik ad | Sondan 255 karakter, uzantı korunur | BVA | ⬜ |
+| UP-13 | Türkçe ad `İçerik Belgesi Ğ.pdf` | İndirmede ad bozulmaz (UTF-8) | EG | ⬜ |
+| UP-14 | Şifreli PDF | 400 "bozuk ya da şifreli" | EG | ⬜ |
+| UP-15 | Taranmış (resim) PDF | 400 "Belgede yazı bulunamadı" | EP | ⬜ |
+| UP-16 | Bozuk PDF (`%PDF` ile başlayıp sonu kesik) | 400, sunucu 500 vermez | EG | ⬜ |
+| UP-17 | İptal edilmiş kayda yükleme | 400 | ST | ✅ (kontrol et) |
+| UP-18 | Aynı türden ikinci belge | Eskisinin yerine geçer (UNIQUE record_id, kind) | EP | ⬜ |
+| UP-19 | "Zip bomb" DOCX (çok küçük, açılınca GB'larca) | Sunucu belleği dolmamalı | EG (güvenlik) | ⬜ ❓ POI'nin `ZipSecureFile` sınırları varsayılan açık mı, test et |
+| UP-20 | Excel başlıkları yanlış sırada | 400 "şablon tanınmadı" | EP | ✅ (kontrol et) |
+| UP-21 | Excel'de kredi hücresinde `"üç"` | 400 "sayı olmalı" | EP | ⬜ |
+
+### 4.11 State transition: kayıt durumları
+
+Durumlar: `OLUSTURULUYOR`, `DEGISTIRILIYOR`, `WORDE_AKTARILDI`, `IPTAL`. İptal önceki durumu saklar, geri alma ona
+döndürür.
+
+```text
+           create            update                 word
+   (yok) ─────────► OLUSTURULUYOR ─────► DEGISTIRILIYOR ◄──────┐
+                        │   │  word          │  ▲  update      │
+                        │   └──────────► WORDE_AKTARILDI ───────┘
+                        │                    │
+               cancel   ▼        cancel      ▼
+                       IPTAL ◄───────────────┘
+                        │ restore → iptalden önceki durum
+```
+
+| ID | Başlangıç | Olay | Beklenen | Durum |
+|---|---|---|---|---|
+| ST-01 | (yok) | create | OLUSTURULUYOR | ⬜ |
+| ST-02 | OLUSTURULUYOR | update | DEGISTIRILIYOR | ⬜ |
+| ST-03 | OLUSTURULUYOR | word | WORDE_AKTARILDI | ⬜ |
+| ST-04 | WORDE_AKTARILDI | update | DEGISTIRILIYOR | ⬜ |
+| ST-05 | WORDE_AKTARILDI | cancel → restore | WORDE_AKTARILDI | ⬜ |
+| ST-06 | DEGISTIRILIYOR | cancel → restore | DEGISTIRILIYOR | ⬜ |
+| ST-07 | IPTAL | cancel | 400 "zaten iptal" (**geçersiz geçiş**) | ✅ (kontrol et) |
+| ST-08 | OLUSTURULUYOR | restore | 400 "iptal edilmemiş" | ⬜ |
+| ST-09 | IPTAL | update | 400 | ⬜ |
+| ST-10 | IPTAL | word | 400 | ⬜ |
+| ST-11 | IPTAL | belge yükleme | 400 | ✅ |
+| ST-12 | IPTAL | "içerikler transkriptte" kutusunu değiştirme | ❓ İptal edilmiş kayıtta engellenmeli mi? | ❓ |
+| ST-13 | Her geçiş | `updated_by_name` ve `updated_at` o anki kullanıcı ve saat | ⬜ |
+| ST-14 | Kayıt V17'den önce (sonuç saklanmamış) | Açılınca o anki hesap | ⬜ |
+
+**Giriş durumu** (ST, `LoginService`):
+
+| ID | Hesap durumu | Olay | Beklenen | Durum |
+|---|---|---|---|---|
+| LG-01 | Şifresi yok | 8+ karakter ile giriş | Şifre belirlenir, giriş olur, `passwordCreated=true` | ✅ |
+| LG-02 | Şifresi yok | 7 karakter | 400 | ✅ (kontrol et) |
+| LG-03 | Şifresi var | Doğru şifre | Giriş | ✅ |
+| LG-04 | Şifresi var | Yanlış şifre | 401 | ✅ |
+| LG-05 | Şifresi var | Başka üye "sıfırla" der | Şifre silinir, sonraki girişte yeni şifre belirlenir | ⬜ |
+| LG-06 | Şifresi yok | İki giriş aynı anda, farklı şifrelerle | Sadece biri şifreyi belirler, diğeri 401 alır | ⬜ (Bölüm 6.4) |
+
+---
+
+## 5. Backend: white-box testler ve coverage
+
+### 5.1 Coverage hedefleri
+
+| Sınıf | Statement | Branch | Neden |
+|---|---|---|---|
+| `MatchCalculator` | %100 | ≥ %95 | Bütün kurallar burada, risk R1/R2/R5 |
+| `TcNo` | %100 | %100 | Küçük ve kritik |
+| `RecordService` | ≥ %85 | ≥ %80 | Doğrulamalar ve kayıt sırası |
+| `GradeTableService`, `CurriculumService` | ≥ %80 | ≥ %75 | |
+| `WordFormExporter`, `RecordWordService` | ≥ %80 | ≥ %75 | Risk R3 |
+
+> CTFL'nin uyarısı: %100 coverage "hata yok" demek değil (prensip 1). Coverage sadece **test edilmeyen** yeri gösterir.
+
+### 5.2 JaCoCo kurulumu
+
+`backend/pom.xml` içinde `<build><plugins>` altına `jacoco-maven-plugin` eklenir (`prepare-agent` ve `report`
+goal'leri). Sonra:
+
+```powershell
+cd C:\projeler\intibak-sistemi\backend
+.\mvnw.cmd test jacoco:report
+```
+
+- `cd ...backend`: Maven Wrapper `backend` klasöründe olduğu için komut oradan çalışır.
+- `.\mvnw.cmd`: Projeyle gelen Maven Wrapper. Bilgisayarında Maven kurulu olmadığı için bunu kullanıyoruz; doğru
+  Maven sürümünü kendisi indirir.
+- `test`: Bütün testleri derleyip çalıştırır.
+- `jacoco:report`: Testler çalışırken toplanan coverage verisinden HTML rapor üretir.
+- Nereye yazılır: VS Code'daki terminal paneline (PowerShell). Rapor `backend\target\site\jacoco\index.html`;
+  Chrome'da açınca kırmızı satırlar hiç çalışmamış, sarılar dallardan biri çalışmamış demek.
+
+### 5.3 Branch listesi: `MatchCalculator` (her biri en az bir testle "doğru" ve "yanlış" yönden geçmeli)
+
+| Metot | Dal | Test ID |
+|---|---|---|
+| `evaluate` | `incoming().isEmpty()` / `yalova().isEmpty()` / `rows == null` | DT-E4, DT-E5 |
+| `evaluate` | not boş / sayı / harf / öğrenci tablosunda var | PT1-*, SC-* |
+| `evaluate` | `converted == null && top != null` (öğrenci tablosu puanı PT'de yok) | SC-02 |
+| `evaluate` | `match.counted() && problems.isEmpty()` (4 kombinasyon) | PL-17…PL-20 |
+| `convert` | aralık içinde / boşlukta / negatif (`score.signum() >= 0` false) / hiçbir aralıktan büyük | PT1-02, 04, 08, 09 |
+| `combine` | tek ders / `allCredits` true / false | CB-01, 03, 04 |
+| `englishCondition` | 4 koşul → MC/DC (aşağıda) | |
+| `place` | DGS / < 30 / ≤ 60 / > 60 | PL-* |
+| `normalizeName` | `null` / Roma rakamı var / yok | NM-* |
+
+### 5.4 MC/DC: `englishCondition` (Aniche)
+
+`prep == PASSED || department.isEnglish()` → null (şart tutuyor). Değilse `prep` ya da `department` bilinmiyorsa
+"bilgi girilmeli", değilse "şart tutmuyor". MC/DC: her koşulun sonucu **tek başına** değiştirdiği gösterilmeli.
+
+| Test | prep | department | Beklenen |
+|---|---|---|---|
+| MC-1 | PASSED | TR | null |
+| MC-2 | NOT_TAKEN | EN30 | null |
+| MC-3 | NOT_TAKEN | TR | "şart tutmuyor" |
+| MC-4 | UNKNOWN | TR | "bilgi girilmeli" |
+| MC-5 | NOT_TAKEN | UNKNOWN | "bilgi girilmeli" |
+| MC-6 | null | null | "bilgi girilmeli" |
+| MC-7 | PASSED | UNKNOWN | null (hazırlık geçtiyse bölüm dili sorulmaz) |
+| MC-8 | NOT_TAKEN | EN100 | null |
+
+> ❓ İstek listesine göre "İngilizce hazırlık" alanı tamamen kaldırılacak. Bu, kural 2b'yi değiştirir. Karar
+> netleşince bu tablo güncellenir ya da silinir.
+
+### 5.5 Mutation testing (PIT)
+
+PIT, koda küçük hatalar sokar (`<` yerine `<=`, `+` yerine `-`, `return x` yerine `return null`) ve testleri tekrar
+çalıştırır. Testler fail ederse mutant "öldürülmüş" demektir. Yaşayan mutant = o hatayı hiçbir test yakalamıyor.
+
+Örnek: `place` metodundaki `countedCredit.compareTo(THIRD_CLASS_ABOVE) <= 0` satırında `<=` → `<` yapılırsa sadece
+**60 kredilik** test (PL-06) bunu yakalar. PL-06 yoksa mutant yaşar. Yani BVA eksikliğini PIT ölçer.
+
+Hedef: `MatchCalculator` ve `TcNo` için mutation score ≥ %85. `pitest-maven` plugin'i sadece bu iki sınıfa
+(`targetClasses`) çalıştırılır, çünkü bütün projede çok yavaş olur.
+
+---
+
+## 6. Backend: integration testleri (gerçek PostgreSQL)
+
+### 6.1 Kurulum
+
+- `pom.xml`'e `spring-boot-testcontainers` ve `org.testcontainers:postgresql` (test scope) eklenir.
+- Test sınıfında `@SpringBootTest` + `@Testcontainers` + `@ServiceConnection PostgreSQLContainer("postgres:17")`.
+- Docker Desktop açık olmalı. Testcontainers her test çalıştırmasında boş bir PostgreSQL container'ı açar, Flyway
+  V1–V19'u çalıştırır, test bitince container'ı siler. Böylece geliştirme veritabanındaki (5433) gerçek verine
+  dokunulmaz.
+
+### 6.2 Şema ve migration testleri
+
+| ID | Test | Beklenen | Durum |
+|---|---|---|---|
+| DB-01 | Boş veritabanında uygulama açılır | Flyway V1–V19 hatasız, `ddl-auto=validate` geçer | ⬜ |
+| DB-02 | Seed verisi | 4 rol hesabı (şifresiz), PT1–PT3 satırları V3/V7 ile aynı | ⬜ |
+| DB-03 | `tc_no` CHECK | 10 haneli TC'yi doğrudan SQL ile eklemek hata verir | ⬜ |
+| DB-04 | `academic_start_year` CHECK | 1999 → hata | ⬜ |
+| DB-05 | `suggested_class_level` CHECK | 5 → hata | ⬜ |
+| DB-06 | `uq_intibak_document_kind` | Aynı kayda iki TRANSCRIPT → hata | ⬜ |
+| DB-07 | `uq_intibak_export_version` | Aynı kayda aynı sürüm iki kez → hata | ⬜ |
+| DB-08 | Java tarafı CHECK'ten önce yakalıyor mu | Aynı geçersiz değer API'den gelince 400 (500 değil) | ⬜ |
+
+### 6.3 İş kuralı integration testleri
+
+| ID | Senaryo | Beklenen | Risk | Durum |
+|---|---|---|---|---|
+| IT-01 | Kayıt oluştur → aç | Bütün alanlar, ders listesi, satırlar, konular, not tablosu aynen geri gelir (round-trip) | | ⬜ |
+| IT-02 | **V19:** ders listesinin sırası değiştirilip kaydedilir | Eşleştirme satırındaki karşı ders hâlâ **aynı derse** bağlı (sıra kaymıyor) | R5 | ⬜ |
+| IT-03 | Listeden ders silinir | O dersi içeren satırlardan da çıkar | | ⬜ |
+| IT-04 | **V17:** kayıt kaydedilir → Ayarlar'da PT1 değiştirilir → kayıt açılır | Saklanan not ve sınıf **değişmez**; formda "tablo değişti" bilgisi | R8 | ⬜ |
+| IT-05 | IT-04'ten sonra Word | Word saklanan değerleri kullanır | R3, R8 | ⬜ |
+| IT-06 | Kaydetme sırasında bir satır hatalı (sayıldı + not yok) | **Hiçbir şey kaydedilmez** (transaction rollback): kayıt, liste, belge | | ⬜ |
+| IT-07 | Word iki kez alınır | Arşivde sürüm 1 ve 2 | | ⬜ |
+| IT-08 | Aynı TC'li iki kayıt | `same-student` ikisini de döner, iptal edilmiş olan da görünür mü? | ❓ | ⬜ |
+| IT-09 | Plan çözümü: aktif yıl 2026, 3. sınıf (2024 planı yok) | En yakın eski plan (2022) | | ⬜ |
+| IT-10 | Excel tekrar yüklenince | Ders içerikleri kod + ada göre korunur | | ⬜ |
+| IT-11 | `status-counts` | 0 olan durumlar da listelenir | | ⬜ |
+
+### 6.4 Concurrency testleri
+
+| ID | Senaryo | Şu anki davranış | Beklenen | Durum |
+|---|---|---|---|---|
+| CC-01 | Başkan ve Üye 1 aynı kaydı açar; ikisi de değiştirip "Kaydet"e basar | ❗ Kayıtta `@Version` yok. İkinci kaydeden, birincinin değişikliğini **sessizce siler** (lost update) | İkinci kaydeden "kayıt siz açtıktan sonra değişti, sayfayı yenileyin" uyarısı alır (409) | ❗ |
+| CC-02 | Şifresiz hesaba iki giriş aynı anda, farklı şifrelerle | `setPasswordIfEmpty` conditional UPDATE: sadece biri yazar | Biri giriş yapar, diğeri 401 | ⬜ |
+| CC-03 | Aynı kayda iki Word aynı anda | Sürüm numarası iki kez aynı hesaplanabilir → UNIQUE hatası → 500 | 409 ya da sürüm doğru artar | ⬜ ❓ |
+| CC-04 | Aktif yıl değişirken başka biri kayıt açar | Yeni kayıt hangi yılı alır? | Değişiklik anındaki aktif yıl | ⬜ |
+
+CC-01 için test şöyle yazılır: kaydı iki ayrı transaction'da okuyup ikisinde farklı alan değiştirip sırayla kaydet,
+sonra veritabanından oku ve ilk değişikliğin kaybolduğunu göster. Bu test bugün "kırmızı" olur; çözüm
+`IntibakRecord`'a `@Version` alanı (yeni Flyway migration) ve frontend'in bu sürümü geri göndermesi.
+
+---
+
+## 7. API testleri
+
+MockMvc ile, Spring Security açık. Her uç nokta için en az şu 4 kontrol:
+
+1. **Giriş yoksa** → 401 (sadece `/api/auth/roles`, `/api/auth/csrf`, `/api/auth/login`, `/api/health` açık).
+2. **CSRF token'ı yoksa** (POST/PUT) → 403.
+3. **Olmayan id** → 404, gövde `ProblemDetail` ve Türkçe `detail`.
+4. **Geçersiz gövde** → 400, Türkçe mesaj (500 değil, stack trace yok).
+
+| ID | Uç nokta | Ek kontroller | Durum |
+|---|---|---|---|
+| API-01 | `POST /api/auth/login` | Yanlış şifre 401; boş gövde 400; başarılıda session id değişir | ✅ kısmen (`AuthFlowTest`) |
+| API-02 | `GET /api/auth/me` | Girişte görünen ad döner (sağ üstte ad görünmeli) | ⬜ |
+| API-03 | `POST /api/auth/logout` | 204, sonra `/api/records` 401 | ⬜ |
+| API-04 | `GET /api/records` | Liste TC'yi **maskeli** döner | ⬜ |
+| API-05 | `POST /api/records/evaluate` | Yarım satırlar hata vermez (lenient), hiçbir şey kaydetmez | ⬜ |
+| API-06 | `POST /api/records` | `confirmed=false` → 400 | ⬜ |
+| API-07 | `PUT /api/records/{id}` | İptal edilmiş → 400 | ⬜ |
+| API-08 | `POST /api/records/{id}/cancel`, `/restore` | ST tablosu | ⬜ |
+| API-09 | `POST /api/records/{id}/word` | `Content-Type` DOCX, `Content-Disposition` UTF-8 dosya adı (Türkçe harfli ad), durum WORDE_AKTARILDI | ⬜ |
+| API-10 | `GET /api/records/{id}/exports/{exportId}/file` | **Başka kaydın** exportId'si → 404 | ⬜ |
+| API-11 | `PUT /api/records/{id}/documents/{kind}` | `kind=XYZ` → 400 | ⬜ |
+| API-12 | `GET /api/records/{id}/documents/{kind}/file` | Dosya yüklenen baytla birebir aynı | ⬜ |
+| API-13 | `PUT /api/settings/active-year` | `startYear` yok → 400 "Yıl girilmelidir." | ✅ |
+| API-14 | `POST /api/plans/import` | Dosya yok → 400 | ⬜ |
+| API-15 | `GET /api/plans/resolve` | Aktif yıla göre doğru plan | ⬜ |
+| API-16 | `PUT /api/users/{role}/display-name` | `role=ADMIN` (enum'da yok) → 400 | ⬜ |
+| API-17 | `POST /api/users/{role}/reset-password` | Kendi şifresini sıfırlayabiliyor mu? | ❓ | ⬜ |
+| API-18 | `GET /api/health` | Girişsiz 200; DB kapalıyken ne döner? | ⬜ |
+| API-19 | Bilinmeyen hata (ör. DB kapalı) | ❗ Genel `@ExceptionHandler(Exception.class)` yok; Spring'in varsayılan hata gövdesi döner. Stack trace dönmediğini test et | ❗ |
+
+---
+
+## 8. Güvenlik ve KVKK testleri
+
+OWASP Web Security Testing Guide başlıklarına göre.
+
+| ID | Konu | Test | Beklenen | Durum |
+|---|---|---|---|---|
+| SEC-01 | Authentication | Bütün `/api/**` uç noktalarını girişsiz çağıran tek bir parameterized test | 401 (açık 4 uç nokta hariç) | ⬜ |
+| SEC-02 | Brute force | Aynı role 100 yanlış şifre | ❗ Rate limiting / hesap kilidi yok; 100'ü de denenir | ❗ (README roadmap'te "rate limiting" var) |
+| SEC-03 | Şifre sıfırlama akışı | Sıfırlanan hesaba ilk giren kişi şifreyi belirler | Tasarım gereği; ama sıfırlandıktan sonra hesap sahibi değil başka biri girerse? | ❓ Riski raporda yaz |
+| SEC-04 | Session fixation | Giriş öncesi ve sonrası JSESSIONID farklı | ✅ (kontrol et) |
+| SEC-05 | Session cookie | `HttpOnly`, `SameSite=Lax`; canlıda `Secure` | ⬜ (`Secure` canlı ortam ayarı) |
+| SEC-06 | CSRF | Token'sız POST 403; başka origin'den form POST'u 403 | ✅ kısmen |
+| SEC-07 | SQL injection | Arama kutusuna `' OR 1=1 --` | Normal metin olarak aranır (JPA parametreleri) | ⬜ |
+| SEC-08 | XSS | Ad-soyad `<img src=x onerror=alert(1)>` | Ekranda düz metin (React kaçırır); Word'de düz metin | ⬜ |
+| SEC-09 | Word şablon etiketi enjeksiyonu | Ad-soyad `{{tcNo}}` | Word'de `{{tcNo}}` yazısı aynen çıkar, TC ile değişmez | ⬜ (kod bunu engelliyor: `from = m.start() + value.length()`; regression testi yaz) |
+| SEC-10 | Dosya yükleme | UP-03, UP-04, UP-16, UP-19 | | ⬜ |
+| SEC-11 | Path traversal | Dosya adı `../../etc/passwd.pdf` | Sadece `passwd.pdf` saklanır (dosya DB'de, diske yazılmıyor) | ⬜ |
+| SEC-12 | Hata mesajı | 500 cevabında stack trace, SQL, sınıf adı yok | ⬜ |
+| SEC-13 | Bağımlılıklar | `mvnw dependency-check` (OWASP) ve `npm audit` | Kritik açık yok | ⬜ |
+| KVKK-01 | Liste | TC maskeli (`100•••••146`) | ⬜ |
+| KVKK-02 | Log | `show-sql=true` SQL'i yazar ama **parametre değerlerini yazmaz**; TC log'da görünmemeli. Log dosyasında TC ara | ⬜ |
+| KVKK-03 | Veritabanı portu | `compose.yaml`'da `127.0.0.1:5433`; dışarıdan bağlanılamaz | ⬜ |
+| KVKK-04 | Repo | `.env` ve gerçek transkript git'te yok: `git log --all -- .env` boş | ⬜ |
+| KVKK-05 | Dış servis | Hiçbir istek dışarı gitmiyor (tarayıcı Network sekmesinde sadece localhost) | ⬜ |
+
+`KVKK-04` komutunun açıklaması:
+
+```powershell
+cd C:\projeler\intibak-sistemi
+git log --all --oneline -- .env
+```
+
+- `git log`: commit geçmişini listeler.
+- `--all`: sadece bulunduğun dalı değil, bütün dalları tarar.
+- `--oneline`: her commit'i tek satırda gösterir.
+- `-- .env`: sadece `.env` dosyasına dokunan commit'leri göster. Çıktı **boşsa** `.env` hiç commit'lenmemiş demek.
+- Nereye: VS Code terminali, proje kök klasöründe.
+
+---
+
+## 9. Frontend testleri
+
+Testing Library'nin ilkesi: test, kullanıcının gördüğü ve yaptığı şeyi test etmeli; component'in iç state'ini değil.
+Element'ler `getByRole`, `getByLabelText` ile bulunur (`getByTestId` son çare). Tıklama ve yazma `user-event` ile.
+
+### 9.1 Yardımcı fonksiyonlar (unit, Vitest)
+
+| ID | Dosya | Test | Durum |
+|---|---|---|---|
+| FE-U-01 | `api/client.ts` | CSRF header'ı her POST/PUT'ta; 401 gelince giriş sayfasına; ProblemDetail `detail`'i hata mesajı olur | ✅ (7 test) |
+| FE-U-02 | `records/sourceCourses.ts` | Otomatik eşleştirme kuralı backend'le **aynı sonucu** veriyor mu (aynı örnek adlar: NM-01…NM-13) | ✅ kısmen (13 test) |
+| FE-U-03 | `grades/gradeTable.ts` | Aralık çakışması, boş satır | ✅ (5 test) |
+| FE-U-04 | `records/gradeScale.ts` | Öğrenci not tablosu satır doğrulaması | ✅ (2 test, az) |
+
+> FE-U-02 önemli: ad normalizasyonu hem backend'de (`MatchCalculator.normalizeName`) hem frontend'de varsa, iki
+> kodun aynı davranması gerekir. Aynı test verisini iki tarafta kullanmak (ortak bir JSON dosyası) bu tutarsızlığı
+> yakalar.
+
+### 9.2 Component testleri (istek listesindeki davranışlar)
+
+| ID | Ekran | Test | Beklenen | Durum |
+|---|---|---|---|---|
+| FE-C-01 | Giriş | Rol seçilmeden "Giriş" | Hata mesajı, istek atılmaz | ⬜ |
+| FE-C-02 | Giriş | Yanlış şifre | "Kullanıcı ya da parola hatalı" türü mesaj; şifre kutusu temizlenir mi? | ⬜ |
+| FE-C-03 | Üst çubuk | Giriş yapan kişinin görünen adı sağ üstte | İstek 1 | ⬜ |
+| FE-C-04 | Form | Geçersiz TC yazılınca alan anında **kırmızı** ve açıklama | İstek 1 | ⬜ |
+| FE-C-05 | Form | Negatif kredi yazılınca hücre kırmızı | İstek 1 | ⬜ |
+| FE-C-06 | Form | Tarih seçicide bugünden sonrası seçilemez (`max` = bugün) | DT-02 | ❗ |
+| FE-C-07 | Form | Zorunlu alan yıldızları yok | İstek 1 | ⬜ |
+| FE-C-08 | Form | "Kontrol ettim / Onaylıyorum" işaretlenmeden "Kaydet" pasif ya da uyarı | | ⬜ |
+| FE-C-09 | Form | Ders eklenip çıkarılınca toplam kredi ve sınıf **sayfa yenilemeden** güncellenir | İstek 1 ve 4 | ⬜ |
+| FE-C-10 | Form | Yazarken her tuşta istek atılmaz (debounce); son yazılanın sonucu görünür (eski cevap yenisini ezmez) | `a81a292` "responsive while typing" düzeltmesinin regression testi | ⬜ |
+| FE-C-11 | CourseBoard | Otomatik eşleştirme **sadece düğmeyle** çalışır, yazarken çalışmaz | ✅ (kontrol et) |
+| FE-C-12 | CourseBoard | Komisyonun sildiği satır "Otomatik eşleştir"e tekrar basmadan geri gelmez | ⬜ |
+| FE-C-13 | CourseBoard | Kural 5b: içeriksiz ve adı eşleşmeyen Yalova dersinin yanında kırmızı ünlem | ✅ (kontrol et) |
+| FE-C-14 | MatchTable | "Sayıldı mı?" komisyon dokunana kadar sistemin önerisini izler, dokununca izlemez | ⬜ |
+| FE-C-15 | MatchTable | Uyarı ve eksik bilgi farklı görünür (uyarı engellemez, eksik bilgi engeller) | ⬜ |
+| FE-C-16 | Not tabloları | Kaydetmeden başka tabloya geçince "Değişiklikler kaybolacak" uyarısı | İstek 5 | ⬜ |
+| FE-C-17 | Not tabloları | Aralık kutusuna harf yazılamaz | İstek 5 | ⬜ |
+| FE-C-18 | Ders planları | `bsm` yazınca `BSM` olur | İstek 3 | ⬜ |
+| FE-C-19 | Ders planları | 1. sınıf planına ders eklerken sadece 1–2. dönem seçilebilir | İstek 3 | ⬜ |
+| FE-C-20 | Ders planları | Aynı plan + aynı dönemde aynı kod ikinci kez girilemez | İstek 3 | ⬜ (backend'de de olmalı) |
+| FE-C-21 | Aktif yıl | 2026 girilince "2026-2027" görünür; sınıf → başlama yılı → plan tablosu doğru | | ✅ kısmen |
+| FE-C-22 | Kayıt listesi | Başlığa tıklayınca sıralama, çift tıklayınca açma, iptal edilenler varsayılan gizli | | ⬜ |
+| FE-C-23 | Büyük kayıt | 200 dersli kayıt açılınca sayfa donmaz | `c4ddaf8` düzeltmesinin regression testi | ⬜ |
+
+### 9.3 API mock'u
+
+Component testlerinde backend çağrılarını taklit etmek için iki yol var: `vi.mock('../api/client')` (bugün
+kullanılan) ya da **MSW** (Mock Service Worker), ki ağ seviyesinde taklit eder ve `client.ts`'in kendisi de test
+edilmiş olur. Khorikov'a göre frontend için backend **unmanaged dependency**'dir (frontend'in kontrolünde değil), yani
+burada mock kullanmak doğru.
+
+---
+
+## 10. End-to-end (E2E) testler
+
+Araç: **Playwright** (`frontend/e2e/` klasörü). Gerçek backend + Testcontainers ya da ayrı bir test veritabanıyla
+çalışır. Az sayıda, en değerli akışlar:
+
+| ID | Senaryo | Kontrol |
+|---|---|---|
+| E2E-01 | İlk kurulum: 4 rolün ilk girişi, şifre belirleme, görünen ad değiştirme | Her rol giriş yapabiliyor |
+| E2E-02 | Ayarlar: aktif yılı 2026 yap, 3 plan Excel'ini ve içerik DOCX'lerini yükle | Plan ekranında dersler ve konular var |
+| E2E-03 | **Ana akış:** yeni kayıt (geçerli sahte TC) → öğrencinin 10 dersini gir → "Otomatik eşleştir" → bir dersi elle içerikle eşleştir → onay → "Kaydet ve Word'e aktar" | Durum "Word'e aktarıldı", indirilen `.docx` var (içeriği Bölüm 11'deki test kontrol eder) |
+| E2E-04 | E2E-03'teki kaydı aç, bir notu değiştir, kaydet | Durum "Değiştiriliyor", sınıf önerisi güncel |
+| E2E-05 | İptal → listede görünmez → "İptal edilenleri göster" → geri al | Eski durumuna döner |
+| E2E-06 | Transkript ve içerik belgesi yükle → "Belgede bul" | Karşı dersin içeriği kutuya gelir |
+| E2E-07 | İki tarayıcı sekmesi, iki farklı rol, aynı kayıt (CC-01'in kullanıcı gözünden hali) | Kayıp değişiklik olmamalı |
+| E2E-08 | Oturum açıkken backend yeniden başlatılır | Sonraki işlemde giriş ekranına düşer, sessizce veri kaybı olmaz |
+| E2E-09 | Çıkış → geri tuşu | Korumalı sayfa açılmaz |
+
+Tarayıcılar: Chrome ve Edge (üniversitede büyük ihtimalle bunlar), isteğe bağlı Firefox. Playwright'ın `trace` ve
+ekran görüntüsü özelliği fail eden testi sunumda göstermek için de işe yarar.
+
+---
+
+## 11. Word çıktısı testleri
+
+Resmi belge olduğu için (risk R3) iki katmanlı test:
+
+**Otomatik** (`RecordWordServiceTest`, `WordFormExporterTest` genişletilir): üretilen `.docx` Apache POI ile açılır ve
+hücreler okunur.
+
+| ID | Kontrol | Durum |
+|---|---|---|
+| W-01 | Hiç `{{...}}` etiketi kalmamış | ✅ (kontrol et) |
+| W-02 | Hiç sarı/kırmızı vurgu kalmamış | ✅ (kontrol et) |
+| W-03 | Sadece **sayılan** satırlar var; sayılmayan satır yok | ⬜ |
+| W-04 | Çoğa-bir satırda Yalova hücreleri dikey birleştirilmiş | ✅ (kontrol et) |
+| W-05 | 0 sayılan ders | Tablo boş ama belge bozulmuyor | ⬜ (BVA: 0 satır) |
+| W-06 | 1 sayılan ders | ⬜ (BVA) |
+| W-07 | 60 sayılan ders (şablonda 5 örnek satır var) | Satırlar çoğaltılmış, sayfa taşınca başlık tekrarı | ⬜ (BVA: çok satır) |
+| W-08 | Ad-soyad 200 karakter | Hücre taşıyor mu (görsel, elle bak) | ⬜ |
+| W-09 | Türkçe harfler (ĞÜŞİÖÇ ğüşıöç) | Bozulmadan | ⬜ |
+| W-10 | İmza adları = Word alındığı andaki görünen adlar; sonra ad değişse eski arşiv dosyası değişmez | ⬜ |
+| W-11 | Eğitim yılı = kaydın kendi yılı (aktif yıl değil) | ⬜ |
+| W-12 | Yalova yarıyılı ve T/U plandan geliyor | ⬜ |
+
+**Golden file testi:** bilinen bir test kaydından üretilen Word'ün metin içeriği (tablo hücreleri sırayla) bir kez
+elle doğrulanıp `src/test/resources/golden/` altına konur. Sonraki her çalıştırmada üretilen metin bununla
+karşılaştırılır. Şablon ya da kod istemeden değişirse test fail eder.
+
+**Elle kontrol listesi** (her sürüm öncesi, Word'de aç): sayfa düzeni, yazı tipi, imza bloğu, "KARŞILIK SAYILACAK
+DERSLER" başlığı, kayıt türü satırı (❓ şablonda sabit kaldı, açık soru).
+
+---
+
+## 12. Non-functional testler
+
+### 12.1 Performans
+
+| ID | Senaryo | Ölçüt (öneri) | Araç |
+|---|---|---|---|
+| NF-01 | 200 dersli, 100 satırlı kayıtta `/api/records/evaluate` | < 300 ms | JUnit içinde süre ölçümü ya da k6 |
+| NF-02 | Aynı kayıtta form yazarken | Tuş gecikmesi hissedilmez | Elle + Chrome Performance sekmesi |
+| NF-03 | 30 MB PDF yükleme ve "Belgede bul" | < 10 sn, bellek taşmaz | Elle |
+| NF-04 | 1000 satırlık Excel içe aktarma | < 5 sn | JUnit |
+| NF-05 | Kayıt listesi, 1000 kayıt | Liste < 1 sn (`statusCounts` `findAll()` ile hepsini belleğe alıyor) | Testcontainers + seed |
+| NF-06 | N+1 sorgu | Kayıt açılırken atılan SQL sayısı ders sayısıyla artmamalı (`show-sql` çıktısında say) | Integration test + Hibernate statistics |
+
+4 kullanıcılı bir sistemde yük (load) testi gerekmez; asıl konu tek isteğin büyük veriyle hızı.
+
+### 12.2 Güvenilirlik
+
+- Veritabanı kapalıyken uygulama açılışı ve `/api/health` cevabı.
+- Docker yeniden başlatılınca veri kalıyor mu (volume).
+- Sunum günü için: veritabanı yedeği alma ve geri yükleme (`pg_dump` / `pg_restore`) bir kez denenmiş olmalı.
+
+### 12.3 Usability (komisyonla, Q3)
+
+- Bir komisyon üyesinden gerçek (karartılmış) bir transkriptle formu **kendisinin** doldurması istenir; geliştirici
+  sadece izler ve not alır (think-aloud). Nerede takıldı, kaç dakika sürdü, elle yapılan işe göre fark ne?
+- 25 Kasım raporundaki gibi her denemeyi `raporlar/` altına yaz.
+
+### 12.4 Accessibility ve uyumluluk
+
+- `@axe-core/playwright` ile her sayfada otomatik tarama: etiketsiz input, düşük kontrast.
+- Bütün form sadece klavyeyle (Tab, Enter, ok tuşları) doldurulabiliyor mu.
+- Ekran çözünürlüğü: 1366×768 laptop ekranında iki sütunlu karşılaştırma okunuyor mu.
+
+---
+
+## 13. Static testing (review) ve bulunan sorunlar
+
+CTFL Bölüm 3: kodu çalıştırmadan, belge ve kod okuyarak hata bulma. Bu plan yazılırken kod ve dokümanlar review
+edildi; bulunanlar:
+
+### 13.1 Kod review bulguları
+
+| # | Bulgu | Nerede | Ciddiyet | Test ID |
+|---|---|---|---|---|
+| B1 | İki kullanıcının aynı anda düzenlemesinde lost update (`@Version` yok) | `IntibakRecord` | Yüksek | CC-01 |
+| B2 | Kayıt tarihi için ileri tarih kontrolü yok | `RecordService.validate`, `RecordFormPage` | Orta (istek listesinde) | DT-02, FE-C-06 |
+| B3 | Not tablosunda 0–100'ün eksiksiz kapsanması kontrol edilmiyor | `GradeTableService.checkOverlaps` | Orta (istek listesinde) | GT-05 |
+| B4 | Öğrenci not tablosunda aralık çakışması kontrol edilmiyor | `RecordService.gradeScale` | Orta | SC-15 |
+| B5 | Bozuk JSON / geçersiz tarih için Türkçe hata mesajı yok | `ApiExceptionHandler` | Düşük | NUM-09, DT-05 |
+| B6 | Giriş denemesi sınırı yok | `LoginService` | Orta (canlıya çıkınca yüksek) | SEC-02 |
+| B7 | Roma rakamı tablosu IV'te bitiyor (V, VI tanınmıyor) | `MatchCalculator.ROMAN` | Düşük | NM-06 |
+| B8 | ASCII yazılmış "Turk Dili", "Ataturk" ortak ders sayılmıyor | `COMMON_COURSE_WORDS`, `normalizeName` | Düşük-orta | NM-08, NM-09 |
+| B9 | Boşluktaki puan her zaman yukarı gidiyor (89.01 → AA) | `MatchCalculator.convert` | ❓ Kural sorusu | PT1-05 |
+| B10 | BL, YT, M, YZ, BZ notları sistemde yok | `YalovaGrade`, V3 CHECK | ❓ İstek listesinde | GT-09 |
+| B11 | Aynı kayda aynı anda iki Word → sürüm çakışması ihtimali | `RecordWordService` | Düşük | CC-03 |
+| B12 | `statusCounts` bütün kayıtları belleğe alıyor | `RecordService.statusCounts` | Düşük (az kayıt) | NF-05 |
+
+> Bunlar "kesin hata" değil, test yazılınca doğrulanacak şüpheler. Her biri için önce testi yaz (kırmızı görsün),
+> sonra düzelt (yeşil). Bu, TDD'nin "red → green" adımıdır ve tezde "test ile bulunan hata" olarak anlatılabilir.
+
+### 13.2 Gereksinim review'u: çelişkiler
+
+| # | Çelişki | Kaynaklar | Durum |
+|---|---|---|---|
+| Ç1 | Kural 2b (hazırlık şartı) ↔ "hazırlık alanı kaldırılsın" | `eslestirme-kurallari.md` ↔ istek 2 | Açık soru |
+| Ç2 | Kural 6 "kredi kuralı uygulanmaz" ↔ "%60–70 karşılamıyorsa eşleşme engellensin" | ↔ istek 4 | Açık soru (roadmap S1) |
+| Ç3 | Kural 8 "her şey öneri, komisyon değiştirebilir" ↔ "uyumsuz dersin eşleşmesine izin verilmeyecek" | ↔ istek 4 | Açık soru (roadmap S2) |
+| Ç4 | Formda plan/yıl seçimi var ↔ "sadece sınıf seçilsin, plan otomatik" | ↔ istek 2 | Açık soru (roadmap S3) |
+| Ç5 | "Bölümün eğitim dili" alanı ↔ "Word'de karşılığı olmayan alanlar çıkarılsın" | ↔ istek 2 | Açık soru |
+| Ç6 | Geçiş türleri sabit (enum + DB CHECK) ↔ "Ayarlar'dan dinamik eklensin" | V5 ↔ istek 2 | Açık soru |
+| Ç7 | DGS = 5. dönem kesin değil | `eslestirme-kurallari.md` Teyit | Açık soru |
+| Ç8 | Kayıt tarihi zorunlu mu? (istek: "tüm alanlar zorunlu") | DT-06 | Açık soru |
+
+Bu çelişkiler çözülmeden ilgili test case'lerin **beklenen sonucu** yazılamaz. CTFL'de buna "test basis'in test
+edilebilir olmaması" denir; static testing'in en büyük faydası tam olarak bunu erken yakalamaktır.
+
+---
+
+## 14. Acceptance testleri
+
+Crispin & Gregory ve CTFL 4.5 (collaboration-based test approaches, ATDD): acceptance kriterleri müşteriyle (burada
+komisyon) birlikte yazılır. Biçim: **Given / When / Then**.
+
+**AC-01: TC doğrulama**
+- *Given* yeni intibak formu açık
+- *When* TC kutusuna `99999999999` yazılır
+- *Then* kutu anında kırmızı olur, "TC Kimlik No geçersiz" yazar ve kayıt kaydedilemez
+
+**AC-02: İleri tarih**
+- *Given* yeni intibak formu açık
+- *When* kayıt tarihi olarak bugünden sonraki bir gün seçilmeye çalışılır
+- *Then* tarih seçicide o gün seçilemez; elle yazılırsa kutu kırmızı olur
+
+**AC-03: DGS varsayılan sınıf**
+- *Given* yeni form
+- *When* geçiş türü "DGS" seçilir
+- *Then* sınıf alanı kendiliğinden "3. Sınıf / 5. Dönem" olur ve altta "Öğrenci 20XX-20XX ders planına tabi olacaktır"
+  salt okunur yazısı çıkar
+
+**AC-04: Canlı toplam**
+- *Given* 3 sayılan dersli bir kayıt, toplam 28 kredi, öneri 1. sınıf
+- *When* 3 kredilik bir ders daha eşleştirilip sayılır
+- *Then* sayfanın **üstündeki** panelde toplam 31 olur ve öneri "2. sınıf / 3. dönem"e döner, sayfa yenilenmez
+
+**AC-05: Yalova dersi seçme (autocomplete)**
+- *Given* eşleştirme satırı açık
+- *When* Yalova dersi kutusuna `BSM3` yazılır
+- *Then* sadece kodu `BSM3` ile başlayan dersler listelenir, bütün plan dökülmez
+
+**AC-06: Not tablosu kapsama**
+- *Given* Ayarlar > Not tabloları, yeni tablo
+- *When* aralıklar 0–39 ve 41–100 girilip kaydedilir
+- *Then* "40 puan hiçbir aralıkta yok" uyarısı çıkar ve kaydedilmez
+
+**AC-07: Kaydedilmemiş değişiklik**
+- *Given* bir not tablosunda bir hücre değiştirilmiş, kaydedilmemiş
+- *When* başka bir tabloya geçilmek istenir
+- *Then* "Değişiklikler kaybolacak, emin misiniz?" sorulur
+
+İstek listesindeki her madde için bir AC yazılıp isteğin sahibiyle doğrulanır ("kastedilen bu mu?"). Onaylanan AC'ler E2E
+ya da component testine çevrilir.
+
+---
+
+## 15. Regression ve CI
+
+Bu repoda henüz CI yok. `.github/workflows/ci.yml` her push'ta şunları çalıştırmalı:
+
+| Adım | Komut | Ne yapar |
+|---|---|---|
+| 1 | `./mvnw -B test` (backend klasöründe) | Backend unit + integration testleri. `-B` (batch mode): renkli/etkileşimli çıktıyı kapatır, CI log'u okunur olur. Testcontainers için GitHub'ın Ubuntu makinesinde Docker zaten var |
+| 2 | `npm ci` (frontend) | `package-lock.json`'daki **birebir** sürümleri kurar (`npm install` sürümü güncelleyebilir; CI'da istenmez) |
+| 3 | `npm run lint` | ESLint |
+| 4 | `npx tsc -b --noEmit` | TypeScript tip kontrolü. `--noEmit`: dosya üretmez, sadece kontrol eder |
+| 5 | `npm test` | Vitest |
+| 6 | `npm run build` | Üretim derlemesi kırılıyor mu |
+| 7 (sonra) | Playwright E2E | Sadece `main`'e merge öncesi, yavaş olduğu için |
+
+**Regression kuralı:** bulunan her hata için önce o hatayı yeniden üreten bir test yazılır, sonra düzeltilir. Test
+kalıcı kalır; hata geri gelirse CI kırmızı olur. Son commit'lerden bunun için aday testler:
+
+- `c4ddaf8` büyük kayıt açılınca sayfa kilitleniyordu → FE-C-23
+- `a81a292` yazarken form takılıyordu → FE-C-10
+- `1b4495d` karşı ders sıra numarasıyla bağlıydı, kayıyordu → IT-02
+
+---
+
+## 16. Test verisi ve KVKK
+
+| Veri | Nereden | Kural |
+|---|---|---|
+| TC | Algoritmayla üretilmiş sahte numaralar (`10000000146`, `11111111110`, `12345678950`) | Gerçek TC **asla** test dosyasına, fixture'a, ekran görüntüsüne girmez |
+| Ad-soyad | "Deneme Öğrenci", "Test Öğrenci Ğüşiöç" | |
+| Transkript | 25 Kasım'da kullanılan karartılmış transkript | Repoya konmaz; testte sadece içinden elle çıkarılmış ders listesi (JSON) kullanılır |
+| Ders planları | `docs/ders-planlari/*.xlsx` | Kamuya açık bilgi, repoda kalabilir |
+| Ders içerikleri | `docs/ders-icerikleri/*.docx` | Kamuya açık, repoda kalabilir |
+| PT tabloları | V3 / V7 seed | |
+| Bilinen ders çiftleri | Komisyonun geçmişte verdiği kararlar (eşdeğer / değil) | Hem acceptance testi hem ileride embedding eşiği kalibrasyonu için |
+
+Test verisini her test kendi oluşturur (Khorikov: testler birbirinden bağımsız, sıraları değişince sonuç değişmez).
+Integration testlerinde her test kendi kaydını açar; ortak "hazır veri" yalnızca seed tablolarıdır.
+
+---
+
+## 17. Defect raporu şablonu
+
+CTFL 5.5'teki alanlarla. GitHub Issue olarak açılabilir.
+
+```markdown
+**ID:** BUG-001
+**Başlık:** Kısa ve net: "İleri tarihli kayıt tarihi kabul ediliyor"
+**Tarih / bulan:** 2026-11-28 / geliştirici
+**Ortam:** dal feature/icerik-karsilastirma, commit c4ddaf8, Chrome 1xx, Windows 11
+**İlgili test / gereksinim:** DT-02, istek 2
+**Adımlar:**
+1. Yeni intibak formu aç
+2. Kayıt tarihine 01.01.2030 yaz
+3. Onay kutusunu işaretle, Kaydet
+**Beklenen:** Kayıt tarihi kutusu kırmızı, kayıt yapılmaz
+**Gerçekleşen:** Kayıt 2030 tarihiyle kaydedildi
+**Severity (etki):** Orta · **Priority (aciliyet):** Yüksek (istek listesinde)
+**Kanıt:** ekran görüntüsü, API cevabı
+**Durum:** Açık / Düzeltildi (commit) / Doğrulandı
+```
+
+Severity ile priority farklı şeyler: severity hatanın **etkisi**, priority ne kadar **acil** düzeltileceği. Örneğin
+Word'deki bir yazım hatası severity düşük ama sunumdan önceki gün priority yüksek olabilir.
+
+---
+
+## 18. Uygulama sırası
+
+Risk ve maliyete göre önerilen sıra. Her adım ayrı commit (`test: ...`).
+
+| Sıra | İş | Neden önce |
+|---|---|---|
+| 1 | Bölüm 13.2'deki çelişkileri netleştir | Beklenen sonuçlar ancak bundan sonra yazılabilir |
+| 2 | `MatchCalculator` için parameterized BVA testleri: PL-*, PT1-*, PT2-*, CB-*, DT (decision table) | En yüksek risk, en ucuz test, mock yok |
+| 3 | `TcNo` ve uzunluk/sayı sınır testleri (4.1, 4.5) | İstek listesinde doğrudan "belgelensin" denen kısım |
+| 4 | JaCoCo ekle, coverage raporuna bak, eksik dalları kapat | Neyin eksik olduğunu görmek için |
+| 5 | Testcontainers + DB-01…DB-08, IT-01…IT-06 | Flyway ve V17/V19 hiç gerçek DB'de test edilmedi |
+| 6 | CC-01 (lost update) testini yaz → kırmızı → `@Version` ile düzelt | Gerçek bir hata, tezde anlatılabilir |
+| 7 | API ve güvenlik testleri (Bölüm 7, 8) | |
+| 8 | GitHub Actions CI | Bundan sonra her push'ta hepsi koşar |
+| 9 | İstek maddeleri geliştirilirken her biri için önce component testi (Bölüm 9.2) | TDD |
+| 10 | Playwright E2E ana akış (E2E-03) + Word golden file | Sunumdan önce |
+| 11 | PIT mutation testi `MatchCalculator` üzerinde | En son, testlerin kalitesini ölçmek için |
+
+### Çalıştırma komutları (bugünkü hali)
+
+```powershell
+cd C:\projeler\intibak-sistemi\backend
+.\mvnw.cmd test
+```
+Backend'in bütün testlerini çalıştırır. Sonuç terminalde `Tests run: 91, Failures: 0, Errors: 0` gibi bir satırla
+biter. Fail eden testin ayrıntısı `backend\target\surefire-reports\` klasöründe.
+
+```powershell
+cd C:\projeler\intibak-sistemi\frontend
+npm.cmd test
+```
+Vitest ile frontend testlerini bir kez çalıştırır (`package.json`'daki `"test": "vitest run"`). `npm.cmd` yazılıyor,
+çünkü Windows PowerShell'de `npm` bazen script çalıştırma izni yüzünden açılmıyor; `.cmd` sürümü bu sorunu yaşamaz.
+
+```powershell
+npm.cmd run lint
+```
+ESLint ile frontend kodunu tarar: kullanılmayan değişken, React hook kuralları gibi hataları test çalıştırmadan bulur
+(static testing).
+
+---
+
+*Bu belge her test yazıldıkça güncellenir: "⬜ Yazılacak" → "✅ Var", bulgular düzeltildikçe "❗" → commit hash.*
