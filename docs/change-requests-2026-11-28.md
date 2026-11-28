@@ -1,6 +1,6 @@
 # Değişiklik istekleri (28 Kasım 2026)
 
-Bu liste `feature/advisor-review` dalındaki işlerin kaynağıdır. Hangi sırayla yapılacağı [roadmap.md](roadmap.md)
+Bu liste `feature/requirements-update` dalındaki işlerin kaynağıdır. Hangi sırayla yapılacağı [roadmap.md](roadmap.md)
 dosyasında, nasıl test edileceği [testing/test-plan.md](testing/test-plan.md) dosyasındadır.
 
 Bazı istekler [eslestirme-kurallari.md](eslestirme-kurallari.md) dosyasındaki eski kararları değiştiriyor:

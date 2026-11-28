@@ -2,7 +2,7 @@
 
 - **İstekler:** [change-requests-2026-11-28.md](change-requests-2026-11-28.md)
 - **Test durumları:** [testing/test-plan.md](testing/test-plan.md)
-- **Dal:** `feature/advisor-review`
+- **Dal:** `feature/requirements-update`
 
 Çalışan site (5173, `feature/icerik-karsilastirma`) bu işler bitene kadar olduğu gibi kalır. Her adım bu dalda,
 ayrı bir test sitesinde ve ayrı bir test veritabanında yapılır.
@@ -51,7 +51,7 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 
 | # | İş | Test planı | Durum |
 |---|---|---|---|
-| 0.1 | Hız düzeltmesi karşılaştırma dalına alındı, `feature/advisor-review` açıldı, istekler kaydedildi | | ✅ |
+| 0.1 | Hız düzeltmesi karşılaştırma dalına alındı, `feature/requirements-update` açıldı, istekler kaydedildi | | ✅ |
 | 0.2 | Test ortamı: ayrı test veritabanı (aynı Docker PostgreSQL içinde), bu dalın backend'i 8081'de, frontend'i 5176'da | | ⬜ |
 | 0.3 | Backend integration testleri için Testcontainers; şema ve migration testleri | 6.1, 6.2 (DB-01…08) | ⬜ |
 | 0.4 | GitHub Actions CI | 15 | ⬜ |

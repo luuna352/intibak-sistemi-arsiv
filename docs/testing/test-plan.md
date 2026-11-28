@@ -1,7 +1,7 @@
 # İntibak Sistemi (Credit Transfer System): Test Planı
 
 > Sürüm 0.2 · 28 Kasım 2026
-> Dal: `feature/advisor-review`. İstekler: [change-requests-2026-11-28.md](../change-requests-2026-11-28.md). Çalışma
+> Dal: `feature/requirements-update`. İstekler: [change-requests-2026-11-28.md](../change-requests-2026-11-28.md). Çalışma
 > sırası: [roadmap.md](../roadmap.md); sıra konusunda yol haritası esastır.
 
 Bu dosya projenin **her tür testini** tek yerde toplar: ne test edilecek, hangi teknikle, hangi araçla, beklenen sonuç
