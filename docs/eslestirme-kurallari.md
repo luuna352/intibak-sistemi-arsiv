@@ -1,20 +1,8 @@
 # Ders eşleştirme kuralları (23 Kasım 2026)
 
 Bu dosya, intibak formunda bir eşleştirme satırının (karşı kurum ders(ler)i ↔ Yalova ders(ler)i) nasıl
-değerlendirileceğini tek yerde toplar. **Geçerli olan sadece "Kesin kurallar" bölümüdür**: kullanıcının bu projede
-belirlediği kurallar. Hoca özetinden, mevzuattan ya da eski projelerden gelen başka bir şey, kullanıcı onaylamadan
-uygulanmaz; onlar en alttaki "Uygulanmayan öneriler" bölümünde soru olarak durur.
-
-## Kullanıcının verdiği kurallar (aynen)
-
-> Bizim üniversitenin derslerinin isimleri aynıysa onları kabul et direkt. Eğer dil uyuşmazlığı varsa karşı tarafın
-> dersi İngilizce ve bizimki Türkçeyse kabul olur. Bizimki İngilizce ders onunki Türkçe ders ise kabul olmayacak.
-> Türkçe ve tarih dersleri direkt kabul olacak. Ders isimleri aynıysa onlar da kabul olacak. Ders isimleri farklıysa
-> işte o zaman ders içeriklerinde karşılaştırmaya gidilecek.
-
-> Karşı ders İngilizceyse ve bizimki Türkçeyse isimler eşleşmeyeceğinden içerik karşılaştırması yapmak doğru olabilir.
-> Ama karşı taraf Türkçe bizimki İngilizceyse direkt red. Derslerden hangisi Türkçe hangisi İngilizceyse isminden
-> anlaşılıyor. Şu anlık kredi kuralı uygulanmayacak. Hocanın bahsettiği 30-60-90 kuralı geçerli.
+değerlendirileceğini tek yerde toplar. **Geçerli olan sadece "Kesin kurallar" bölümüdür.** Mevzuattan, toplantı notlarından ya da eski
+projelerden gelen başka bir şey onaylanmadan uygulanmaz; onlar en alttaki "Uygulanmayan öneriler" bölümünde soru olarak durur.
 
 ## Kesin kurallar
 
@@ -22,26 +10,23 @@ uygulanmaz; onlar en alttaki "Uygulanmayan öneriler" bölümünde soru olarak d
 |---|---|---|
 | 1 | **Dil:** Yalova dersi İngilizce, karşı ders Türkçe | Sistem "sayılmaz" önerir (içeriğe bakılmaz); komisyon yine de sayabilir (kural 8) |
 | 2 | **Dil:** karşı ders İngilizce, Yalova dersi Türkçe | Red değil; sonraki kurallara geçilir (adlar farklı dilde olduğu için genelde 5. kurala gider) |
-| 2b | **Hazırlık:** karşı ders İngilizceyse öğrenci İngilizce hazırlığı geçmiş (ya da sınavla muaf) olmalı **veya** geldiği bölüm en az %30 İngilizce olmalı. İkisi de yoksa | Sistem o İngilizce ders için "sayılmaz" önerir. Hazırlık ve bölüm dili bilgisi girilmemişse de öyle önerir ve bilgi ister; komisyon yine de sayabilir (kullanıcı onayı: 23 Kasım) |
+| 2b | **Hazırlık:** karşı ders İngilizceyse öğrenci İngilizce hazırlığı geçmiş (ya da sınavla muaf) olmalı **veya** geldiği bölüm en az %30 İngilizce olmalı. İkisi de yoksa | Sistem o İngilizce ders için "sayılmaz" önerir. Hazırlık ve bölüm dili bilgisi girilmemişse de öyle önerir ve bilgi ister; komisyon yine de sayabilir (karar: 23 Kasım) |
 | 3 | **Türk Dili ve tarih (Atatürk İlkeleri ve İnkılap Tarihi) dersleri** | Doğrudan kabul |
 | 4 | **Ders adları aynı** | Doğrudan kabul |
 | 5 | **Ders adları farklı** | İki dersin içeriği yan yana karşılaştırılır. Sistem örtüşme yüzdesini gösterir; **kabul kararını komisyon verir** (sabit bir eşik yok) |
-| 5b | **Ad farklı ve Yalova dersinin içeriği yok** (çoğu seçmeli dersin içeriği yok) | İçerik karşılaştırması yapılamaz: sistem eşleştirmez / "sayılmaz" önerir, dersin yanında kırmızı ünlem ve "İçeriği yok, isim benzerliği yok" uyarısı çıkar. Adı aynıysa içerik aranmaz, kural 4 geçerlidir. Komisyon konuları elle yazıp karşılaştırabilir ya da yine de sayabilir (kural 8) (kullanıcı onayı: 23 Kasım) |
+| 5b | **Ad farklı ve Yalova dersinin içeriği yok** (çoğu seçmeli dersin içeriği yok) | İçerik karşılaştırması yapılamaz: sistem eşleştirmez / "sayılmaz" önerir, dersin yanında kırmızı ünlem ve "İçeriği yok, isim benzerliği yok" uyarısı çıkar. Adı aynıysa içerik aranmaz, kural 4 geçerlidir. Komisyon konuları elle yazıp karşılaştırabilir ya da yine de sayabilir (kural 8) (karar: 23 Kasım) |
 | 6 | **Kredi kuralı** | Şimdilik uygulanmaz |
-| 7 | **Yerleşim:** sayılan kredi 30'dan az 1. sınıf; 30-60 (ikisi dahil) 2. sınıf 3. dönem; 60'tan fazla 3. sınıf 5. dönem; DGS her zaman 5. dönem | Sistem **önerir**, komisyon sınıfı ve dönemi değiştirebilir (kullanıcı onayı: 23 Kasım) |
-| 8 | **Esneklik:** sistem öneri ve kolaylık içindir, işi hızlandırır | Derslerle ilgili her sonuç (sayıldı mı, not, yerleşim) komisyon tarafından değiştirilebilir; kesin kurallar sadece öneriyi belirler, değiştirmeyi engellemez (kullanıcı onayı: 23 Kasım) |
+| 7 | **Yerleşim:** sayılan kredi 30'dan az 1. sınıf; 30-60 (ikisi dahil) 2. sınıf 3. dönem; 60'tan fazla 3. sınıf 5. dönem; DGS her zaman 5. dönem | Sistem **önerir**, komisyon sınıfı ve dönemi değiştirebilir (karar: 23 Kasım) |
+| 8 | **Esneklik:** sistem öneri ve kolaylık içindir, işi hızlandırır | Derslerle ilgili her sonuç (sayıldı mı, not, yerleşim) komisyon tarafından değiştirilebilir; kesin kurallar sadece öneriyi belirler, değiştirmeyi engellemez (karar: 23 Kasım) |
 
-Ek olarak: not, seçilen PT tablosuyla Yalova harfine çevrilir; FD, FF, DZ
+Ek olarak: bir dersin Türkçe mi İngilizce mi olduğu adından anlaşılır. Not, seçilen PT tablosuyla Yalova harfine çevrilir; FD, FF, DZ
 notuyla sistem "sayılmaz" önerir (komisyon sayabilir); not girilmemişse ya da tabloda yoksa satır hesaplanamaz ve
 sayılamaz (eksik bilgi). "Sayıldı mı?" kutusu satırı silmeden sayımdan çıkarır; komisyon dokunmadıkça kutu sistemin
 önerisini izler.
 
-> Kullanıcı (23 Kasım): "Komisyon değiştirebilir olsun. Sistem önersin. Sistemde her şey değiştirilebilir olacak, bu
-> derslerle alakalı şeylerde esnek olacak yani. Öneri ve kolaylık için yapılıyor bu sistem, işleri hızlandırmak için."
-
 ## Not çevirme (25 Kasım kararı)
 
-Hocanın ses kayıtlarından (Standard recording 6, 1-3. parça) ve kullanıcının onayıyla:
+Kararlar:
 
 1. **Ayarlar'da sadece EK-1'in üç tablosu durur** (PT1 100'lük, PT2 A/A-/B+, PT3 A1-F3), şu anki gibi. Üniversiteye
    özel tablo ayarlara konmaz, saklanıp başka kayıtta önerilmez.
@@ -139,23 +124,22 @@ Hocanın ses kayıtlarından (Standard recording 6, 1-3. parça) ve kullanıcın
 
 ## Teyit edilecekler
 
-- **DGS = 5. dönem:** hoca "5. dönem miydi tam emin değilim, Aykut Bey'e / yönetmeliğe sorun" dedi. Sistem şu an DGS'yi
-  5. döneme yerleştiriyor; Aykut Bey'e sorulacak.
+- **DGS = 5. dönem:** Kesin değil; yönetmelikten teyit edilecek. Sistem şu an DGS'yi 5. döneme yerleştiriyor.
 - **PT2 ve PT3 ne zaman kullanılır?** İki adımlı çeviride puan PT1'den geçer. Muhtemelen PT2/PT3, öğrencinin
-  belgesinde puan tablosu yoksa ve notu doğrudan A/A-/B+ ya da A1-F3 biçimindeyse kullanılır (kullanıcı: "muhtemelen
-  böyle"). Hocaya / ses kayıtlarına sorulacak. Sistem şimdilik bu şekilde çalışır (kural 6).
-- **DC/DD şartlı mı?** Kullanıcı "şartlı sayılır" dedi; ses kayıtlarında şart geçmiyor, formdaki örnekte DD notlu
+  belgesinde puan tablosu yoksa ve notu doğrudan A/A-/B+ ya da A1-F3 biçimindeyse kullanılır. Teyit
+  edilecek. Sistem şimdilik bu şekilde çalışır (kural 6).
+- **DC/DD şartlı mı?** Şartlı sayılabileceği konuşuldu ama mevzuat özetinde şart geçmiyor; formdaki örnekte DD notlu
   dersler kabul edilmiş. Sistem şu an DC/DD'yi sayar.
 
-## Uygulanmayan öneriler (kullanıcı onaylarsa eklenir)
+## Uygulanmayan öneriler (onaylanırsa eklenir)
 
-Bunlar hocanın ses kaydı özetinden (23 Kasım) ya da Senato Esasları'ndan geliyor; **şu an uygulanmıyor**.
+Bunlar toplantı notlarından (23 Kasım) ya da Senato Esasları'ndan geliyor; **şu an uygulanmıyor**.
 
-1. ~~Hazırlık şartı~~: kullanıcı onayladı, kesin kural 2b oldu.
-2. ~~İçerik bulunamazsa ders sayılmaz (hoca özeti)~~: Yalova tarafı için kesin kural 5b oldu (öneri "sayılmaz",
+1. ~~Hazırlık şartı~~: onaylandı, kesin kural 2b oldu.
+2. ~~İçerik bulunamazsa ders sayılmaz~~: Yalova tarafı için kesin kural 5b oldu (öneri "sayılmaz",
    karar yine komisyonda). Karşı dersin içeriği bulunamazsa şu an sadece bilgi yazılır.
-3. **Sabit eşik (Senato Esasları 5/h: %75):** kullanıcı "eşik yok, komisyon karar versin" dedi.
+3. **Sabit eşik (Senato Esasları 5/h: %75):** karar: sabit eşik yok, komisyon karar verir.
 4. **Kredi kuralı (Senato Esasları 5/g, 5/j):** sonra.
-5. **Girilen notlara göre PT tablosu önerisi (hoca özeti):** 87 → PT1, A- → PT2, B1 → PT3.
+5. **Girilen notlara göre PT tablosu önerisi:** 87 → PT1, A- → PT2, B1 → PT3.
 6. ~~Sadece sayılan dersler Word formuna yazılır~~: karar verildi (şablonun başlığı "KARŞILIK SAYILACAK DERSLER");
    ayrıntı `docs/word-cikti/sablon-rehberi.md` bölüm 6.

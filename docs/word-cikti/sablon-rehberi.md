@@ -94,7 +94,7 @@ Değer, Ayarlar > Kullanıcılar ekranındaki "Ekranda görünen ad" metnidir (�
 
 ## 7. Etiketli şablon (yapıldı)
 
-- Dosya: `backend/src/main/resources/templates/intibak-sablon.docx`. Kaynak: hocanın verdiği `İntibak Formu.docx`
+- Dosya: `backend/src/main/resources/templates/intibak-sablon.docx`. Kaynak: fakültenin resmi `İntibak Formu.docx` dosyası
   (bayt bayt aynı iki kopya vardı).
 - Sadece `word/document.xml` değişti; diğer bütün parçalar (stiller, yazı tipleri, sayfa ayarı) orijinalle bayt bayt
   aynı. Tablo özellikleri, sütun genişlikleri ve hücre ayarları aynı kaldı.
@@ -105,9 +105,9 @@ Değer, Ayarlar > Kullanıcılar ekranındaki "Ekranda görünen ad" metnidir (�
 - Gizli belge bilgisindeki (docProps/core.xml) "son değiştiren" e-posta adresi silindi (repo GitHub'a gidecek;
   görünen içeriği etkilemez).
 - **Kayıt türü satırına dokunulmadı:** "DİKEY GEÇİŞ / YATAY GEÇİŞ / YÖS / ÖSS" şablonda işaretli alan değil, sabit
-  yazı. Nasıl doldurulacağı hocadan gelecek geçiş türleri listesiyle birlikte netleşecek.
+  yazı. Nasıl doldurulacağı geçiş türleri listesi netleşince belli olacak.
 
-## 8. Açık sorular (hocaya)
+## 8. Açık sorular
 
 1. Geçiş türleri listesi: şablonda DİKEY GEÇİŞ / YATAY GEÇİŞ / YÖS / ÖSS, sistemde Yatay, DGS, Af, YÖS, ÖSYS var.
    Word'de kayıt türü nasıl gösterilecek (sadece seçilen mi, liste içinde işaretli mi)?
