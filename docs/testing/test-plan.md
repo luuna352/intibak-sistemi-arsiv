@@ -363,11 +363,39 @@ olarak test edilecek ve belgelenecek. Bu tablo o belgenin kendisi.
 
 | ID | Değer | Beklenen | Durum |
 |---|---|---|---|
-| YR-01 | 1999 | 400 | ⬜ |
-| YR-02 | 2000 | Kabul | ⬜ |
-| YR-03 | 2100 | Kabul | ⬜ |
-| YR-04 | 2101 | 400 | ⬜ |
-| YR-05 | `null` (aktif yıl) | 400 "Yıl girilmelidir" | ✅ (kontrol et) |
+| YR-01 | 1999 | 400 | ✅ aktif yıl (AY-02) · plan ve kayıt yılı ⬜ |
+| YR-02 | 2000 | Kabul | ✅ aktif yıl (AY-02) · plan ve kayıt yılı ⬜ |
+| YR-03 | 2100 | Kabul | ✅ aktif yıl (AY-02) · plan ve kayıt yılı ⬜ |
+| YR-04 | 2101 | 400 | ✅ aktif yıl (AY-02) · plan ve kayıt yılı ⬜ |
+| YR-05 | `null` (aktif yıl) | 400 "Yıl girilmelidir" | ✅ (AY-01) |
+
+**Aktif yıl ekranı** (Ayarlar > Aktif Eğitim Yılı, yol haritası 1.1). Test sitesinde (5176 → 8081) ve test
+veritabanında denendi. "İlk" sütunu ilk denemenin sonucu, "Son" sütunu düzeltmelerden sonraki durumdur.
+
+| ID | Girdi / işlem | Beklenen | İlk | Son | Otomatik test |
+|---|---|---|---|---|---|
+| AY-01 | API: `null`, alan yok | 400 "Yıl girilmelidir." | ✅ | ✅ | `ActiveYearControllerTest.missingYearIsRejected` |
+| AY-02 | API: 1999 / 2000 / 2100 / 2101 | 400 / kabul / kabul / 400 "Yıl 2000 ile 2100 arasında olmalı." | ✅ | ✅ | `ActiveYearServiceTest.unrealisticYearIsRejected` (26, 3000); sınırlar elle |
+| AY-03 | API: -5, 0 | 400 | ✅ | ✅ | elle |
+| AY-04 | API: `2026.5`, `2026.0` | 400 | ❌ 2026 kaydedildi | ✅ `f09da30` | `ActiveYearControllerTest.nonIntegerYearIsRejected` |
+| AY-05 | API: `"2026"` (metin) | 400 | ❌ 2026 kaydedildi | ✅ `f09da30` | aynı test |
+| AY-06 | API: `2e3` | 400 | ❌ 2000 kaydedildi | ✅ `f09da30` | aynı test |
+| AY-07 | API: `"abc"`, 99999999999, bozuk JSON, boş gövde | 400 ve Türkçe mesaj | ❌ 400, İngilizce genel hata | ❌ 400 ama mesaj yok; yol haritası 0.5 | |
+| AY-08 | API: CSRF token'sız, girişsiz | Reddedilir | ✅ 403 | ✅ 403 | elle |
+| AY-09 | Ekran: kutuyu boşaltmak | Anında kırmızı, "Yıl girilmeli"; önizleme yok, düğme pasif | ❌ uyarı yok | ✅ `8686fa4` | `activeYear.test.ts` |
+| AY-10 | Ekran: 1999, -5, 20266 | Anında kırmızı, "2000 ile 2100 arasında olmalı" | ❌ önizleme "-5--4", "20266-20267" | ✅ `8686fa4` | `activeYear.test.ts` |
+| AY-11 | Ekran: hatalı yılda Güncelle / Enter | Kaydedilmez, istek gitmez | ⚠️ sunucu reddediyordu, kutu kırmızı değildi | ✅ düğme pasif, istek gitmiyor | `ActiveYearPage.test.tsx` |
+| AY-12 | Ekran: "abc" | Kaydedilemez | ✅ kutu harf almıyordu | ✅ harf yazılır ama anında "Tam sayı olmalı", kaydedilemez | `activeYear.test.ts` |
+| AY-13 | Ekran: `2027.9` + Güncelle | Kabul edilmez | ❌ 2027 kaydedildi | ✅ `8686fa4` "Tam sayı olmalı" | `activeYear.test.ts` |
+| AY-14 | Ekran: `2e3` | Kabul edilmez | ❌ önizleme "2-3" | ✅ `8686fa4` "Tam sayı olmalı" | `activeYear.test.ts` |
+| AY-15 | Ekran: Enter | Kaydeder; düğmenin adı "Güncelle" | ❌ hiçbir şey olmuyordu | ✅ `8147c19` | `ActiveYearPage.test.tsx` |
+| AY-16 | Ekran: kaydettikten sonra üst çubuk | Yenilemeden güncellenir | ✅ | ✅ | elle |
+| AY-17 | Ekran: kaydetmeden başka sayfaya geçmek | Uyarı | ⚠️ uyarısız | ⚠️ istek listesinde yok, yapılmadı | |
+| AY-18 | Ekran: sınıf → plan tablosu | 3 sütun (Sınıf / Başlama yılı / Kullanılacak plan), sistemde olan plan; plan yoksa "Plan yok" | ❌ 2 sütun, olmayan planı gösteriyordu | ✅ `1ad7fd7` | `ActiveYearServiceTest.classUsesItsOwnPlanOrTheNearestOlderOneOrNone` |
+| AY-19 | Ekran: yıl yüklenirken | Önizleme yok, düğme pasif | ❌ önizleme "0-1", düğme aktif (tekrar testte bulundu) | ✅ `235769d` | `ActiveYearPage.test.tsx` |
+
+> Not: Kutu artık `type="number"` değil, düz metin. Tarayıcının sayı kutusu 2026.5 ve 2e3'ü sessizce sayıya
+> çeviriyordu. Uzunluk sınırı da konmadı: 4 hane sınırı 2026.5'i sessizce 2026'ya keserdi, uyarı görünmezdi.
 
 **Tarih: kayıt tarihi** (`registrationDate`):
 
@@ -781,7 +809,7 @@ Element'ler `getByRole`, `getByLabelText` ile bulunur (`getByTestId` son çare).
 | FE-C-18 | Ders planları | `bsm` yazınca `BSM` olur | İstek 3 | ⬜ |
 | FE-C-19 | Ders planları | 1. sınıf planına ders eklerken sadece 1–2. dönem seçilebilir | İstek 3 | ⬜ |
 | FE-C-20 | Ders planları | Aynı plan + aynı dönemde aynı kod ikinci kez girilemez | İstek 3 | ⬜ (backend'de de olmalı) |
-| FE-C-21 | Aktif yıl | 2026 girilince "2026-2027" görünür; sınıf → başlama yılı → plan tablosu doğru | | ✅ kısmen |
+| FE-C-21 | Aktif yıl | 2026 girilince "2026-2027" görünür; sınıf → başlama yılı → plan tablosu doğru | Ayrıntı: AY-09…AY-19 | ✅ |
 | FE-C-22 | Kayıt listesi | Başlığa tıklayınca sıralama, çift tıklayınca açma, iptal edilenler varsayılan gizli | | ⬜ |
 | FE-C-23 | Büyük kayıt | 200 dersli kayıt açılınca sayfa donmaz | `c4ddaf8` düzeltmesinin regression testi | ⬜ |
 

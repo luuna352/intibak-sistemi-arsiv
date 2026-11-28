@@ -55,13 +55,13 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 | 0.2 | Test ortamı: ayrı test veritabanı `intibak_sistemi_test` (aynı Docker PostgreSQL içinde), bu dalın backend'i 8081'de (`SERVER_PORT`, `SPRING_DATASOURCE_URL`), frontend'i 5176'da (`API_TARGET=http://localhost:8081`) | | ✅ |
 | 0.3 | Backend integration testleri için Testcontainers; şema ve migration testleri | 6.1, 6.2 (DB-01…08) | ⬜ |
 | 0.4 | GitHub Actions CI | 15 | ⬜ |
-| 0.5 | Ortak uyarı yapısı: alan kırmızısı, açıklama ve üstte hata özeti. Bütün ekranlar bunu kullanır. Bozuk JSON ve tarih için Türkçe hata mesajı | NUM-09, DT-05, API-19 | ⬜ |
+| 0.5 | Ortak uyarı yapısı: alan kırmızısı, açıklama ve üstte hata özeti. Bütün ekranlar bunu kullanır. Bozuk JSON ve tarih için Türkçe hata mesajı | NUM-09, DT-05, API-19, AY-07 | ⬜ |
 
 ### 1. Ayarlar ekranları
 
 | # | Ekran | Bu ekrandaki istekler | Test planı | Durum |
 |---|---|---|---|---|
-| 1.1 | Aktif Eğitim Yılı | 3 sütunlu tablo (Sınıf / Başlama yılı / Kullanılacak plan), dönem yazıları kalkar | YR-01…05, API-13, FE-C-21, CC-04 | ⬜ |
+| 1.1 | Aktif Eğitim Yılı | 3 sütunlu tablo (Sınıf / Başlama yılı / Kullanılacak plan), dönem yazıları kalkar; yıl kutusunda anında uyarı; sunucuda tam sayı kontrolü; Enter ile kaydetme, düğme "Güncelle" | AY-01…19, YR-01…05, API-13, FE-C-21 | ✅ (AY-07 → 0.5; CC-04 → 4.3) |
 | 1.2 | Kullanıcılar | Görünen ad alanı; sağ üstte adın her zaman doğru görünmesi | LEN-10, LEN-16, API-02, API-16, API-17, FE-C-03 | ⬜ |
 | 1.3 | Not Tabloları | BL, YT, M, YZ, BZ, DZ; 0-100 boşluksuz kapsama, çakışma yok, sadece tam sayı; "Değişiklikler kaybolacak" uyarısı | 4.9 (GT-01…10), LEN-11, LEN-12, FE-C-16, FE-C-17, AC-06, AC-07 | ⬜ |
 | 1.4 | Ders Planları | "Excel'den İçeri Aktar", "Excel'e aktar" kalkar; sabit başlık; kod büyük harf; sınıfa göre dönem; aynı plan ve dönemde aynı kod yok; "Grup" sadece seçmelide; içerik salt okunur; Teknik / Sosyal seçmeli | NUM-01…08, LEN-13…15, UP-20, UP-21, IT-10, FE-C-18…20 | ⬜ |
@@ -97,7 +97,7 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 |---|---|---|---|
 | 4.1 | Sol üstteki "İntibak Sistemi" yazısının ve menü düğmesinin ne yaptığı netleşir | Yazılacak | ⬜ |
 | 4.2 | Sayfa yenilemeden güncelleme: bir yerde yapılan değişiklik başka yerde yenilemeden görünür | FE-C-09 | ⬜ |
-| 4.3 | İki kullanıcının aynı kaydı aynı anda değiştirmesi (değişiklik kaybı), aynı anda iki Word çıktısı, oturum süresinin dolması, sunucunun kapalı olması, çift tıklama | CC-01, CC-03, E2E-07, E2E-08 | ⬜ |
+| 4.3 | İki kullanıcının aynı kaydı aynı anda değiştirmesi (değişiklik kaybı), aynı anda iki Word çıktısı, oturum süresinin dolması, sunucunun kapalı olması, çift tıklama | CC-01, CC-03, CC-04, E2E-07, E2E-08 | ⬜ |
 
 ### 5. Sunum ve tez
 
