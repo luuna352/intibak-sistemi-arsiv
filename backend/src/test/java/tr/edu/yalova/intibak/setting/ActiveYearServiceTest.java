@@ -15,6 +15,8 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
 import tr.edu.yalova.intibak.common.BadRequestException;
+import tr.edu.yalova.intibak.curriculum.CurriculumPlan;
+import tr.edu.yalova.intibak.curriculum.CurriculumPlanRepository;
 
 /** Aktif yıl kuralları: etiket, sınıf -> plan yılı eşlemesi, değiştirme ve sınır kontrolü. */
 class ActiveYearServiceTest {
@@ -22,15 +24,17 @@ class ActiveYearServiceTest {
     private static final Instant NOW = Instant.parse("2026-11-21T10:00:00Z");
 
     private SettingRepository repository;
+    private CurriculumPlanRepository planRepository;
     private Setting setting;
     private ActiveYearService service;
 
     @BeforeEach
     void setUp() {
         repository = mock(SettingRepository.class);
+        planRepository = mock(CurriculumPlanRepository.class);
         setting = newSetting("2026");
         when(repository.findById(ActiveYearService.KEY)).thenReturn(Optional.of(setting));
-        service = new ActiveYearService(repository, Clock.fixed(NOW, ZoneOffset.UTC));
+        service = new ActiveYearService(repository, planRepository, Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     @Test
@@ -39,12 +43,29 @@ class ActiveYearServiceTest {
     }
 
     @Test
-    void classesUseThePlanOfTheirEntryYear() {
+    void classesStartInEarlierYears() {
         ActiveYearService.ActiveYear year = service.get();
 
         assertThat(year.label()).isEqualTo("2026-2027");
+        assertThat(year.classPlans()).extracting(ActiveYearService.ClassPlan::classLevel)
+                .containsExactly(1, 2, 3, 4);
+        assertThat(year.classPlans()).extracting(ActiveYearService.ClassPlan::startYear)
+                .containsExactly(2026, 2025, 2024, 2023);
         assertThat(year.classPlans()).extracting(ActiveYearService.ClassPlan::planYear)
                 .containsExactly("2026-2027", "2025-2026", "2024-2025", "2023-2024");
+    }
+
+    @Test
+    void classUsesItsOwnPlanOrTheNearestOlderOneOrNone() {
+        CurriculumPlan plan2026 = new CurriculumPlan(2026, "x", NOW);
+        CurriculumPlan plan2021 = new CurriculumPlan(2021, "x", NOW);
+        when(planRepository.findFirstByStartYearLessThanEqualOrderByStartYearDesc(2026)).thenReturn(Optional.of(plan2026));
+        when(planRepository.findFirstByStartYearLessThanEqualOrderByStartYearDesc(2025)).thenReturn(Optional.of(plan2021));
+        when(planRepository.findFirstByStartYearLessThanEqualOrderByStartYearDesc(2024)).thenReturn(Optional.of(plan2021));
+        when(planRepository.findFirstByStartYearLessThanEqualOrderByStartYearDesc(2023)).thenReturn(Optional.empty());
+
+        assertThat(service.get().classPlans()).extracting(ActiveYearService.ClassPlan::planLabel)
+                .containsExactly("2026-2027", "2021-2022", "2021-2022", null);
     }
 
     @Test

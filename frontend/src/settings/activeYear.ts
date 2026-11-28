@@ -6,7 +6,19 @@ export type ActiveYear = {
   label: string
   updatedByName: string | null
   updatedAt: string | null
-  classPlans: { classLevel: number; planYear: string }[]
+  classPlans: ClassPlan[]
+}
+
+/**
+ * Bir sınıfın öğrencilerinin başlama yılı ve kullanacağı plan. planYear o yılın planı ("2025-2026"); planLabel
+ * sistemde gerçekten olan plan (o yılınki yoksa en yakın eski plan). Hiç plan yoksa planId ve planLabel null.
+ */
+export type ClassPlan = {
+  classLevel: number
+  startYear: number
+  planYear: string
+  planId: number | null
+  planLabel: string | null
 }
 
 /** Aktif yıl bilgisini (üst çubuk + ayar sayfası) paylaşan context. */

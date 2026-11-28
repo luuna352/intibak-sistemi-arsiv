@@ -83,23 +83,27 @@ export default function ActiveYearPage() {
         <Table size="small">
           <TableHead>
             <TableRow>
-              <TableCell>Öğrencinin yerleşeceği sınıf</TableCell>
+              <TableCell>Sınıf</TableCell>
+              <TableCell>Öğrencilerin başlama yılı</TableCell>
               <TableCell>Kullanılacak ders planı</TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
             {activeYear?.classPlans.map((p) => (
               <TableRow key={p.classLevel}>
-                <TableCell>
-                  {p.classLevel}. sınıf ({p.classLevel * 2 - 1}. dönem)
+                <TableCell>{p.classLevel}. Sınıf</TableCell>
+                <TableCell>{p.startYear}</TableCell>
+                {/* Sistemde gerçekten olan plan: o yılınki yoksa en yakın eski plan, hiç yoksa uyarı. */}
+                <TableCell sx={p.planLabel ? undefined : { color: 'error.main', fontWeight: 600 }}>
+                  {p.planLabel ?? 'Plan yok'}
                 </TableCell>
-                <TableCell>{p.planYear}</TableCell>
               </TableRow>
             ))}
           </TableBody>
         </Table>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          İlgili yıla plan yüklenmemişse en yakın eski plan kullanılır (Ayarlar &gt; Ders planları sayfasında görünür).
+          İlgili yılın planı yüklenmemişse en yakın eski plan kullanılır. Planlar Ayarlar &gt; Ders Planları sayfasından
+          yüklenir.
         </Typography>
       </Paper>
     </>

@@ -9,6 +9,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import tr.edu.yalova.intibak.common.BadRequestException;
+import tr.edu.yalova.intibak.curriculum.CurriculumPlanRepository;
 
 /**
  * Aktif eğitim-öğretim yılı (docs/devir-notu.md 1.4). Tek bir yerde (setting tablosu) tutulur, herkes aynı yılı görür.
@@ -27,16 +28,22 @@ public class ActiveYearService {
     static final int MAX_PLACEMENT_CLASS = 4;
 
     private final SettingRepository repository;
+    private final CurriculumPlanRepository planRepository;
     // Saat dışarıdan verilir: testlerde sabit bir an kullanılabilsin.
     private final Clock clock;
 
-    public ActiveYearService(SettingRepository repository, Clock clock) {
+    public ActiveYearService(SettingRepository repository, CurriculumPlanRepository planRepository, Clock clock) {
         this.repository = repository;
+        this.planRepository = planRepository;
         this.clock = clock;
     }
 
-    /** Bir sınıfın kullanacağı ders planı yılı, örn. {classLevel: 2, planYear: "2025-2026"}. */
-    public record ClassPlan(int classLevel, String planYear) {
+    /**
+     * Bir sınıfın öğrencilerinin başlama yılı ve kullanacağı ders planı, örn. 2. sınıf: startYear 2025,
+     * planYear "2025-2026" (o yılın planı), planLabel "2021-2022" (sistemdeki en yakın eski plan). Hiç plan yoksa
+     * planId ve planLabel null olur.
+     */
+    public record ClassPlan(int classLevel, int startYear, String planYear, Long planId, String planLabel) {
     }
 
     /** Ekrana giden bilgi: {startYear: 2026, label: "2026-2027", updatedByName, updatedAt, classPlans: [...]}. */
@@ -79,9 +86,16 @@ public class ActiveYearService {
     private ActiveYear toResponse(Setting setting) {
         int startYear = Integer.parseInt(setting.getValue());
         List<ClassPlan> plans = IntStream.rangeClosed(1, MAX_PLACEMENT_CLASS)
-                .mapToObj(c -> new ClassPlan(c, label(planStartYear(startYear, c))))
+                .mapToObj(c -> classPlan(c, planStartYear(startYear, c)))
                 .toList();
         return new ActiveYear(startYear, label(startYear), setting.getUpdatedByName(), setting.getUpdatedAt(), plans);
+    }
+
+    // O yılın planı yoksa daha önceki en yeni plan kullanılır (CurriculumService.resolve ile aynı kural).
+    private ClassPlan classPlan(int classLevel, int entryYear) {
+        return planRepository.findFirstByStartYearLessThanEqualOrderByStartYearDesc(entryYear)
+                .map(p -> new ClassPlan(classLevel, entryYear, label(entryYear), p.getId(), label(p.getStartYear())))
+                .orElse(new ClassPlan(classLevel, entryYear, label(entryYear), null, null));
     }
 
     // Satır V2 migration ile gelir; yoksa veritabanı eksik kurulmuştur.
