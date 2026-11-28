@@ -55,7 +55,16 @@ export default function ActiveYearPage() {
         </Alert>
       )}
 
-      <Paper sx={{ p: 2, mb: 2, maxWidth: 420 }}>
+      {/* form: kutudayken Enter da kaydeder (Güncelle'ye basmakla aynı). Hatalı yılda save() hiçbir şey yapmaz. */}
+      <Paper
+        component="form"
+        noValidate
+        onSubmit={(e) => {
+          e.preventDefault()
+          void save()
+        }}
+        sx={{ p: 2, mb: 2, maxWidth: 420 }}
+      >
         {/* type="number" değil: tarayıcı 2026.5 ve 2e3'ü sessizce kabul ediyordu. Metin alınır, kurala göre denetlenir.
             Uzunluk sınırı da yok: 2026.5 sessizce 2026'ya kesilmesin, uyarı görünsün. */}
         <TextField
@@ -73,8 +82,8 @@ export default function ActiveYearPage() {
         <Typography variant="h5" sx={{ fontWeight: 700, mb: 2 }}>
           {preview || '-'}
         </Typography>
-        <Button variant="contained" onClick={save} disabled={year === null}>
-          Kaydet
+        <Button type="submit" variant="contained" disabled={year === null}>
+          Güncelle
         </Button>
         {activeYear?.updatedByName && activeYear.updatedAt && (
           <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>

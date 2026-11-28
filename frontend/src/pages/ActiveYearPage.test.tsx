@@ -1,0 +1,53 @@
+// ActiveYearPage testleri: Enter ile kaydetme, hatalı yılda isteğin gitmemesi, düğmenin adı (test planı AY-15).
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import ActiveYearPage from './ActiveYearPage'
+import { ActiveYearContext, type ActiveYear } from '../settings/activeYear'
+
+const year = (startYear: number): ActiveYear => ({
+  startYear, label: `${startYear}-${startYear + 1}`, updatedByName: null, updatedAt: null, classPlans: [],
+})
+
+function renderPage() {
+  const setActiveYear = vi.fn()
+  // Sahte backend: PUT gövdesindeki yılı kaydedilmiş gibi geri döner.
+  const fetch = vi.fn().mockImplementation((_path: string, init: RequestInit) => {
+    const { startYear } = JSON.parse(init.body as string) as { startYear: number }
+    return Promise.resolve(new Response(JSON.stringify(year(startYear))))
+  })
+  vi.stubGlobal('fetch', fetch)
+  render(
+    <ActiveYearContext.Provider value={{ activeYear: year(2026), setActiveYear }}>
+      <ActiveYearPage />
+    </ActiveYearContext.Provider>,
+  )
+  return { fetch, setActiveYear }
+}
+
+afterEach(() => vi.unstubAllGlobals())
+
+describe('ActiveYearPage', () => {
+  it('Enter ile kaydeder', async () => {
+    const { fetch, setActiveYear } = renderPage()
+    const field = screen.getByLabelText('İlk yıl')
+    await userEvent.clear(field)
+    await userEvent.type(field, '2027{Enter}')
+
+    expect(fetch).toHaveBeenCalledTimes(1)
+    expect(JSON.parse(fetch.mock.calls[0][1].body)).toEqual({ startYear: 2027 })
+    expect(await screen.findByText('Aktif yıl 2027-2028 olarak kaydedildi.')).toBeInTheDocument()
+    expect(setActiveYear).toHaveBeenCalledWith(year(2027))
+  })
+
+  it('hatalı yılda Enter istek göndermez, düğme pasif kalır', async () => {
+    const { fetch } = renderPage()
+    const field = screen.getByLabelText('İlk yıl')
+    await userEvent.clear(field)
+    await userEvent.type(field, '2026.5{Enter}')
+
+    expect(fetch).not.toHaveBeenCalled()
+    expect(screen.getByText('Tam sayı olmalı')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Güncelle' })).toBeDisabled()
+  })
+})
