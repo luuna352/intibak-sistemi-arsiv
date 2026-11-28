@@ -9,6 +9,8 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
+import tools.jackson.databind.annotation.JsonDeserialize;
+import tr.edu.yalova.intibak.common.StrictIntegerDeserializer;
 import tr.edu.yalova.intibak.user.UserService;
 
 /** Ayarlar > Aktif eğitim yılı. Giriş gerektirir (SecurityConfig: /api/** authenticated). */
@@ -24,8 +26,10 @@ public class ActiveYearController {
         this.userService = userService;
     }
 
-    /** İstek gövdesi: {"startYear": 2026}. */
-    public record ActiveYearRequest(@NotNull(message = "Yıl girilmelidir.") Integer startYear) {
+    /** İstek gövdesi: {"startYear": 2026}. 2026.5, "2026" ve 2e3 reddedilir (StrictIntegerDeserializer). */
+    public record ActiveYearRequest(
+            @NotNull(message = "Yıl girilmelidir.")
+            @JsonDeserialize(using = StrictIntegerDeserializer.class) Integer startYear) {
     }
 
     @GetMapping
