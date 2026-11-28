@@ -6,10 +6,11 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react()],
   server: {
-    // Geliştirmede /api istekleri Spring Boot'a (8080) yönlendirilir.
+    // Geliştirmede /api istekleri Spring Boot'a (varsayılan 8080) yönlendirilir.
     // Böylece tarayıcı açısından frontend ve backend aynı adrestedir (ileride session cookie çalışsın diye).
+    // Test ortamı başka bir backend'e bağlanır: API_TARGET=http://localhost:8081
     proxy: {
-      '/api': 'http://localhost:8080',
+      '/api': process.env.API_TARGET ?? 'http://localhost:8080',
     },
   },
   build: {

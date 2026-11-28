@@ -52,7 +52,7 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 | # | İş | Test planı | Durum |
 |---|---|---|---|
 | 0.1 | Hız düzeltmesi karşılaştırma dalına alındı, `feature/requirements-update` açıldı, istekler kaydedildi | | ✅ |
-| 0.2 | Test ortamı: ayrı test veritabanı (aynı Docker PostgreSQL içinde), bu dalın backend'i 8081'de, frontend'i 5176'da | | ⬜ |
+| 0.2 | Test ortamı: ayrı test veritabanı `intibak_sistemi_test` (aynı Docker PostgreSQL içinde), bu dalın backend'i 8081'de (`SERVER_PORT`, `SPRING_DATASOURCE_URL`), frontend'i 5176'da (`API_TARGET=http://localhost:8081`) | | ✅ |
 | 0.3 | Backend integration testleri için Testcontainers; şema ve migration testleri | 6.1, 6.2 (DB-01…08) | ⬜ |
 | 0.4 | GitHub Actions CI | 15 | ⬜ |
 | 0.5 | Ortak uyarı yapısı: alan kırmızısı, açıklama ve üstte hata özeti. Bütün ekranlar bunu kullanır. Bozuk JSON ve tarih için Türkçe hata mesajı | NUM-09, DT-05, API-19 | ⬜ |
