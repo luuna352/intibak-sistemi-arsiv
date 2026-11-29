@@ -26,6 +26,8 @@ import tr.edu.yalova.intibak.grade.GradeTableRepository;
 import tr.edu.yalova.intibak.grade.GradeTableRow;
 import tr.edu.yalova.intibak.grade.YalovaGrade;
 import tr.edu.yalova.intibak.setting.ActiveYearService;
+import tr.edu.yalova.intibak.transfer.TransferType;
+import tr.edu.yalova.intibak.transfer.TransferTypeRepository;
 
 /**
  * İntibak kayıtları: listeleme/arama, kayıt açma, değiştirme, iptal ve iptali geri alma; formdaki ders eşleştirme
@@ -48,15 +50,18 @@ public class RecordService {
     private final IntibakRecordRepository repository;
     private final GradeTableRepository gradeTables;
     private final CurriculumPlanRepository plans;
+    private final TransferTypeRepository transferTypes;
     // Yeni kayıt açılırken formda yıl gelmezse ayarlardaki aktif yıl yazılır.
     private final ActiveYearService activeYear;
     private final Clock clock;
 
     public RecordService(IntibakRecordRepository repository, GradeTableRepository gradeTables,
-            CurriculumPlanRepository plans, ActiveYearService activeYear, Clock clock) {
+            CurriculumPlanRepository plans, TransferTypeRepository transferTypes, ActiveYearService activeYear,
+            Clock clock) {
         this.repository = repository;
         this.gradeTables = gradeTables;
         this.plans = plans;
+        this.transferTypes = transferTypes;
         this.activeYear = activeYear;
         this.clock = clock;
     }
@@ -64,7 +69,7 @@ public class RecordService {
     // ---- Ekrana giden ve ekrandan gelen veriler ----
 
     /** Liste satırı. TC gizlenmiş gelir (123•••••901); tamamı sadece kaydın içinde görünür. */
-    public record ListItem(Long id, String tcMasked, String fullName, TransferType transferType,
+    public record ListItem(Long id, String tcMasked, String fullName, Long transferTypeId,
             String transferTypeLabel, String university, String createdByName, Instant createdAt,
             String updatedByName, Instant updatedAt, RecordStatus status, String statusLabel) {
     }
@@ -112,7 +117,7 @@ public class RecordService {
      * (ör. Ayarlar'da tablo düzeltildi). Kayıt sadece "Yeniden hesapla" ile ya da hesaba giren bir bilgi (not, kredi,
      * tablo, eşleştirme) değişince yeni tablolarla hesaplanıp saklanır; ad düzeltmek gibi değişiklikler sonucu bozmaz.
      */
-    public record Detail(Long id, String tcNo, String fullName, TransferType transferType, String transferTypeLabel,
+    public record Detail(Long id, String tcNo, String fullName, Long transferTypeId, String transferTypeLabel,
             String university, String facultyDepartment, LocalDate registrationDate, PrepStatus prepStatus,
             DepartmentLanguage departmentLanguage, RecordStatus status,
             String statusLabel, String createdByName, Instant createdAt, String updatedByName, Instant updatedAt,
@@ -181,8 +186,9 @@ public class RecordService {
      * mevcut yılı kalır. gradeScale: öğrencinin üniversitesinin not tablosu (boşsa not doğrudan PT tablosunda aranır).
      * recalculate: kayıt şu anki not tablolarıyla yeniden hesaplanıp öyle saklansın (formdaki "Yeniden hesapla" ya da
      * ekranda canlı hesap görünüyorsa). Gelmezse hesaba giren bilgiler değişmedikçe kayıttaki sonuç korunur.
+     * transferTypeId: Ayarlar > Kayıt Türleri'ndeki tür; pasif tür sadece zaten o türdeki kayıtta kalabilir.
      */
-    public record Input(String tcNo, String fullName, TransferType transferType, String university,
+    public record Input(String tcNo, String fullName, Long transferTypeId, String university,
             String facultyDepartment, LocalDate registrationDate, PrepStatus prepStatus,
             DepartmentLanguage departmentLanguage, Long gradeTableId, Long planId, List<MatchInput> matches,
             Integer placementClassLevel, Integer placementSemester, Boolean confirmed,
@@ -190,51 +196,47 @@ public class RecordService {
             Boolean recalculate) {
 
         /** "Yeniden hesapla" olmadan (testlerde kısa yol). */
-        public Input(String tcNo, String fullName, TransferType transferType, String university,
+        public Input(String tcNo, String fullName, Long transferTypeId, String university,
                 String facultyDepartment, LocalDate registrationDate, PrepStatus prepStatus,
                 DepartmentLanguage departmentLanguage, Long gradeTableId, Long planId, List<MatchInput> matches,
                 Integer placementClassLevel, Integer placementSemester, Boolean confirmed,
                 List<SourceCourseInput> sourceCourses, Integer academicStartYear, List<ScaleInput> gradeScale) {
-            this(tcNo, fullName, transferType, university, facultyDepartment, registrationDate, prepStatus,
+            this(tcNo, fullName, transferTypeId, university, facultyDepartment, registrationDate, prepStatus,
                     departmentLanguage, gradeTableId, planId, matches, placementClassLevel, placementSemester,
                     confirmed, sourceCourses, academicStartYear, gradeScale, null);
         }
 
         /** Not tablosu olmadan (testlerde kısa yol). */
-        public Input(String tcNo, String fullName, TransferType transferType, String university,
+        public Input(String tcNo, String fullName, Long transferTypeId, String university,
                 String facultyDepartment, LocalDate registrationDate, PrepStatus prepStatus,
                 DepartmentLanguage departmentLanguage, Long gradeTableId, Long planId, List<MatchInput> matches,
                 Integer placementClassLevel, Integer placementSemester, Boolean confirmed,
                 List<SourceCourseInput> sourceCourses, Integer academicStartYear) {
-            this(tcNo, fullName, transferType, university, facultyDepartment, registrationDate, prepStatus,
+            this(tcNo, fullName, transferTypeId, university, facultyDepartment, registrationDate, prepStatus,
                     departmentLanguage, gradeTableId, planId, matches, placementClassLevel, placementSemester,
                     confirmed, sourceCourses, academicStartYear, null);
         }
 
         /** Yıl gelmeden (yeni kayıtta aktif yıl kullanılır; testlerde kısa yol). */
-        public Input(String tcNo, String fullName, TransferType transferType, String university,
+        public Input(String tcNo, String fullName, Long transferTypeId, String university,
                 String facultyDepartment, LocalDate registrationDate, PrepStatus prepStatus,
                 DepartmentLanguage departmentLanguage, Long gradeTableId, Long planId, List<MatchInput> matches,
                 Integer placementClassLevel, Integer placementSemester, Boolean confirmed,
                 List<SourceCourseInput> sourceCourses) {
-            this(tcNo, fullName, transferType, university, facultyDepartment, registrationDate, prepStatus,
+            this(tcNo, fullName, transferTypeId, university, facultyDepartment, registrationDate, prepStatus,
                     departmentLanguage, gradeTableId, planId, matches, placementClassLevel, placementSemester,
                     confirmed, sourceCourses, null);
         }
 
         /** Ders listesi ve yıl olmadan (eski biçim; testlerde kısa yol). */
-        public Input(String tcNo, String fullName, TransferType transferType, String university,
+        public Input(String tcNo, String fullName, Long transferTypeId, String university,
                 String facultyDepartment, LocalDate registrationDate, PrepStatus prepStatus,
                 DepartmentLanguage departmentLanguage, Long gradeTableId, Long planId, List<MatchInput> matches,
                 Integer placementClassLevel, Integer placementSemester, Boolean confirmed) {
-            this(tcNo, fullName, transferType, university, facultyDepartment, registrationDate, prepStatus,
+            this(tcNo, fullName, transferTypeId, university, facultyDepartment, registrationDate, prepStatus,
                     departmentLanguage, gradeTableId, planId, matches, placementClassLevel, placementSemester,
                     confirmed, null, null);
         }
-    }
-
-    /** Açılır liste seçeneği: {"value": "YATAY", "label": "Yatay geçiş"}. */
-    public record Option(String value, String label) {
     }
 
     /** Kayıt durumları ekranı: her durumdan kaç kayıt var. */
@@ -293,7 +295,8 @@ public class RecordService {
         List<Lenient> lenient = matches.stream().map(m -> lenient(m, sources)).toList();
         return evaluation(lenient.stream().map(Lenient::in).toList(), lenient.stream().map(Lenient::links).toList(),
                 rowsOf(input == null ? null : input.gradeTableId()), lenientScale(input),
-                input == null ? null : input.transferType());
+                input == null || input.transferTypeId() == null ? null
+                        : transferTypes.findById(input.transferTypeId()).orElse(null));
     }
 
     @Transactional
@@ -384,10 +387,6 @@ public class RecordService {
                 .toList();
     }
 
-    public List<Option> transferTypes() {
-        return Arrays.stream(TransferType.values()).map(t -> new Option(t.name(), t.label())).toList();
-    }
-
     // ---- Kurallar ----
 
     private record Prepared(IntibakRecord.StudentInfo info, List<IntibakMatch> matches,
@@ -411,7 +410,7 @@ public class RecordService {
         if (in == null || !Boolean.TRUE.equals(in.confirmed())) {
             throw new BadRequestException("Kaydetmek için \"Kontrol ettim / Onaylıyorum\" kutusu işaretlenmeli.");
         }
-        IntibakRecord.StudentInfo info = validate(in);
+        IntibakRecord.StudentInfo info = validate(in, transferTypeOf(in, existing));
         // Kayıt tarihi bugünden ileri olamaz. "Bugün" Türkiye saatine göredir: sunucunun saati UTC, gece 00:00-03:00
         // arasında UTC'ye göre hâlâ dün olurdu ve bugünün tarihi reddedilirdi.
         if (info.registrationDate().isAfter(LocalDate.now(clock.withZone(TURKEY)))) {
@@ -475,8 +474,8 @@ public class RecordService {
         // değişince yapılır.
         if (existing != null && existing.getStoredPlacement() != null && !Boolean.TRUE.equals(in.recalculate())
                 && resultInputs(existing.getGradeTableId(), toCalcScale(existing.getGradeScale()),
-                        existing.getTransferType(), calcInputs(existing))
-                        .equals(resultInputs(in.gradeTableId(), toCalcScale(scale), info.transferType(), ins))) {
+                        existing.getTransferType().getId(), calcInputs(existing))
+                        .equals(resultInputs(in.gradeTableId(), toCalcScale(scale), info.transferType().getId(), ins))) {
             List<IntibakMatch> old = existing.getMatches();
             for (int i = 0; i < matches.size(); i++) {
                 matches.get(i).storeResult(old.get(i).getYalovaGrade(), old.get(i).getYalovaCredit());
@@ -555,11 +554,11 @@ public class RecordService {
      * not tablosu, geçiş türü, her satırın "sayıldı" işareti, karşı derslerin notu ve kredisi, Yalova derslerinin
      * kredisi. Ders adı, kodu, dili ve içeriği sonucu değiştirmez (sadece uyarı ve önerileri etkiler).
      */
-    static List<String> resultInputs(Long gradeTableId, List<MatchCalculator.ScaleRow> scale, TransferType transferType,
+    static List<String> resultInputs(Long gradeTableId, List<MatchCalculator.ScaleRow> scale, Long transferTypeId,
             List<MatchCalculator.MatchIn> ins) {
         List<String> key = new ArrayList<>();
         key.add("PT " + gradeTableId);
-        key.add("tür " + transferType);
+        key.add("tür " + transferTypeId);
         for (MatchCalculator.ScaleRow r : scale) {
             key.add("ölçek " + upper(r.letter()) + " " + number(r.min()) + " " + number(r.max()));
         }
@@ -660,7 +659,24 @@ public class RecordService {
      * Formdaki bütün alanlar zorunlu: TC (resmi algoritmayla), ad-soyad, geçiş türü, üniversite, fakülte / bölüm ve
      * kayıt tarihi (2010'dan eski olamaz). Metinler kırpılır, boş metin = değer yok.
      */
-    static IntibakRecord.StudentInfo validate(Input in) {
+    /**
+     * Formdaki tür (seçilmemişse boş; validate "Geçiş türü seçilmeli" der). Pasif tür yeni kayıtta ya da türü
+     * değiştirilen kayıtta seçilemez; zaten o türdeki kayıt değiştirilirken türü kalır.
+     */
+    private TransferType transferTypeOf(Input in, IntibakRecord existing) {
+        if (in == null || in.transferTypeId() == null) {
+            return null;
+        }
+        TransferType type = transferTypes.findById(in.transferTypeId())
+                .orElseThrow(() -> new BadRequestException("Geçiş türü bulunamadı."));
+        boolean unchanged = existing != null && type.getId().equals(existing.getTransferType().getId());
+        if (!type.isActive() && !unchanged) {
+            throw new BadRequestException("\"" + type.getName() + "\" kayıt türü pasif; başka bir tür seçin.");
+        }
+        return type;
+    }
+
+    static IntibakRecord.StudentInfo validate(Input in, TransferType transferType) {
         if (in == null) {
             throw new BadRequestException("Kayıt bilgileri gelmedi.");
         }
@@ -672,7 +688,7 @@ public class RecordService {
         if (fullName == null) {
             throw new BadRequestException("Ad-soyad girilmeli.");
         }
-        if (in.transferType() == null) {
+        if (transferType == null) {
             throw new BadRequestException("Geçiş türü seçilmeli.");
         }
         String university = text(in.university(), 200, "Geldiği üniversite");
@@ -689,7 +705,7 @@ public class RecordService {
         if (in.registrationDate().isBefore(MIN_REGISTRATION_DATE)) {
             throw new BadRequestException("Kayıt tarihi 2010'dan eski olamaz.");
         }
-        return new IntibakRecord.StudentInfo(tc, fullName, in.transferType(), university, facultyDepartment,
+        return new IntibakRecord.StudentInfo(tc, fullName, transferType, university, facultyDepartment,
                 in.registrationDate(), prepOf(in), departmentOf(in));
     }
 
@@ -843,8 +859,8 @@ public class RecordService {
     }
 
     private static ListItem toListItem(IntibakRecord r) {
-        return new ListItem(r.getId(), TcNo.mask(r.getTcNo()), r.getFullName(), r.getTransferType(),
-                r.getTransferType().label(), r.getUniversity(), r.getCreatedByName(), r.getCreatedAt(),
+        return new ListItem(r.getId(), TcNo.mask(r.getTcNo()), r.getFullName(), r.getTransferType().getId(),
+                r.getTransferType().getName(), r.getUniversity(), r.getCreatedByName(), r.getCreatedAt(),
                 r.getUpdatedByName(), r.getUpdatedAt(), r.getStatus(), r.getStatus().label());
     }
 
@@ -864,7 +880,8 @@ public class RecordService {
                 .map(s -> new SourceCourseView(s.getCode(), s.getName(), s.getSemester(), s.getCredit(), s.getEcts(),
                         s.getLanguage(), s.getGrade(), s.getId()))
                 .toList();
-        return new Detail(r.getId(), r.getTcNo(), r.getFullName(), r.getTransferType(), r.getTransferType().label(),
+        return new Detail(r.getId(), r.getTcNo(), r.getFullName(), r.getTransferType().getId(),
+                r.getTransferType().getName(),
                 r.getUniversity(), r.getFacultyDepartment(), r.getRegistrationDate(), r.getPrepStatus(),
                 r.getDepartmentLanguage(), r.getStatus(),
                 r.getStatus().label(), r.getCreatedByName(), r.getCreatedAt(), r.getUpdatedByName(),

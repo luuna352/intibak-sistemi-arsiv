@@ -28,6 +28,9 @@ import tr.edu.yalova.intibak.grade.GradeTableRepository;
 import tr.edu.yalova.intibak.grade.GradeTableRow;
 import tr.edu.yalova.intibak.grade.YalovaGrade;
 import tr.edu.yalova.intibak.setting.ActiveYearService;
+import tr.edu.yalova.intibak.transfer.TransferType;
+import tr.edu.yalova.intibak.transfer.TransferTypeFixtures;
+import tr.edu.yalova.intibak.transfer.TransferTypeRepository;
 
 /** Kayıt kuralları: TC kontrolü, 4 durum geçişleri, iptal/geri al, arama ve TC gizleme. */
 class RecordServiceTest {
@@ -38,26 +41,33 @@ class RecordServiceTest {
 
     private IntibakRecordRepository repository;
     private GradeTableRepository gradeTables;
+    private TransferTypeRepository transferTypes;
+    private static final TransferType YATAY = TransferTypeFixtures.yatay();
+    private static final Long YATAY_ID = TransferTypeFixtures.YATAY_ID;
+    private static final Long DGS_ID = TransferTypeFixtures.DGS_ID;
     private RecordService service;
 
     @BeforeEach
     void setUp() {
         repository = mock(IntibakRecordRepository.class);
         gradeTables = mock(GradeTableRepository.class);
+        transferTypes = mock(TransferTypeRepository.class);
+        when(transferTypes.findById(YATAY_ID)).thenReturn(Optional.of(YATAY));
         // Ayarlardaki aktif yıl 2026 (2026-2027).
         ActiveYearService activeYear = mock(ActiveYearService.class);
         when(activeYear.startYear()).thenReturn(2026);
-        service = new RecordService(repository, gradeTables, mock(CurriculumPlanRepository.class), activeYear,
+        service = new RecordService(repository, gradeTables, mock(CurriculumPlanRepository.class), transferTypes,
+                activeYear,
                 Clock.fixed(NOW, ZoneOffset.UTC));
     }
 
     private static RecordService.Input input(String tc, String name) {
-        return new RecordService.Input(tc, name, TransferType.YATAY, " Ankara Üniversitesi ", "Mühendislik Fakültesi",
+        return new RecordService.Input(tc, name, YATAY_ID, " Ankara Üniversitesi ", "Mühendislik Fakültesi",
                 LocalDate.of(2026, 9, 15), null, null, null, null, List.of(), null, null, true);
     }
 
     private IntibakRecord existing() {
-        IntibakRecord record = new IntibakRecord(RecordService.validate(input(VALID_TC, "Ayşe Yılmaz")), "Üye 1", NOW);
+        IntibakRecord record = new IntibakRecord(RecordService.validate(input(VALID_TC, "Ayşe Yılmaz"), YATAY), "Üye 1", NOW);
         when(repository.findById(1L)).thenReturn(Optional.of(record));
         return record;
     }
@@ -85,6 +95,39 @@ class RecordServiceTest {
         assertThat(created.updatedByName()).isNull();
     }
 
+    /** S11: pasif tür yeni kayıtta seçilemez; zaten o türdeki kayıt değiştirilirken türü kalır. */
+    @Test
+    void inactiveTransferTypeStaysOnlyOnItsOwnRecords() {
+        when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        TransferType af = TransferTypeFixtures.withId(
+                new TransferType("Af", tr.edu.yalova.intibak.transfer.ClassRule.BY_CREDIT, null, null, "x", NOW), 3L);
+        ReflectionTestUtils.setField(af, "active", false);
+        when(transferTypes.findById(3L)).thenReturn(Optional.of(af));
+        RecordService.Input withAf = new RecordService.Input(VALID_TC, "Ayşe Yılmaz", 3L, "Ankara Üniversitesi",
+                "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15), null, null, null, null, List.of(), null, null,
+                true);
+
+        assertThatThrownBy(() -> service.create(withAf, "Üye 1"))
+                .isInstanceOf(BadRequestException.class).hasMessage("\"Af\" kayıt türü pasif; başka bir tür seçin.");
+        // Yatay geçişteki kayıt pasif türe geçirilemez.
+        existing();
+        assertThatThrownBy(() -> service.update(1L, withAf, "Üye 2"))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("pasif");
+
+        // Af ile açılmış eski kayıt değiştirilebilir, türü kalır.
+        IntibakRecord old = new IntibakRecord(RecordService.validate(withAf, af), "Üye 1", NOW);
+        when(repository.findById(1L)).thenReturn(Optional.of(old));
+        RecordService.Detail updated = service.update(1L, withAf, "Üye 2");
+        assertThat(updated.transferTypeId()).isEqualTo(3L);
+        assertThat(updated.transferTypeLabel()).isEqualTo("Af");
+
+        RecordService.Input unknown = new RecordService.Input(VALID_TC, "Ayşe Yılmaz", 99L, "Ankara Üniversitesi",
+                "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15), null, null, null, null, List.of(), null, null,
+                true);
+        assertThatThrownBy(() -> service.create(unknown, "Üye 1"))
+                .isInstanceOf(BadRequestException.class).hasMessage("Geçiş türü bulunamadı.");
+    }
+
     @Test
     void academicYearDefaultsToActiveYearAndStaysWithTheRecord() {
         when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -110,7 +153,7 @@ class RecordServiceTest {
     }
 
     private static RecordService.Input withYear(RecordService.Input in, int year) {
-        return new RecordService.Input(in.tcNo(), in.fullName(), in.transferType(), in.university(),
+        return new RecordService.Input(in.tcNo(), in.fullName(), in.transferTypeId(), in.university(),
                 in.facultyDepartment(), in.registrationDate(), in.prepStatus(), in.departmentLanguage(),
                 in.gradeTableId(), in.planId(), in.matches(), in.placementClassLevel(), in.placementSemester(),
                 in.confirmed(), in.sourceCourses(), year);
@@ -132,7 +175,7 @@ class RecordServiceTest {
         List<RecordService.ScaleInput> scale = List.of(
                 new RecordService.ScaleInput(" BA ", new BigDecimal("80"), new BigDecimal("85")));
 
-        RecordService.Detail saved = service.create(new RecordService.Input(VALID_TC, "Ayşe", TransferType.YATAY, "Ankara Üniversitesi",
+        RecordService.Detail saved = service.create(new RecordService.Input(VALID_TC, "Ayşe", YATAY_ID, "Ankara Üniversitesi",
                 "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15), null, null, 1L, null, List.of(match), null, null, true, null, null, scale), "Üye 1");
 
         // BA -> öğrenci lehine 85 -> PT1'de 85-100 -> AA.
@@ -143,12 +186,12 @@ class RecordServiceTest {
         // Aynı harf iki kez ya da alt puan üst puandan büyük: kaydedilmez.
         List<RecordService.ScaleInput> twice = List.of(new RecordService.ScaleInput("BA", null, new BigDecimal("85")),
                 new RecordService.ScaleInput("ba", null, new BigDecimal("80")));
-        assertThatThrownBy(() -> service.create(new RecordService.Input(VALID_TC, "Ayşe", TransferType.YATAY, "Ankara Üniversitesi",
+        assertThatThrownBy(() -> service.create(new RecordService.Input(VALID_TC, "Ayşe", YATAY_ID, "Ankara Üniversitesi",
                 "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15), null, null, null, null, List.of(), null, null, true, null, null, twice), "Üye 1"))
                 .hasMessageContaining("iki kez");
         List<RecordService.ScaleInput> reversed = List.of(
                 new RecordService.ScaleInput("BA", new BigDecimal("90"), new BigDecimal("85")));
-        assertThatThrownBy(() -> service.create(new RecordService.Input(VALID_TC, "Ayşe", TransferType.YATAY, "Ankara Üniversitesi",
+        assertThatThrownBy(() -> service.create(new RecordService.Input(VALID_TC, "Ayşe", YATAY_ID, "Ankara Üniversitesi",
                 "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15), null, null, null, null, List.of(), null, null, true, null, null, reversed), "Üye 1"))
                 .hasMessageContaining("alt puanı üst puandan büyük");
     }
@@ -157,9 +200,9 @@ class RecordServiceTest {
     void registrationDateCannotBeInTheFutureInTurkeyTime() {
         when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         RecordService.Input today = input(VALID_TC, "Ayşe");
-        RecordService.Input tomorrow = new RecordService.Input(VALID_TC, "Ayşe", TransferType.YATAY, "Ankara Üniversitesi", "Mühendislik Fakültesi",
+        RecordService.Input tomorrow = new RecordService.Input(VALID_TC, "Ayşe", YATAY_ID, "Ankara Üniversitesi", "Mühendislik Fakültesi",
                 LocalDate.of(2026, 11, 22), null, null, null, null, List.of(), null, null, true);
-        RecordService.Input todayInTurkey = new RecordService.Input(VALID_TC, "Ayşe", TransferType.YATAY, "Ankara Üniversitesi", "Mühendislik Fakültesi",
+        RecordService.Input todayInTurkey = new RecordService.Input(VALID_TC, "Ayşe", YATAY_ID, "Ankara Üniversitesi", "Mühendislik Fakültesi",
                 LocalDate.of(2026, 11, 21), null, null, null, null, List.of(), null, null, true);
 
         assertThat(service.create(today, "Üye 1").registrationDate()).isEqualTo(LocalDate.of(2026, 9, 15));
@@ -171,7 +214,7 @@ class RecordServiceTest {
         ActiveYearService activeYear = mock(ActiveYearService.class);
         when(activeYear.startYear()).thenReturn(2026);
         RecordService afterMidnight = new RecordService(repository, gradeTables, mock(CurriculumPlanRepository.class),
-                activeYear, Clock.fixed(Instant.parse("2026-11-20T22:30:00Z"), ZoneOffset.UTC));
+                transferTypes, activeYear, Clock.fixed(Instant.parse("2026-11-20T22:30:00Z"), ZoneOffset.UTC));
         assertThat(afterMidnight.create(todayInTurkey, "Üye 1").registrationDate()).isEqualTo(LocalDate.of(2026, 11, 21));
     }
 
@@ -194,19 +237,19 @@ class RecordServiceTest {
     }
 
     private static RecordService.Input student(String university, String faculty, LocalDate registrationDate) {
-        return new RecordService.Input(VALID_TC, "Ayşe", TransferType.YATAY, university, faculty, registrationDate,
+        return new RecordService.Input(VALID_TC, "Ayşe", YATAY_ID, university, faculty, registrationDate,
                 null, null, null, null, List.of(), null, null, true);
     }
 
     @Test
     void invalidInputIsRejected() {
-        assertThatThrownBy(() -> RecordService.validate(input("10000000147", "Ayşe")))
+        assertThatThrownBy(() -> RecordService.validate(input("10000000147", "Ayşe"), YATAY))
                 .isInstanceOf(BadRequestException.class).hasMessageContaining("TC");
-        assertThatThrownBy(() -> RecordService.validate(input(VALID_TC, " ")))
+        assertThatThrownBy(() -> RecordService.validate(input(VALID_TC, " "), YATAY))
                 .isInstanceOf(BadRequestException.class).hasMessageContaining("Ad-soyad");
         assertThatThrownBy(() -> RecordService.validate(
                 new RecordService.Input(VALID_TC, "Ayşe", null, "Ankara Üniversitesi", "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15), null, null, null, null, null, null, null,
-                        true)))
+                        true), null))
                 .isInstanceOf(BadRequestException.class).hasMessageContaining("Geçiş türü");
     }
 
@@ -240,7 +283,7 @@ class RecordServiceTest {
 
     @Test
     void listSearchesNameAndTcAndMasksTc() {
-        IntibakRecord ayse = new IntibakRecord(RecordService.validate(input(VALID_TC, "Ayşe Yılmaz")), "x", NOW);
+        IntibakRecord ayse = new IntibakRecord(RecordService.validate(input(VALID_TC, "Ayşe Yılmaz"), YATAY), "x", NOW);
         when(repository.findByStatusNotOrderByCreatedAtDesc(RecordStatus.IPTAL)).thenReturn(List.of(ayse));
 
         assertThat(service.list("AYŞE", false)).hasSize(1);
@@ -251,7 +294,7 @@ class RecordServiceTest {
 
     @Test
     void saveNeedsConfirmation() {
-        RecordService.Input notConfirmed = new RecordService.Input(VALID_TC, "Ayşe", TransferType.YATAY, "Ankara Üniversitesi", "Mühendislik Fakültesi",
+        RecordService.Input notConfirmed = new RecordService.Input(VALID_TC, "Ayşe", YATAY_ID, "Ankara Üniversitesi", "Mühendislik Fakültesi",
                 LocalDate.of(2026, 9, 15), null, null, null, null, List.of(), null, null, false);
 
         assertThatThrownBy(() -> service.create(notConfirmed, "x"))
@@ -273,7 +316,7 @@ class RecordServiceTest {
                 List.of(new RecordService.CourseInput("BSM151", "Algorithms and Programming 1",
                         new BigDecimal("31"), new BigDecimal("7"), CourseLanguage.EN, null, null)));
 
-        RecordService.Detail saved = service.create(new RecordService.Input(VALID_TC, "Ayşe", TransferType.YATAY,
+        RecordService.Detail saved = service.create(new RecordService.Input(VALID_TC, "Ayşe", YATAY_ID,
                 "Ankara Üniversitesi", "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15), PrepStatus.PASSED, DepartmentLanguage.TR, 1L, null,
                 List.of(match), null, null, true), "Üye 1");
 
@@ -286,7 +329,7 @@ class RecordServiceTest {
         RecordService.MatchInput turkish = new RecordService.MatchInput(true,
                 List.of(new RecordService.CourseInput(null, "Programlama", null, null, CourseLanguage.TR, "95", null)),
                 match.yalova());
-        RecordService.MatchView warned = service.create(new RecordService.Input(VALID_TC, "Ayşe", TransferType.YATAY,
+        RecordService.MatchView warned = service.create(new RecordService.Input(VALID_TC, "Ayşe", YATAY_ID,
                 "Ankara Üniversitesi", "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15), PrepStatus.PASSED, DepartmentLanguage.TR, 1L, null,
                 List.of(turkish), null, null, true), "x").evaluation().matches().get(0);
         assertThat(warned.counted()).isTrue();
@@ -297,7 +340,7 @@ class RecordServiceTest {
         RecordService.MatchInput noGrade = new RecordService.MatchInput(true,
                 List.of(new RecordService.CourseInput(null, "Programlama", null, null, CourseLanguage.EN, "", null)),
                 match.yalova());
-        assertThatThrownBy(() -> service.create(new RecordService.Input(VALID_TC, "Ayşe", TransferType.YATAY,
+        assertThatThrownBy(() -> service.create(new RecordService.Input(VALID_TC, "Ayşe", YATAY_ID,
                 "Ankara Üniversitesi", "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15), PrepStatus.PASSED, DepartmentLanguage.TR, 1L, null,
                 List.of(noGrade), null, null, true), "x"))
                 .hasMessageContaining("1. satır sayılamaz");
@@ -323,7 +366,7 @@ class RecordServiceTest {
                         "95", null)),
                 List.of(new RecordService.CourseInput("BSM103", "Fizik", new BigDecimal("4"), null, CourseLanguage.TR,
                         null, null)));
-        RecordService.Detail created = service.create(new RecordService.Input(VALID_TC, "Ayşe", TransferType.YATAY,
+        RecordService.Detail created = service.create(new RecordService.Input(VALID_TC, "Ayşe", YATAY_ID,
                 "Ankara Üniversitesi", "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15), null, null, 1L, null, List.of(match), null, null, true), "Üye 1");
         assertThat(created.resultOutdated()).isFalse();
         assertThat(saved[0].getMatches().get(0).getYalovaGrade()).isEqualTo(YalovaGrade.AA);
@@ -390,15 +433,15 @@ class RecordServiceTest {
         MatchCalculator.MatchIn notCounted = new MatchCalculator.MatchIn(false, a.incoming(), a.yalova());
         List<MatchCalculator.ScaleRow> scale = List.of(new MatchCalculator.ScaleRow("ba", null, new BigDecimal("85")));
 
-        List<String> base = RecordService.resultInputs(1L, scale, TransferType.YATAY, List.of(a));
+        List<String> base = RecordService.resultInputs(1L, scale, YATAY_ID, List.of(a));
         assertThat(RecordService.resultInputs(1L,
-                List.of(new MatchCalculator.ScaleRow("BA", null, new BigDecimal("85.0"))), TransferType.YATAY,
+                List.of(new MatchCalculator.ScaleRow("BA", null, new BigDecimal("85.0"))), YATAY_ID,
                 List.of(renamed))).isEqualTo(base);
-        assertThat(RecordService.resultInputs(1L, scale, TransferType.YATAY, List.of(otherCredit))).isNotEqualTo(base);
-        assertThat(RecordService.resultInputs(1L, scale, TransferType.YATAY, List.of(notCounted))).isNotEqualTo(base);
-        assertThat(RecordService.resultInputs(2L, scale, TransferType.YATAY, List.of(a))).isNotEqualTo(base);
-        assertThat(RecordService.resultInputs(1L, scale, TransferType.DGS, List.of(a))).isNotEqualTo(base);
-        assertThat(RecordService.resultInputs(1L, List.of(), TransferType.YATAY, List.of(a))).isNotEqualTo(base);
+        assertThat(RecordService.resultInputs(1L, scale, YATAY_ID, List.of(otherCredit))).isNotEqualTo(base);
+        assertThat(RecordService.resultInputs(1L, scale, YATAY_ID, List.of(notCounted))).isNotEqualTo(base);
+        assertThat(RecordService.resultInputs(2L, scale, YATAY_ID, List.of(a))).isNotEqualTo(base);
+        assertThat(RecordService.resultInputs(1L, scale, DGS_ID, List.of(a))).isNotEqualTo(base);
+        assertThat(RecordService.resultInputs(1L, List.of(), YATAY_ID, List.of(a))).isNotEqualTo(base);
     }
 
     private static RecordService.MatchInput fizik(String grade) {
@@ -410,7 +453,7 @@ class RecordServiceTest {
     }
 
     private static RecordService.Input resave(String name, RecordService.MatchInput match, Boolean recalculate) {
-        return new RecordService.Input(VALID_TC, name, TransferType.YATAY, "Ankara Üniversitesi",
+        return new RecordService.Input(VALID_TC, name, YATAY_ID, "Ankara Üniversitesi",
                 "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15), null, null, 1L, null, List.of(match), null, null,
                 true, null, null, null, recalculate);
     }
@@ -464,7 +507,7 @@ class RecordServiceTest {
                         List.of(new RecordService.TopicInput("Diziler", true),
                                 new RecordService.TopicInput("Ağaçlar", false)))));
 
-        RecordService.MatchView view = service.create(new RecordService.Input(VALID_TC, "Ayşe", TransferType.YATAY,
+        RecordService.MatchView view = service.create(new RecordService.Input(VALID_TC, "Ayşe", YATAY_ID,
                 "Ankara Üniversitesi", "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15), null, null, null, null, List.of(match), null, null, true), "x")
                 .evaluation().matches().get(0);
 
@@ -489,7 +532,7 @@ class RecordServiceTest {
                         List.of(new RecordService.TopicInput("Kinematik", null)), null, 0)),
                 List.of(new RecordService.CourseInput("BSM103", "Fizik I", new BigDecimal("4"), null, CourseLanguage.TR,
                         null, null)));
-        RecordService.Input input = new RecordService.Input(VALID_TC, "Ayşe", TransferType.YATAY, "Ankara Üniversitesi", "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15),
+        RecordService.Input input = new RecordService.Input(VALID_TC, "Ayşe", YATAY_ID, "Ankara Üniversitesi", "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15),
                 null, null, null, null, List.of(match), null, null, true, sources);
 
         RecordService.Detail saved = service.create(input, "x");
@@ -510,13 +553,13 @@ class RecordServiceTest {
         RecordService.MatchInput broken = new RecordService.MatchInput(true,
                 List.of(new RecordService.CourseInput(null, null, null, null, null, null, null, null, 5)),
                 match.yalova());
-        RecordService.Input brokenInput = new RecordService.Input(VALID_TC, "Ayşe", TransferType.YATAY, "Ankara Üniversitesi", "Mühendislik Fakültesi",
+        RecordService.Input brokenInput = new RecordService.Input(VALID_TC, "Ayşe", YATAY_ID, "Ankara Üniversitesi", "Mühendislik Fakültesi",
                 LocalDate.of(2026, 9, 15), null, null, null, null, List.of(broken), null, null, true, sources);
         assertThat(service.evaluate(brokenInput).matches().get(0).incoming()).isEmpty();
         assertThatThrownBy(() -> service.create(brokenInput, "x")).hasMessageContaining("ders listesinde bulunamadı");
 
         // Listede adı boş ders kaydedilmez.
-        RecordService.Input noName = new RecordService.Input(VALID_TC, "Ayşe", TransferType.YATAY, "Ankara Üniversitesi", "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15),
+        RecordService.Input noName = new RecordService.Input(VALID_TC, "Ayşe", YATAY_ID, "Ankara Üniversitesi", "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15),
                 null, null, null, null, List.of(), null, null, true,
                 List.of(new RecordService.SourceCourseInput(null, " ", null, null, null, null, null)));
         assertThatThrownBy(() -> service.create(noName, "x")).hasMessageContaining("1. satır: ders adı girilmeli");
@@ -547,7 +590,7 @@ class RecordServiceTest {
                 List.of(new RecordService.CourseInput(null, null, null, null, null, null, null, null, 0)),
                 List.of(new RecordService.CourseInput("BSM105", "Kimya", new BigDecimal("3"), null, CourseLanguage.TR,
                         null, null)));
-        RecordService.Detail updated = service.update(1L, new RecordService.Input(VALID_TC, "Ayşe", TransferType.YATAY,
+        RecordService.Detail updated = service.update(1L, new RecordService.Input(VALID_TC, "Ayşe", YATAY_ID,
                 "Ankara Üniversitesi", "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15), null, null, null, null, List.of(match), null, null, true, sources), "Üye 2");
 
         assertThat(record.getSourceCourses()).hasSize(2);
@@ -568,7 +611,7 @@ class RecordServiceTest {
     @Test
     void commissionCanOverrideSuggestedPlacement() {
         when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
-        RecordService.Input decided = new RecordService.Input(VALID_TC, "Ayşe", TransferType.YATAY, "Ankara Üniversitesi", "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15),
+        RecordService.Input decided = new RecordService.Input(VALID_TC, "Ayşe", YATAY_ID, "Ankara Üniversitesi", "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15),
                 null, null, null, null, List.of(), 2, 4, true);
 
         // Sistem 0 krediyle 1. sınıf önerir; komisyonun 2. sınıf 4. dönem kararı ayrıca saklanır.

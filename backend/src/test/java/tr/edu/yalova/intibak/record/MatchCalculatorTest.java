@@ -11,6 +11,9 @@ import org.junit.jupiter.api.Test;
 import tr.edu.yalova.intibak.curriculum.CourseLanguage;
 import tr.edu.yalova.intibak.grade.GradeTableRow;
 import tr.edu.yalova.intibak.grade.YalovaGrade;
+import tr.edu.yalova.intibak.transfer.ClassRule;
+import tr.edu.yalova.intibak.transfer.TransferType;
+import tr.edu.yalova.intibak.transfer.TransferTypeFixtures;
 
 /** İntibak hesapları: not dönüşümü, öğrenci lehine yuvarlama, çoğa-bir, dil kuralı, sınıf/dönem eşikleri. */
 class MatchCalculatorTest {
@@ -147,7 +150,7 @@ class MatchCalculatorTest {
                 new MatchCalculator.MatchIn(false, List.of(incoming("92", "4", CourseLanguage.TR)),
                         List.of(yalova("3", CourseLanguage.TR))),
                 new MatchCalculator.MatchIn(true, List.of(incoming("XY", "4", CourseLanguage.TR)),
-                        List.of(yalova("5", CourseLanguage.TR)))), ROWS, TransferType.YATAY);
+                        List.of(yalova("5", CourseLanguage.TR)))), ROWS, TransferTypeFixtures.yatay());
         assertThat(evaluation.placement().countedCredit()).isEqualByComparingTo("10");
     }
 
@@ -226,13 +229,29 @@ class MatchCalculatorTest {
 
     @Test
     void placementThresholds() {
-        assertThat(MatchCalculator.place(new BigDecimal("29.5"), TransferType.YATAY).classLevel()).isEqualTo(1);
-        assertThat(MatchCalculator.place(new BigDecimal("30"), TransferType.YATAY).semester()).isEqualTo(3);
-        assertThat(MatchCalculator.place(new BigDecimal("60"), TransferType.YATAY).classLevel()).isEqualTo(2);
-        assertThat(MatchCalculator.place(new BigDecimal("60.5"), TransferType.YATAY).semester()).isEqualTo(5);
+        assertThat(MatchCalculator.place(new BigDecimal("29.5"), TransferTypeFixtures.yatay()).classLevel()).isEqualTo(1);
+        assertThat(MatchCalculator.place(new BigDecimal("30"), TransferTypeFixtures.yatay()).semester()).isEqualTo(3);
+        assertThat(MatchCalculator.place(new BigDecimal("60"), TransferTypeFixtures.yatay()).classLevel()).isEqualTo(2);
+        assertThat(MatchCalculator.place(new BigDecimal("60.5"), TransferTypeFixtures.yatay()).semester()).isEqualTo(5);
         // DGS: kredi ne olursa olsun 3. sınıf (5. dönem).
-        MatchCalculator.Placement dgs = MatchCalculator.place(BigDecimal.ZERO, TransferType.DGS);
+        MatchCalculator.Placement dgs = MatchCalculator.place(BigDecimal.ZERO, TransferTypeFixtures.dgs());
         assertThat(dgs.classLevel()).isEqualTo(3);
         assertThat(dgs.semester()).isEqualTo(5);
+        assertThat(dgs.reason()).isEqualTo("Dikey geçiş (DGS) ile gelen öğrenci 3. sınıfa (5. dönem) yerleşir.");
+        // Tür henüz seçilmemişse (önizleme) krediye göre.
+        assertThat(MatchCalculator.place(new BigDecimal("45"), null).classLevel()).isEqualTo(2);
+    }
+
+    /** S11: sınıf kuralı Ayarlar'daki türden gelir; yeni bir sabit sınıflı tür kendi sınıf/dönemine yerleşir. */
+    @Test
+    void fixedTypeFromSettingsPlacesAtItsOwnClass() {
+        TransferType second = new TransferType("Özel geçiş", ClassRule.FIXED, 2, 4, "Üye 1", java.time.Instant.EPOCH);
+        MatchCalculator.Placement p = MatchCalculator.place(new BigDecimal("90"), second);
+        assertThat(p.classLevel()).isEqualTo(2);
+        assertThat(p.semester()).isEqualTo(4);
+
+        TransferType byCredit = new TransferType("Af", ClassRule.BY_CREDIT, null, null, "Üye 1", java.time.Instant.EPOCH);
+        assertThat(MatchCalculator.place(new BigDecimal("90"), byCredit).classLevel()).isEqualTo(3);
+        assertThat(MatchCalculator.place(new BigDecimal("10"), byCredit).classLevel()).isEqualTo(1);
     }
 }

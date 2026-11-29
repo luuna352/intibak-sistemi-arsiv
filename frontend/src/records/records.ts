@@ -6,7 +6,8 @@ export type RecordListItem = {
   id: number
   tcMasked: string
   fullName: string
-  transferType: string
+  // Ayarlar > Kayıt Türleri'ndeki tür (kimlik ve adı).
+  transferTypeId: number
   transferTypeLabel: string
   university: string | null
   createdByName: string
@@ -21,7 +22,8 @@ export type RecordDetail = {
   id: number
   tcNo: string
   fullName: string
-  transferType: string
+  // Ayarlar > Kayıt Türleri'ndeki tür (kimlik ve adı).
+  transferTypeId: number
   transferTypeLabel: string
   university: string | null
   facultyDepartment: string | null

@@ -31,6 +31,7 @@ import {
   type Evaluation,
   type RecordDetail,
 } from '../records/records'
+import { selectableTypes, type TransferType } from '../settings/transferTypes'
 import {
   sendPlan,
   toEditSource,
@@ -51,7 +52,6 @@ import {
 } from '../records/studentInfo'
 import { useActiveYear } from '../settings/activeYear'
 
-type Option = { value: string; label: string }
 type GradeTableSummary = { id: number; code: string; name: string }
 type PlanSummary = { id: number; startYear: number; label: string }
 type PlanDetail = { id: number; label: string; courses: PlanCourse[] }
@@ -112,10 +112,13 @@ const EMPTY: Form = {
   academicStartYear: '',
 }
 
+// Formdaki seçim metni ("3") -> backend'e giden tür kimliği; seçilmemişse boş.
+const typeIdOf = (value: string) => (value === '' ? null : Number(value))
+
 const toForm = (d: Detail): Form => ({
   tcNo: d.tcNo,
   fullName: d.fullName,
-  transferType: d.transferType,
+  transferType: String(d.transferTypeId),
   university: d.university ?? '',
   facultyDepartment: d.facultyDepartment ?? '',
   registrationDate: d.registrationDate ?? '',
@@ -150,7 +153,7 @@ export default function RecordFormPage() {
   const { id } = useParams()
   const navigate = useNavigate()
   const { activeYear } = useActiveYear()
-  const [types, setTypes] = useState<Option[]>([])
+  const [types, setTypes] = useState<TransferType[]>([])
   const [gradeTables, setGradeTables] = useState<GradeTableSummary[]>([])
   const [plans, setPlans] = useState<PlanSummary[]>([])
   const [record, setRecord] = useState<Detail | null>(null)
@@ -194,11 +197,11 @@ export default function RecordFormPage() {
   // Eskiden her harfte tablo da beklenirdi ve sayfa yaklaşık 1 saniye donuyordu.
   const matchSources = useDeferredValue(sources)
 
-  // Açılır listeler: geçiş türleri, PT tabloları, ders planları. Yeni kayıtta ilk PT ve aktif yılın (ya da en yakın
+  // Açılır listeler: geçiş türleri (Ayarlar > Kayıt Türleri), PT tabloları, ders planları. Yeni kayıtta ilk PT ve aktif yılın (ya da en yakın
   // eski) planı önceden seçilir.
   useEffect(() => {
     Promise.all([
-      api<Option[]>('/api/records/transfer-types'),
+      api<TransferType[]>('/api/transfer-types'),
       api<GradeTableSummary[]>('/api/grade-tables'),
       api<PlanSummary[]>('/api/plans'),
     ])
@@ -245,7 +248,7 @@ export default function RecordFormPage() {
       api<Evaluation>('/api/records/evaluate', {
         method: 'POST',
         body: {
-          transferType: form.transferType || null,
+          transferTypeId: typeIdOf(form.transferType),
           gradeTableId: gradeTableId === '' ? null : Number(gradeTableId),
           sourceCourses: list.map(toSourceInput),
           gradeScale: scaleToSend(scale),
@@ -353,9 +356,10 @@ export default function RecordFormPage() {
       return
     }
     const { list, indexOf } = sendPlan(sources, matches)
+    const { transferType, ...rest } = form
     const body = {
-      ...form,
-      transferType: form.transferType || null,
+      ...rest,
+      transferTypeId: typeIdOf(transferType),
       // <input type="date"> "2026-09-15" verir; boşsa tarih yok.
       registrationDate: form.registrationDate || null,
       gradeTableId: gradeTableId === '' ? null : Number(gradeTableId),
@@ -516,9 +520,10 @@ export default function RecordFormPage() {
             // Seçim kutusunda menü açılınca odak kaybolur; boş uyarısı sadece Kaydet'e basınca çıkar.
             error={!!shownError('transferType')} helperText={shownError('transferType')}
             disabled={readOnly}>
-            {types.map((t) => (
-              <MenuItem key={t.value} value={t.value}>
-                {t.label}
+            {/* Pasif türler yeni kayıtta çıkmaz; açık kaydın kendi türü pasifse o da listede kalır. */}
+            {selectableTypes(types, record?.transferTypeId ?? null).map((t) => (
+              <MenuItem key={t.id} value={String(t.id)}>
+                {t.active ? t.name : `${t.name} (pasif)`}
               </MenuItem>
             ))}
           </TextField>

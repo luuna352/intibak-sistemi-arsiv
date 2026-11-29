@@ -14,6 +14,7 @@ import java.util.stream.Collectors;
 import tr.edu.yalova.intibak.curriculum.CourseLanguage;
 import tr.edu.yalova.intibak.grade.GradeTableRow;
 import tr.edu.yalova.intibak.grade.YalovaGrade;
+import tr.edu.yalova.intibak.transfer.TransferType;
 
 /**
  * İntibak formunun hesapları (veritabanına dokunmaz, sadece hesaplar; bu yüzden kolay test edilir):
@@ -309,14 +310,18 @@ final class MatchCalculator {
     }
 
     /**
-     * Sınıf/dönem: DGS ile gelen öğrenci doğrudan 3. sınıf (5. dönem). Diğerlerinde sayılan Yalova kredisi
-     * 30'dan az ise 1. sınıf (1. dönem), 30-60 arası (ikisi dahil) 2. sınıf (3. dönem), 60'tan fazla ise 3. sınıf
-     * (5. dönem).
+     * Sınıf/dönem kayıt türünün kuralına göre (Ayarlar > Kayıt Türleri, V21). Sabit sınıflı türde (ör. DGS: 3. sınıf,
+     * 5. dönem) kredi ne olursa olsun o sınıf. Krediye göre türde (ya da tür henüz seçilmemişse) sayılan Yalova
+     * kredisi 30'dan az ise 1. sınıf (1. dönem), 30-60 arası (ikisi dahil) 2. sınıf (3. dönem), 60'tan fazla ise
+     * 3. sınıf (5. dönem).
      */
     static Placement place(BigDecimal countedCredit, TransferType transferType) {
         String credit = countedCredit.stripTrailingZeros().toPlainString();
-        if (transferType == TransferType.DGS) {
-            return new Placement(countedCredit, 3, 5, "DGS ile gelen öğrenci 3. sınıfa (5. dönem) yerleşir.");
+        if (transferType != null && transferType.isFixed()) {
+            int level = transferType.getFixedClassLevel();
+            int semester = transferType.getFixedSemester();
+            return new Placement(countedCredit, level, semester, transferType.getName() + " ile gelen öğrenci "
+                    + level + ". sınıfa (" + semester + ". dönem) yerleşir.");
         }
         if (countedCredit.compareTo(SECOND_CLASS_FROM) < 0) {
             return new Placement(countedCredit, 1, 1, "Sayılan kredi " + credit + " < 30: 1. sınıf (1. dönem).");

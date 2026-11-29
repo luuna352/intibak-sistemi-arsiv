@@ -14,9 +14,13 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+
+import tr.edu.yalova.intibak.transfer.TransferType;
 
 /** Bir öğrencinin intibak kaydı (V5__create_intibak_record.sql). Durum değişiklikleri bu sınıfın metotlarıyla olur. */
 @Entity
@@ -33,8 +37,9 @@ public class IntibakRecord {
     @Column(name = "full_name", nullable = false, length = 200)
     private String fullName;
 
-    @Enumerated(EnumType.STRING)
-    @Column(name = "transfer_type", nullable = false, length = 10)
+    // Ayarlar > Kayıt Türleri'ndeki tür (V21). Tür sonradan pasif yapılsa da kayıtta kalır.
+    @ManyToOne(optional = false)
+    @JoinColumn(name = "transfer_type_id")
     private TransferType transferType;
 
     @Column(length = 200)

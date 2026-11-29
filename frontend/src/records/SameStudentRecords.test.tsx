@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import SameStudentRecords from './SameStudentRecords'
 
 const other = {
-  id: 3, tcMasked: '100•••••146', fullName: 'Deneme Öğrenci', transferType: 'YATAY', transferTypeLabel: 'Yatay geçiş',
+  id: 3, tcMasked: '100•••••146', fullName: 'Deneme Öğrenci', transferTypeId: 1, transferTypeLabel: 'Yatay geçiş',
   university: 'Deneme Üniversitesi', createdByName: 'Üye 1', createdAt: '2026-11-20T10:00:00Z', updatedByName: null,
   updatedAt: null, status: 'OLUSTURULUYOR', statusLabel: 'Oluşturuluyor',
 }

@@ -28,6 +28,7 @@ import tr.edu.yalova.intibak.curriculum.CurriculumPlanRepository;
 import tr.edu.yalova.intibak.curriculum.PlanCourse;
 import tr.edu.yalova.intibak.export.WordFormExporter;
 import tr.edu.yalova.intibak.grade.YalovaGrade;
+import tr.edu.yalova.intibak.transfer.TransferTypeFixtures;
 import tr.edu.yalova.intibak.user.AppUser;
 import tr.edu.yalova.intibak.user.AppUserRepository;
 import tr.edu.yalova.intibak.user.Role;
@@ -69,7 +70,7 @@ class RecordWordServiceTest {
     private static RecordService.Detail detail(Integer decidedClass, List<RecordService.MatchView> matches) {
         RecordService.Evaluation evaluation = new RecordService.Evaluation(matches,
                 new MatchCalculator.Placement(new BigDecimal("8"), 1, 1, "30 krediden az"));
-        return new RecordService.Detail(1L, "10000000146", "Deneme Öğrenci", TransferType.YATAY, "Yatay geçiş",
+        return new RecordService.Detail(1L, "10000000146", "Deneme Öğrenci", TransferTypeFixtures.YATAY_ID, "Yatay geçiş",
                 "Ankara Üniversitesi", "Mühendislik Fakültesi Bilgisayar Mühendisliği", LocalDate.of(2025, 9, 15),
                 PrepStatus.UNKNOWN, DepartmentLanguage.UNKNOWN, RecordStatus.DEGISTIRILIYOR, "Değiştiriliyor",
                 "Üye 1", NOW, null, null, null, 7L, evaluation, decidedClass, decidedClass == null ? null : 3,
@@ -129,7 +130,7 @@ class RecordWordServiceTest {
     @Test
     void exportMarksRecordAndRefusesCancelled() {
         IntibakRecord record = new IntibakRecord(new IntibakRecord.StudentInfo("10000000146", "Deneme Öğrenci",
-                TransferType.YATAY, null, null, null, PrepStatus.UNKNOWN, DepartmentLanguage.UNKNOWN), "Üye 1", NOW);
+                TransferTypeFixtures.yatay(), null, null, null, PrepStatus.UNKNOWN, DepartmentLanguage.UNKNOWN), "Üye 1", NOW);
         when(repository.findById(1L)).thenReturn(Optional.of(record));
         when(records.get(1L)).thenReturn(detail(null, List.of()));
         when(exports.maxVersion(1L)).thenReturn(2);

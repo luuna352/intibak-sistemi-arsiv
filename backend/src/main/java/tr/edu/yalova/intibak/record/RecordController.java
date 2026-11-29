@@ -50,11 +50,6 @@ public class RecordController {
         return service.list(q, includeCancelled);
     }
 
-    @GetMapping("/transfer-types")
-    public List<RecordService.Option> transferTypes() {
-        return service.transferTypes();
-    }
-
     /** /api/records/same-student?tc=...&excludeId=5: aynı TC'li diğer kayıtlar (formdaki "diğer kayıtlar" kutusu). */
     @GetMapping("/same-student")
     public List<RecordService.ListItem> sameStudent(@RequestParam String tc,

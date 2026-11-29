@@ -27,6 +27,8 @@ import tr.edu.yalova.intibak.common.NotFoundException;
 import tr.edu.yalova.intibak.curriculum.CurriculumPlanRepository;
 import tr.edu.yalova.intibak.grade.GradeTableRepository;
 import tr.edu.yalova.intibak.setting.ActiveYearService;
+import tr.edu.yalova.intibak.transfer.TransferTypeFixtures;
+import tr.edu.yalova.intibak.transfer.TransferTypeRepository;
 
 /** Kayıt belgeleri: dosya türü kontrolü, değiştirme, "içerikler transkriptte" ve aynı öğrencinin diğer kayıtları. */
 class RecordDocumentServiceTest {
@@ -46,13 +48,13 @@ class RecordDocumentServiceTest {
         records = mock(IntibakRecordRepository.class);
         documents = mock(IntibakDocumentRepository.class);
         service = new RecordDocumentService(records, documents, Clock.fixed(NOW, ZoneOffset.UTC));
-        record = new IntibakRecord(RecordService.validate(input("Ankara Üniversitesi")), "Üye 1", NOW);
+        record = new IntibakRecord(RecordService.validate(input("Ankara Üniversitesi"), TransferTypeFixtures.yatay()), "Üye 1", NOW);
         when(records.findById(1L)).thenReturn(Optional.of(record));
         when(documents.summaries(1L)).thenReturn(List.of());
     }
 
     private static RecordService.Input input(String university) {
-        return new RecordService.Input(VALID_TC, "Deneme Öğrenci", TransferType.YATAY, university, "Mühendislik Fakültesi",
+        return new RecordService.Input(VALID_TC, "Deneme Öğrenci", TransferTypeFixtures.YATAY_ID, university, "Mühendislik Fakültesi",
                 LocalDate.of(2026, 9, 15), null, null, null, null, List.of(), null, null, true);
     }
 
@@ -160,11 +162,11 @@ class RecordDocumentServiceTest {
 
     @Test
     void sameStudentListsOtherRecordsWithSameTc() {
-        IntibakRecord first = new IntibakRecord(RecordService.validate(input("Birinci Üniversite")), "Üye 1", NOW);
-        IntibakRecord second = new IntibakRecord(RecordService.validate(input("İkinci Üniversite")), "Üye 1", NOW);
+        IntibakRecord first = new IntibakRecord(RecordService.validate(input("Birinci Üniversite"), TransferTypeFixtures.yatay()), "Üye 1", NOW);
+        IntibakRecord second = new IntibakRecord(RecordService.validate(input("İkinci Üniversite"), TransferTypeFixtures.yatay()), "Üye 1", NOW);
         when(records.findByTcNoOrderByCreatedAtAsc(VALID_TC)).thenReturn(List.of(first, second));
         RecordService recordService = new RecordService(records, mock(GradeTableRepository.class),
-                mock(CurriculumPlanRepository.class), mock(ActiveYearService.class),
+                mock(CurriculumPlanRepository.class), mock(TransferTypeRepository.class), mock(ActiveYearService.class),
                 Clock.fixed(NOW, ZoneOffset.UTC));
 
         assertThat(recordService.sameStudent("100 000 001 46", null))
