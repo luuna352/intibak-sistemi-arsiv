@@ -108,6 +108,11 @@ public class IntibakRecord {
     @OrderBy("position")
     private List<IntibakGradeScale> gradeScale = new ArrayList<>();
 
+    // V20: Word kilidinin açılışları (kim, ne zaman); en yenisi üstte. Satırlar silinmez.
+    @OneToMany(mappedBy = "record", cascade = CascadeType.ALL)
+    @OrderBy("unlockedAt desc")
+    private List<IntibakUnlock> unlocks = new ArrayList<>();
+
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private RecordStatus status;
@@ -156,6 +161,24 @@ public class IntibakRecord {
     public void markExported(String actorName, Instant now) {
         this.status = RecordStatus.WORDE_AKTARILDI;
         touch(actorName, now);
+    }
+
+    /** Word çıktısı alınmış kayıt kilitlidir: "Düzenlemeyi Aç" ile açılmadan değiştirilemez. */
+    public boolean isLocked() {
+        return status == RecordStatus.WORDE_AKTARILDI;
+    }
+
+    /**
+     * "Düzenlemeyi Aç": Word kilidi açılır, kayıt "Değiştiriliyor" olur (yeni Word gerekecek). Kimin ne zaman açtığı
+     * kaydedilir. Kaydın içeriği değişmediği için "son değiştiren" bilgisi değişmez.
+     */
+    public void unlock(String actorName, Instant now) {
+        unlocks.add(0, new IntibakUnlock(this, actorName, now));
+        this.status = RecordStatus.DEGISTIRILIYOR;
+    }
+
+    public List<IntibakUnlock> getUnlocks() {
+        return unlocks;
     }
 
     /** "İptal et": kayıt silinmez, listede gizlenir. Önceki durum geri alma için saklanır. */

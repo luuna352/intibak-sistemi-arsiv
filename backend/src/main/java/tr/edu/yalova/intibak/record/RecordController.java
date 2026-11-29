@@ -90,6 +90,12 @@ public class RecordController {
         return service.update(id, body, userService.displayNameOf(authentication));
     }
 
+    /** "Düzenlemeyi Aç": Word çıktısı alınmış kaydın kilidini açar; açan ve zaman kaydedilir. */
+    @PostMapping("/{id}/unlock")
+    public RecordService.Detail unlock(@PathVariable long id, Authentication authentication) {
+        return service.unlock(id, userService.displayNameOf(authentication));
+    }
+
     @PostMapping("/{id}/cancel")
     public RecordService.Detail cancel(@PathVariable long id, Authentication authentication) {
         return service.cancel(id, userService.displayNameOf(authentication));

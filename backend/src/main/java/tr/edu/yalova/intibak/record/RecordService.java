@@ -118,8 +118,16 @@ public class RecordService {
             String statusLabel, String createdByName, Instant createdAt, String updatedByName, Instant updatedAt,
             Long gradeTableId, Long planId, Evaluation evaluation, Integer placementClassLevel,
             Integer placementSemester, List<SourceCourseView> sourceCourses, int academicStartYear,
-            String academicYearLabel, List<ScaleView> gradeScale, boolean resultOutdated) {
+            String academicYearLabel, List<ScaleView> gradeScale, boolean resultOutdated, boolean locked,
+            List<UnlockView> unlocks) {
     }
+
+    /** Word kilidinin bir açılışı: açanın o anki adı ve zamanı. */
+    public record UnlockView(String unlockedByName, Instant unlockedAt) {
+    }
+
+    static final String LOCKED_MESSAGE = "Bu kaydın Word çıktısı alınmış, kayıt kilitli. Değiştirmek için önce"
+            + " \"Düzenlemeyi Aç\"a basın.";
 
     /** Öğrencinin üniversitesinin not tablosundaki bir satır (V16): harf ve puan aralığı (ör. BB 73-80). */
     public record ScaleView(String letter, BigDecimal minScore, BigDecimal maxScore) {
@@ -313,6 +321,9 @@ public class RecordService {
         if (record.isCancelled()) {
             throw new BadRequestException("İptal edilmiş kayıt değiştirilemez. Önce iptali geri alın.");
         }
+        if (record.isLocked()) {
+            throw new BadRequestException(LOCKED_MESSAGE);
+        }
         Prepared prepared = prepare(input, record);
         record.update(prepared.info(), actorName, Instant.now(clock));
         // Yıl gelmezse kaydın kendi yılı kalır: aktif yıl değişti diye eski kaydın yılı değişmez.
@@ -329,6 +340,17 @@ public class RecordService {
         record.decidePlacement(input.placementClassLevel(), input.placementSemester());
         // Ekranda onaylanan hesabın yerleşim kısmı da saklanır (satırların sonucu prepare'de satırlara yazıldı).
         record.storeSuggestedPlacement(prepared.placement());
+        return toDetail(record);
+    }
+
+    /** "Düzenlemeyi Aç": Word kilidi açılır, kimin ne zaman açtığı kaydedilir. */
+    @Transactional
+    public Detail unlock(long id, String actorName) {
+        IntibakRecord record = find(id);
+        if (!record.isLocked()) {
+            throw new BadRequestException("Kayıt kilitli değil.");
+        }
+        record.unlock(actorName, Instant.now(clock));
         return toDetail(record);
     }
 
@@ -850,7 +872,8 @@ public class RecordService {
                 r.getPlacementSemester(), sources, r.getAcademicStartYear(),
                 ActiveYearService.label(r.getAcademicStartYear()), r.getGradeScale().stream()
                         .map(g -> new ScaleView(g.getLetter(), g.getMinScore(), g.getMaxScore())).toList(),
-                !sameResult(evaluation, live));
+                !sameResult(evaluation, live), r.isLocked(), r.getUnlocks().stream()
+                        .map(u -> new UnlockView(u.getUnlockedByName(), u.getUnlockedAt())).toList());
     }
 
     /**

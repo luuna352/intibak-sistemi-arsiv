@@ -127,6 +127,13 @@ class RecordDocumentServiceTest {
     }
 
     @Test
+    void lockedRecordTakesNoDocuments() {
+        record.markExported("Üye 1", NOW);
+        assertThatThrownBy(() -> service.upload(1L, DocumentKind.TRANSCRIPT, "t.pdf", PDF, "Üye 1"))
+                .hasMessageContaining("Düzenlemeyi Aç");
+    }
+
+    @Test
     void sectionsComeFromTranscriptWhenContentIsInsideIt() throws IOException {
         record.setContentInTranscript(true);
         IntibakDocument transcript = new IntibakDocument(1L, DocumentKind.TRANSCRIPT, "transkript.docx",

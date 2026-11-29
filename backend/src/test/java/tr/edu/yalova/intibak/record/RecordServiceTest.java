@@ -415,6 +415,35 @@ class RecordServiceTest {
                 true, null, null, null, recalculate);
     }
 
+    /** S14: Word çıktısı alınmış kayıt kilitli; "Düzenlemeyi Aç" ile açılır, açan ve zaman kaydedilir. */
+    @Test
+    void exportedRecordIsLockedUntilUnlocked() {
+        IntibakRecord record = existing();
+        record.markExported("Üye 1", NOW);
+
+        RecordService.Detail locked = service.get(1L);
+        assertThat(locked.locked()).isTrue();
+        assertThat(locked.unlocks()).isEmpty();
+        assertThatThrownBy(() -> service.update(1L, input(VALID_TC, "Ayşe Yılmaz"), "Üye 2"))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("Düzenlemeyi Aç");
+
+        RecordService.Detail unlocked = service.unlock(1L, "Üye 2");
+        assertThat(unlocked.locked()).isFalse();
+        assertThat(unlocked.status()).isEqualTo(RecordStatus.DEGISTIRILIYOR);
+        assertThat(unlocked.unlocks()).extracting(RecordService.UnlockView::unlockedByName).containsExactly("Üye 2");
+        assertThat(unlocked.unlocks().get(0).unlockedAt()).isEqualTo(NOW);
+        // Açmak kaydın içeriğini değiştirmez: "son değiştiren" Word'ü alan kişi olarak kalır.
+        assertThat(unlocked.updatedByName()).isEqualTo("Üye 1");
+        assertThatThrownBy(() -> service.unlock(1L, "Üye 2"))
+                .isInstanceOf(BadRequestException.class).hasMessage("Kayıt kilitli değil.");
+
+        // Açıldıktan sonra değiştirilebilir; yeni Word alınınca tekrar kilitlenir ve eski açma kaydı durur.
+        assertThat(service.update(1L, input(VALID_TC, "Ayşe Yılmaz"), "Üye 2").locked()).isFalse();
+        record.markExported("Üye 2", NOW);
+        assertThat(service.get(1L).locked()).isTrue();
+        assertThat(service.get(1L).unlocks()).hasSize(1);
+    }
+
     @Test
     void recordSavedBeforeV17ShowsLiveResult() {
         // Sonuç saklanmamış eski kayıt (V17'den önce): o anki kurallarla hesaplanan gösterilir, uyarı yok.

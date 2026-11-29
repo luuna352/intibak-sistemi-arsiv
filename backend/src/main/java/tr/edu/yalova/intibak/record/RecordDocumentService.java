@@ -114,11 +114,14 @@ public class RecordDocumentService {
         return records.findById(recordId).orElseThrow(() -> new NotFoundException("Kayıt bulunamadı."));
     }
 
-    // İptal edilmiş kayda belge eklenmez (kaydın kendisi de değiştirilemiyor; önce iptal geri alınır).
+    // İptal edilmiş ya da Word kilidindeki kayda belge eklenmez, belgesi silinmez (kaydın kendisi de değiştirilemiyor).
     private IntibakRecord findEditable(long recordId) {
         IntibakRecord record = find(recordId);
         if (record.isCancelled()) {
             throw new BadRequestException("İptal edilmiş kayda belge yüklenemez. Önce iptali geri alın.");
+        }
+        if (record.isLocked()) {
+            throw new BadRequestException(RecordService.LOCKED_MESSAGE);
         }
         return record;
     }
