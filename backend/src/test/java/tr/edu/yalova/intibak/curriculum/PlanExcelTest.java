@@ -8,6 +8,7 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.util.Arrays;
 import java.util.List;
 
 import org.apache.poi.ss.usermodel.Row;
@@ -81,6 +82,33 @@ class PlanExcelTest {
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("Excel 2. satır")
                 .hasMessageContaining("Z ya da S");
+    }
+
+    @Test
+    void textInNumberCellNamesTheCell() throws IOException {
+        byte[] file = workbook(new String[][] {
+            PlanExcel.HEADERS.toArray(String[]::new),
+            {"1", "", "BSM151", "Programlama", "Z", "TR", "3", "2", "üç", "7"},
+        });
+
+        assertThatThrownBy(() -> PlanExcel.read(new ByteArrayInputStream(file)))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Excel 2. satır: Kredi sayı olmalı (\"üç\")");
+    }
+
+    @Test
+    void atMostThousandCourseRowsAreRead() throws IOException {
+        String[] course = {"1", "", "BSM151", "Programlama", "Z", "TR", "3", "2", "4", "7"};
+        String[][] thousand = new String[1001][];
+        thousand[0] = PlanExcel.HEADERS.toArray(String[]::new);
+        Arrays.fill(thousand, 1, 1001, course);
+        assertThat(PlanExcel.read(new ByteArrayInputStream(workbook(thousand))).courses()).hasSize(1000);
+
+        String[][] tooMany = Arrays.copyOf(thousand, 1002);
+        tooMany[1001] = course;
+        assertThatThrownBy(() -> PlanExcel.read(new ByteArrayInputStream(workbook(tooMany))))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("en fazla 1000 ders satırı");
     }
 
     @Test
