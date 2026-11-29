@@ -23,6 +23,7 @@ const settings = [
   { to: '/ayarlar/ders-planlari', label: 'Ders Planları' },
   { to: '/ayarlar/not-tablolari', label: 'Not Tabloları' },
   { to: '/ayarlar/aktif-yil', label: 'Aktif Eğitim Yılı' },
+  { to: '/ayarlar/kayit-turleri', label: 'Kayıt Türleri' },
 ]
 
 // Girişten sonraki ortak çerçeve: üst çubuk + ☰ ile açılıp kapanan sol menü + sayfa içeriği.

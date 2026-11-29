@@ -9,6 +9,7 @@ import LoginPage from './pages/LoginPage'
 import PlansPage from './pages/PlansPage'
 import RecordFormPage from './pages/RecordFormPage'
 import RecordsPage from './pages/RecordsPage'
+import TransferTypesPage from './pages/TransferTypesPage'
 import UsersPage from './pages/UsersPage'
 import { ActiveYearProvider } from './settings/ActiveYearProvider'
 
@@ -38,6 +39,7 @@ export default function App() {
           <Route path="/ayarlar/ders-planlari" element={<PlansPage />} />
           <Route path="/ayarlar/not-tablolari" element={<GradeTablesPage />} />
           <Route path="/ayarlar/aktif-yil" element={<ActiveYearPage />} />
+          <Route path="/ayarlar/kayit-turleri" element={<TransferTypesPage />} />
           <Route path="*" element={<Navigate to="/kayitlar" replace />} />
         </Routes>
       </Layout>
