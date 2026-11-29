@@ -351,7 +351,7 @@ olarak test edilecek ve belgelenecek. Bu tablo o belgenin kendisi.
 | LEN-12 | Not tablosu harf | 10 | Kabul | 400 | ✅ |
 | LEN-13 | Plan dersi adı / kod / grup | 200 / 20 / 100 | Kabul | 400 | ✅ |
 | LEN-14 | Plan dersi içeriği | 20 000 | Kabul | 400 (DB CHECK de var) | ✅ |
-| LEN-15 | Excel satır sayısı | 1000 | Kabul | 400 | ⬜ |
+| LEN-15 | Excel satır sayısı | 1000 | Kabul | 400 | ✅ birim testi (`atMostThousandCourseRowsAreRead`) |
 | LEN-16 | Parola (sıfırlanmış hesap) | min 8 | 7 → 400 | 8 → kabul | ⬜ |
 | LEN-17 | Ad-soyad `"   "` (sadece boşluk) | | 400 "Ad-soyad girilmeli" | | ⬜ |
 | LEN-18 | Ad-soyad `"  Ayşe  Yılmaz "` | | Baş/son boşluk kırpılır | | ⬜ |
@@ -577,7 +577,7 @@ Test sitesinde (8081, test veritabanı) API ile ve ekranda denendi; denemeden so
 | UP-18 | Aynı türden ikinci belge | Eskisinin yerine geçer (UNIQUE record_id, kind) | EP | ⬜ |
 | UP-19 | "Zip bomb" DOCX (çok küçük, açılınca GB'larca) | Sunucu belleği dolmamalı | EG (güvenlik) | ⬜ ❓ POI'nin `ZipSecureFile` sınırları varsayılan açık mı, test et |
 | UP-20 | Excel başlıkları yanlış sırada | 400 "şablon tanınmadı" | EP | ✅ (kontrol et) |
-| UP-21 | Excel'de kredi hücresinde `"üç"` | 400 "sayı olmalı" | EP | ⬜ |
+| UP-21 | Excel'de kredi hücresinde `"üç"` | 400 "Excel 2. satır: Kredi sayı olmalı" | EP | ✅ birim testi (`textInNumberCellNamesTheCell`) |
 
 ### 4.11 State transition: kayıt durumları
 

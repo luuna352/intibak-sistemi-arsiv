@@ -134,7 +134,7 @@ Bir adım biterken yapılmadan bırakılan ya da başka adıma taşınan işler.
 | A11 | Ders planında "Excel ve PDF tek düğmeden" isteği yapılmadı: planı PDF'ten okuyan bir okuyucu yok, sadece Excel okunuyor. Düğme ve pencere Excel için | 1.4 | PDF ders planı örneği gelince okuyucu yazılıp aynı pencereye eklenir |
 | A12 | Ders planında "Excel'e aktar" düğmesi kalktı ama sunucudaki dışarı aktarma adresi (`/api/plans/{id}/excel`) duruyor; boş şablon aynı yazıcıyı kullanıyor | DP-01 (1.4) | Kullanılmıyorsa sonra silinir |
 | A13 | Ders planında kodun ortasında bir harf düzeltilince imleç kutunun sonuna atlıyor (büyük harfe çevirme yüzünden) | DP-03 (1.4) | Küçük |
-| A14 | UP-21 (Excel'de kredi hücresinde yazı), LEN-15 (1000 satır) ve IT-10 (Excel tekrar yüklenince içerik korunur) test sitesinde denenmedi (Excel dosyası üretmek gerekiyor). IT-10'un birim testi var, UP-21 ve LEN-15'in yok | 1.4 | Birim testleri eklenir; 0.3'te Testcontainers ile |
+| A14 | UP-21 (Excel'de kredi hücresinde yazı), LEN-15 (1000 satır) ve IT-10 (Excel tekrar yüklenince içerik korunur) test sitesinde dosya yüklenerek denenmedi; üçünün de birim testi var (`80a7df0`) | 1.4 | 0.3'te Testcontainers ile uçtan uca |
 
 ## Açık sorular
 
