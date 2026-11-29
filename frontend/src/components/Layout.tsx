@@ -48,18 +48,44 @@ export default function Layout({ children }: { children: ReactNode }) {
           <IconButton color="inherit" edge="start" onClick={() => setMenuOpen(!menuOpen)} aria-label="Menüyü aç/kapat">
             <MenuIcon />
           </IconButton>
-          <Typography variant="h6" sx={{ ml: 1, flexGrow: 1 }}>
+          <Typography variant="h6" noWrap sx={{ ml: 1, flexGrow: 1, minWidth: 0 }}>
             İntibak Sistemi
           </Typography>
-          {activeYear && (
-            <Typography variant="body2" sx={{ mr: 3, display: { xs: 'none', sm: 'block' } }}>
-              Aktif yıl: <b>{activeYear.label}</b>
+          {/* Aktif yıl ve giriş yapanın adı her genişlikte görünür: geniş ekranda yan yana, telefonda alt alta.
+              Uzun ad tek satırda "…" ile kısalır; üzerine gelince tamamı görünür. */}
+          <Box
+            sx={{
+              display: 'flex',
+              flexDirection: { xs: 'column', sm: 'row' },
+              alignItems: { xs: 'flex-end', sm: 'center' },
+              gap: { sm: 3 },
+              mr: 2,
+              minWidth: 0,
+              fontSize: { xs: 12, sm: 14 },
+            }}
+          >
+            {activeYear && (
+              // Yıl hiç kısalmaz; yer daralınca önce ad kısalır.
+              <Typography variant="body2" noWrap sx={{ fontSize: 'inherit', flexShrink: 0 }}>
+                Aktif yıl: <b>{activeYear.label}</b>
+              </Typography>
+            )}
+            <Typography
+              variant="body2"
+              noWrap
+              title={user?.displayName}
+              sx={{ fontSize: 'inherit', maxWidth: { xs: 150, sm: 320 } }}
+            >
+              {user?.displayName}
             </Typography>
-          )}
-          <Typography variant="body2" sx={{ mr: 2, display: { xs: 'none', sm: 'block' } }}>
-            {user?.displayName}
-          </Typography>
-          <Button color="inherit" variant="outlined" size="small" onClick={logout}>
+          </Box>
+          <Button
+            color="inherit"
+            variant="outlined"
+            size="small"
+            onClick={logout}
+            sx={{ whiteSpace: 'nowrap', flexShrink: 0 }}
+          >
             Çıkış yap
           </Button>
         </Toolbar>
