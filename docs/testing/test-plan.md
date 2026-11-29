@@ -233,7 +233,7 @@ DGS her zaman 5. dönem. Kredi virgülden sonra en fazla 1 hane olabildiği içi
 | PL-08 | 240 | YATAY | 3 / 5 (4. sınıf önerilmez) | ❓ 4. sınıf hiç önerilmeyecek mi? |
 | PL-09 | 0 | DGS | 3 / 5 | ⬜ |
 | PL-10 | 100 | DGS | 3 / 5 | ⬜ (❓ "DGS = 5. dönem" teyit edilecek) |
-| PL-11 | 45 | AF, YOS, OSYS | 2 / 3 | ⬜ (diğer geçiş türleri YATAY gibi mi davranıyor?) |
+| PL-11 | 45 | AF, YOS, OSYS | 2 / 3 | ⬜ (karar S11: DGS dışındakiler Yatay gibi krediye göre yerleşir) |
 
 **Komisyonun elle kararı** (`RecordService.checkPlacement`): sınıf 1–4, dönem o sınıfın iki döneminden biri.
 
@@ -456,7 +456,7 @@ yapıldıktan sonraki durumdur.
 | DT-01 | Bugün | Kabul | Kabul | ✅ (bugün Türkiye saatine göre) |
 | DT-02 | Yarın | **400** ("ileri tarih girilemez") | Kabul ediliyordu | ✅ `03ec3cf` 400 "Kayıt tarihi bugünden ileri olamaz"; `7348395` takvimde `max` = bugün, elle yazılınca kırmızı |
 | DT-03 | 2030-01-01 | 400 | Kabul ediliyordu | ✅ `03ec3cf` |
-| DT-04 | 1900-01-01 | ❓ Alt sınır ne olmalı? (öğrencinin ilk kaydı için 2000 makul) | Kabul | ❓ |
+| DT-04 | 1900-01-01 | Reddedilir: kayıt tarihi 2010'dan eski olamaz (S12) | Kabul | ⬜ yapılacak |
 | DT-05 | `2026-02-30` | 400 | Spring 400 döner, mesaj Türkçe değil | ❗ (NUM-09 ile aynı kök) |
 | DT-06 | Boş | Kabul mü? (istek: "tüm alanlar zorunlu") | Kabul | ❓ |
 
@@ -990,11 +990,11 @@ edildi; bulunanlar:
 | # | Çelişki | Kaynaklar | Durum |
 |---|---|---|---|
 | Ç1 | Kural 2b (hazırlık şartı) ↔ "hazırlık alanı kaldırılsın" | `eslestirme-kurallari.md` ↔ istek 2 | ✅ Kural 2b kaldırıldı (`0022f81`, `0679fce`) |
-| Ç2 | Kural 6 "kredi kuralı uygulanmaz" ↔ "%60–70 karşılamıyorsa eşleşme engellensin" | ↔ istek 4 | Açık soru (roadmap S1) |
-| Ç3 | Kural 8 "her şey öneri, komisyon değiştirebilir" ↔ "uyumsuz dersin eşleşmesine izin verilmeyecek" | ↔ istek 4 | Açık soru (roadmap S2) |
+| Ç2 | Kural 6 "kredi kuralı uygulanmaz" ↔ "%60–70 karşılamıyorsa eşleşme engellensin" | ↔ istek 4 | Geçici karar: kredi yarısının altındaysa kırmızı; kesin oran açık (S1) |
+| Ç3 | Kural 8 "her şey öneri, komisyon değiştirebilir" ↔ "uyumsuz dersin eşleşmesine izin verilmeyecek" | ↔ istek 4 | Karar (S2): engellenmez, kırmızı uyarı; karar komisyonda. İstek listesinden farklı, teyit edilecek |
 | Ç4 | Formda plan/yıl seçimi var ↔ "sadece sınıf seçilsin, plan otomatik" | ↔ istek 2 | Açık soru (roadmap S3) |
 | Ç5 | "Bölümün eğitim dili" alanı ↔ "Word'de karşılığı olmayan alanlar çıkarılsın" | ↔ istek 2 | ✅ Alan formdan kalktı (`0679fce`) |
-| Ç6 | Geçiş türleri sabit (enum + DB CHECK) ↔ "Ayarlar'dan dinamik eklensin" | V5 ↔ istek 2 | Açık soru |
+| Ç6 | Geçiş türleri sabit (enum + DB CHECK) ↔ "Ayarlar'dan dinamik eklensin" | V5 ↔ istek 2 | Karar (S11): yeni tür eklenmez, liste sabit kalır. İstek listesinden farklı, teyit edilecek |
 | Ç7 | DGS = 5. dönem kesin değil | `eslestirme-kurallari.md` Teyit | Açık soru |
 | Ç8 | Kayıt tarihi zorunlu mu? (istek: "tüm alanlar zorunlu") | DT-06 | Açık soru |
 

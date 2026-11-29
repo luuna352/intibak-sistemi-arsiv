@@ -65,20 +65,20 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 | 1.2 | Kullanıcılar | Görünen ad alanı; sağ üstte adın her zaman doğru görünmesi | KU-01…27, LEN-10, LEN-16, API-02, API-16, API-17, FE-C-03 | ✅ (KU-07, KU-09 → 0.5) |
 | 1.3 | Not Tabloları | BL, YT, M, YZ, BZ, DZ; 0-100 boşluksuz kapsama, çakışma yok, sadece tam sayı; "Değişiklikler kaybolacak" uyarısı | 4.9 (GT-01…10), LEN-11, LEN-12, FE-C-16, FE-C-17, AC-06, AC-07 | 🔶 Aralık kontrolleri ve "Değişiklikler kaybolacak" uyarısı bitti (GT-01…18). BL, YT, M, YZ, BZ S8'i bekliyor |
 | 1.4 | Ders Planları | "Excel'den İçeri Aktar", "Excel'e aktar" kalkar; sabit başlık; kod büyük harf; sınıfa göre dönem; aynı plan ve dönemde aynı kod yok; "Grup" sadece seçmelide; içerik salt okunur; Teknik / Sosyal seçmeli | NUM-01…08, LEN-13…15, UP-20, UP-21, IT-10, FE-C-18…20 | 🔶 Düğme adları, sabit başlık, büyük harf kod, sınıfa göre dönem, salt okunur içerik bitti (DP-01…08). Aynı kod, Grup ve Teknik / Sosyal S9, S10'u bekliyor |
-| 1.5 | Kayıt Türleri (yeni sekme) | Yatay geçiş, DGS, YÖS gibi türler Ayarlar'dan eklenir ve düzenlenir; koddaki sabit liste kalkar | PL-11, Ç6 | ⬜ S11'i bekliyor |
-| 1.6 | Üniversite / Fakülte (yeni sekme) | Üniversite, fakülte, bölüm listesi; ekleme ve düzenleme. S4 cevaplanmadan veri yüklenmez | Yazılacak | ⬜ |
+| 1.5 | Kayıt Türleri (yeni sekme) | Yatay geçiş, DGS, YÖS gibi türler Ayarlar'dan eklenir ve düzenlenir; koddaki sabit liste kalkar | PL-11, Ç6 | ⏸ Yapılmıyor: yeni kayıt türü eklenmeyecek, liste sabit kalır (S11). İstek listesinde "Ayarlar'dan eklenir" yazıyor; bu fark teyit edilecek |
+| 1.6 | Üniversite / Fakülte (yeni sekme) | Üniversite, fakülte, bölüm listesi; ekleme ve düzenleme. Liste en uygun açık kaynaktan (ör. YÖK Atlas) alınır (S4) | Yazılacak | ⬜ |
 | 1.7 | Ayarlar genelinde kaydetme | Enter ile kaydetme; düğme kalan yerlerde adı "Güncelle" | KU-16, KU-17, AY-15, GT-19, DP-12 | ✅ Kullanıcılar, Aktif yıl, Not tabloları ve Ders planlarında Enter kaydediyor, düğme "Güncelle" |
 
 ### 2. Öğrenci bilgileri formu
 
 | # | İş | Test planı | Durum |
 |---|---|---|---|
-| 2.1 | Form alanlarının anında uyarıları: TC algoritması yazarken çalışır, kayıt tarihi bugünden ileri olamaz | 4.1 (TC-01…14), LEN-01…03, LEN-17, LEN-18, DT-01…06, FE-C-04…08, AC-01, AC-02, SEC-08, SEC-09 | 🔶 TC algoritması yazarken çalışıyor; kayıt tarihi bugünden ileri olamıyor (ekran ve sunucu); boş zorunlu alanlar Kaydet'te kırmızı; negatif / hatalı kredi ve AKTS anında kırmızı. Kalan: S12 (DT-04, DT-06); LEN-01…03 test sitesinde denenmedi |
+| 2.1 | Form alanlarının anında uyarıları: TC algoritması yazarken çalışır, kayıt tarihi bugünden ileri olamaz | 4.1 (TC-01…14), LEN-01…03, LEN-17, LEN-18, DT-01…06, FE-C-04…08, AC-01, AC-02, SEC-08, SEC-09 | 🔶 TC algoritması yazarken çalışıyor; kayıt tarihi bugünden ileri olamıyor (ekran ve sunucu); boş zorunlu alanlar Kaydet'te kırmızı; negatif / hatalı kredi ve AKTS anında kırmızı. Kalan: kayıt tarihi 2010'dan eski olamaz (S12, yapılacak); boş bırakılabilir mi hâlâ açık (DT-06); LEN-01…03 test sitesinde denenmedi |
 | 2.2 | Yıldızlar ve test yazıları kalkar | FE-C-07 | ✅ `9713705` |
 | 2.3 | "İngilizce hazırlık" ve "bölümün eğitim dili" alanları kalkar; kural 2b kaldırılır, kurallar belgesi güncellenir | 5.4 ve 4.6'daki hazırlık testleri güncellenir | ✅ `0022f81` hesaptan, `0679fce` formdan kalktı; veritabanı kolonları duruyor (A15) |
 | 2.4 | Üniversite / fakülte / bölüm yazarak aranır (1.6'ya bağlı) | Yazılacak | ⬜ |
-| 2.5 | Yıl ve plan seçimi kalkar: kullanıcı sınıfı seçer, plan otomatik gelir ve salt okunur etiketle gösterilir; DGS → 3. sınıf (S3'e bağlı) | PL-09, PL-10, IT-09, AC-03 | ⬜ |
-| 2.6 | Bilinen hata: sadece ad düzeltilip kaydedilince notun değişmesi | IT-04 | ⬜ S13'ü bekliyor |
+| 2.5 | Yıl ve plan seçimi kalkar: kullanıcı sınıfı seçer, plan otomatik gelir ve salt okunur etiketle gösterilir; DGS → 3. sınıf. Seçilen sınıf krediye göre önerilenden farklıysa kırmızı yazıyla uyarılır (S3) | PL-09, PL-10, IT-09, AC-03 | ⬜ |
+| 2.6 | Bilinen hata: sadece ad düzeltilip kaydedilince notun değişmesi. Karar (S13): notu etkileyen bir şey değişmediyse saklanan notlar ve sınıf kalır; yeni tabloyla hesap ayrı "Yeniden hesapla" düğmesiyle yapılır. Word alınmış kayıt için ek koruma S14 | IT-04 | ⬜ |
 
 ### 3. Ders eşleştirme
 
@@ -88,7 +88,7 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 | 3.2 | Yalova dersi otomatik tamamlamayla seçilir | AC-05 | ⬜ |
 | 3.3 | "Sayıldı mı?" yerine onay tiki; elle girişte işaretli gelir | FE-C-14 | ⬜ |
 | 3.4 | Toplam kredi ve sınıf en üstte sabit panelde, anında güncellenir | PL-01…08, PL-17…21, FE-C-09, AC-04 | ⬜ |
-| 3.5 | AKTS / kredi kontrolü: uymayan satır kırmızı (S1 ve S2'ye bağlı) | DT-E7 | ⬜ |
+| 3.5 | AKTS / kredi kontrolü: karşı dersin kredisi Yalova dersininkinin yarısından azsa satır kırmızı olur (S1, geçici kural). Kırmızı satır engellenmez, uyarı verilir, karar komisyonda (S2) | DT-E7 | ⬜ |
 | 3.6 | Eşleştirme kuralları ve not çevirme testleri | 4.3, 4.4, 4.6, 4.7, 4.8, 5.3 | ⬜ |
 
 ### 4. Genel arayüz
@@ -141,17 +141,13 @@ Bir adım biterken yapılmadan bırakılan ya da başka adıma taşınan işler.
 
 | # | Soru | Beklettiği adım |
 |---|---|---|
-| S1 | Kredi oranı: Senato Esasları 5/g'deki %65 mi? Yıllık derste kredi ×2 mi sayılır? Kredi yoksa 5/h'ye göre AKTS %75 mi aranır? | 3.5 |
-| S2 | Uymayan eşleşme tamamen engellensin mi, yoksa kırmızı uyarıyla komisyon yine sayabilsin mi (kural 8)? | 3.5 |
-| S3 | Sınıfı kullanıcı seçince krediye göre önerilen sınıf ne olsun: üstte gösterilip farklıysa uyarı mı? | 2.5, 3.4 |
-| S4 | Üniversite / fakülte / bölüm listesi nereden gelecek (elde bir liste mi, YÖK Atlas gibi kamuya açık bir kaynak mı)? | 1.6, 2.4 |
-| S5 | Test planındaki kaynak kitapların bölüm ve sayfa atıfları kitaplardan doğrulanacak | 5.1 |
-| S8 | BL (Başarılı), YT (Yeterli), M (Muaf), YZ (Yetersiz), BZ (Başarısız) Yalova notu olarak eklenince hesapta nasıl davranacak? Hangisi geçer, hangisi kalır sayılır; ortalamaya (4'lük sayı) girer mi; çoğa-bir birleştirmede ne olur; Word çıktısında nasıl yazılır? Cevaba göre `YalovaGrade` ve yeni migration (V20) ile DB CHECK'leri genişletilir (GT-09, B10) | 1.3 |
-| S9 | Aynı plan ve yarıyılda aynı ders kodu yasaklanınca mevcut planlar kaydedilemez: yer tutucu kodlar (BSM4XX "Teknik Seçmeli Ders 1…4", BSM3XX) aynı yarıyılda birkaç kez var; 8. yarıyılda BSM492 ve STJ401 hem "İME'ye gidenler" hem "gitmeyenler" grubunda var. Öneri: XX içeren yer tutucular sayılmaz, tekrar aynı yarıyıl ve aynı grup içinde yasak. Uygun mu? (DP-09, FE-C-20) | 1.4 |
-| S10 | "Grup" sütunu sadece seçmeli havuzunda kalırsa 8. yarıyıldaki "İME'ye gidenler / gitmeyenler" ayrımı nerede tutulacak? Seçmeliler "Teknik Seçmeli" ve "Sosyal Seçmeli" diye iki sabit türe ayrılınca bugünkü havuzlar ("5-6. yarıyıl teknik seçmeli", "7-8. yarıyıl teknik seçmeli", "sosyal seçmeli", "üniversite seçmeli") nasıl eşlenecek; "üniversite seçmeli" sosyal mi sayılır, yarıyıl aralığı ayrı bir alan mı olur? (DP-10, DP-11) | 1.4 |
-| S11 | Kayıt türleri Ayarlar'dan eklenince yeni türün sınıf/dönem önerisinde nasıl davranacağı: bugün DGS 3. sınıf / 5. dönemden başlıyor, diğerleri (Yatay, Af, YÖS, ÖSYS) krediye göre Yatay gibi yerleşiyor (PL-09…11). Yeni türde "krediye göre" ya da "sabit sınıf/dönem" seçilsin mi? Word formunda türün adı mı yazılıyor? | 1.5 |
-| S12 | Kayıt tarihinin alt sınırı ne olsun (DT-04: 1900 kabul ediliyor, 2000 makul görünüyor)? Kayıt tarihi boş bırakılabilir mi (DT-06)? | 2.1 |
-| S13 | Kayıt yeniden kaydedilince notlar bugün şu anki not tablosuyla baştan hesaplanıyor (formdaki bilgi kutusu da bunu söylüyor). Bu yüzden tablo o arada değiştiyse, sadece öğrenci adı düzeltilip kaydedilse bile not değişiyor. Öneri: hesaba giren hiçbir şey (not, kredi, dil, not tablosu, öğrencinin not tablosu, eşleştirme, "sayıldı" işareti, geçiş türü) değişmediyse saklanan notlar ve sınıf aynen kalsın; yeni tabloyla hesap isteniyorsa bilgi kutusuna "Şu anki tablolarla yeniden hesapla" düğmesi konsun. Uygun mu? Bir satır değiştirilince sadece o satır mı, bütün kayıt mı yeniden hesaplansın? | 2.6 |
+| S1 | Kredi oranı kesin olarak ne olsun: Senato Esasları 5/g'deki %65 mi? Yıllık derste kredi ×2 mi sayılır? Kredi yoksa 5/h'ye göre AKTS %75 mi aranır? Şimdilik geçici kural: yarısının altı kırmızı | 3.5 |
+| S5 | Test planındaki kaynak kitapların bölüm ve sayfa atıfları kitaplardan doğrulanacak. Sonraya bırakıldı | 5.1 |
+| S8 | BL (Başarılı), YT (Yeterli), M (Muaf), YZ (Yetersiz), BZ (Başarısız) Yalova notu olarak eklenince hesapta nasıl davranacak? Hangisi geçer, hangisi kalır sayılır; ortalamaya (4'lük sayı) girer mi; çoğa-bir birleştirmede ne olur; Word çıktısında nasıl yazılır? Cevaba göre `YalovaGrade` ve yeni migration (V20) ile DB CHECK'leri genişletilir (GT-09, B10). Sonraya bırakıldı | 1.3 |
+| S9 | Aynı plan ve yarıyılda aynı ders kodu yasaklanınca mevcut planlar kaydedilemez: yer tutucu kodlar (BSM4XX "Teknik Seçmeli Ders 1…4", BSM3XX) aynı yarıyılda birkaç kez var; 8. yarıyılda BSM492 ve STJ401 hem "İME'ye gidenler" hem "gitmeyenler" grubunda var. Öneri: XX içeren yer tutucular sayılmaz, tekrar aynı yarıyıl ve aynı grup içinde yasak. Uygun mu? (DP-09, FE-C-20) Sonraya bırakıldı | 1.4 |
+| S10 | "Grup" sütunu sadece seçmeli havuzunda kalırsa 8. yarıyıldaki "İME'ye gidenler / gitmeyenler" ayrımı nerede tutulacak? Seçmeliler "Teknik Seçmeli" ve "Sosyal Seçmeli" diye iki sabit türe ayrılınca bugünkü havuzlar ("5-6. yarıyıl teknik seçmeli", "7-8. yarıyıl teknik seçmeli", "sosyal seçmeli", "üniversite seçmeli") nasıl eşlenecek; "üniversite seçmeli" sosyal mi sayılır, yarıyıl aralığı ayrı bir alan mı olur? (DP-10, DP-11) Sonraya bırakıldı | 1.4 |
+| S12 | Kayıt tarihi boş bırakılabilir mi (DT-06)? (Alt sınır cevaplandı: 2010) | 2.1 |
+| S14 | Word'ü alınmış (imzaya gitmiş olabilecek) kayıt sonradan nasıl korunsun? Seçenekler: (a) notu değiştirecek bir kaydetmede önce hangi satırın notunun neye döneceği gösterilip onay istenir; (b) Word alınan kayıt kilitlenir, değiştirmek için "Düzenlemeyi aç" düğmesine basılıp onay verilir; (c) b'ye ek olarak kilidi sadece Komisyon Başkanı açabilir. Her durumda eski Word arşivde kalır | 2.6 |
 
 ### Cevaplanan sorular
 
@@ -159,3 +155,9 @@ Bir adım biterken yapılmadan bırakılan ya da başka adıma taşınan işler.
 |---|---|---|
 | S6 | İki rolün görünen adı aynı olabilir mi? (KU-11) | Olamaz. Büyük-küçük harf ve fazla boşluk farkı sayılmaz (1.2'de yapıldı) |
 | S7 | Şifre sıfırlanınca o hesabın açık oturumları kapansın mı? (KU-14) | Hayır, kapanmaz; kişi kendi şifresini de sıfırlayabilir. Şu anki davranış kalır |
+| S2 | Uymayan eşleşme engellensin mi? | Engellenmez. Satır kırmızı olur ve uyarı verilir, karar komisyonda kalır. İstek listesinde "izin verilmez" yazıyor; bu fark teyit edilecek |
+| S3 | Kullanıcının seçtiği sınıf krediye göre önerilenden farklıysa? | Kırmızı yazıyla uyarı verilir |
+| S4 | Üniversite / fakülte / bölüm listesi nereden gelecek? | Elde liste yok; en uygun açık kaynaktan (ör. YÖK Atlas) alınır |
+| S11 | Ayarlar'dan yeni kayıt türü eklenince sınıf önerisi? | Yeni tür eklenmeyecek. DGS 3. sınıftan, diğerleri 1. sınıftan başlar; sınıf sayılan krediyle belli olur (bugünkü davranış) |
+| S12 (alt sınır) | Kayıt tarihinin en eski değeri? | 2010. Daha eski tarih kabul edilmez |
+| S13 | Kayıt yeniden kaydedilince notlar yeniden hesaplansın mı? | Notu etkileyen bir şey değişmediyse saklanan notlar ve sınıf kalır; yeni tabloyla hesap ayrı bir düğmeyle yapılır |

@@ -15,9 +15,9 @@ Yol haritasında 32 adım var.
 | Durum | Sayı | Adımlar |
 |---|---|---|
 | ✅ Bitti ve test sitesinde denendi | 7 | 0.1, 0.2, 1.1, 1.2, 1.7, 2.2, 2.3 |
-| 🔶 Yarım (kalan kısmı bir soruyu bekliyor) | 3 | 1.3, 1.4, 2.1 |
-| ⬜ Başlanmadı, soru bekliyor | 6 | 1.5 (S11), 1.6 (S4), 2.4 (S4), 2.5 (S3), 2.6 (S13), 3.5 (S1, S2) |
-| ⬜ Başlanmadı, soru beklemiyor | 16 | 0.3, 0.4, 0.5, 3.1–3.4, 3.6, 4.1–4.3, 5.1–5.5 |
+| 🔶 Yarım | 3 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, S10, sonraya), 2.1 (2010 sınırı yapılacak) |
+| ⏸ Yapılmayacak (karar) | 1 | 1.5 (S11: yeni kayıt türü eklenmeyecek) |
+| ⬜ Başlanmadı | 21 | 0.3, 0.4, 0.5, 1.6, 2.4, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1–5.5 |
 
 Çalışma şekli:
 - Her ekran test sitesinde (frontend 5176, backend 8081, test veritabanı `intibak_sistemi_test`) baştan sona denenir.
@@ -104,13 +104,13 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 | 0.3 | Testcontainers ile veritabanı ve migration testleri | Sırası gelmedi |
 | 0.4 | GitHub Actions CI | Sırası gelmedi |
 | 0.5 | Bütün ekranlar için ortak uyarı yapısı; bozuk JSON ve tarih için Türkçe hata mesajı | Sırası gelmedi |
-| 1.5 | Kayıt türleri Ayarlar'dan eklenir | S11 |
-| 1.6 | Üniversite / fakülte / bölüm listesi | S4 |
-| 2.4 | Üniversite / fakülte / bölüm yazarak aranır | 1.6'ya bağlı (S4) |
-| 2.5 | Yıl ve plan seçimi kalkar, sınıf seçilir, plan otomatik gelir | S3 |
-| 2.6 | Sadece ad düzeltilip kaydedilince notun değişmesi hatası | S13 (ne zaman yeniden hesaplanacağı karar ister) |
+| 1.5 | Kayıt türleri Ayarlar'dan eklenir | Yapılmayacak: yeni tür eklenmeyecek (S11). İstek listesinden farklı, teyit edilecek |
+| 1.6 | Üniversite / fakülte / bölüm listesi | Sırası gelmedi; kaynak: açık kaynak, ör. YÖK Atlas (S4) |
+| 2.4 | Üniversite / fakülte / bölüm yazarak aranır | 1.6'ya bağlı |
+| 2.5 | Yıl ve plan seçimi kalkar, sınıf seçilir, plan otomatik gelir; seçilen sınıf öneriden farklıysa kırmızı uyarı (S3) | Sırası gelmedi |
+| 2.6 | Ad düzeltilince notun değişmesi: notu etkileyen değişiklik yoksa notlar kalır (S13); Word alınmış kayıt için koruma (S14) | S14 bekleniyor |
 | 3.1–3.4 | Eşleştirme ekranının Word formu gibi karşılıklı satırlarla yeniden yapılması, otomatik tamamlama, onay tiki, üstte sabit kredi/sınıf paneli | Sırası gelmedi (en büyük iş) |
-| 3.5 | AKTS / kredi uyumu kırmızı | S1, S2 |
+| 3.5 | Kredi uyumu: karşı dersin kredisi yarısından azsa satır kırmızı (S1 geçici); engellenmez, karar komisyonda (S2) | Sırası gelmedi |
 | 3.6 | Eşleştirme kuralları ve not çevirme testleri | Sırası gelmedi |
 | 4.1–4.3 | Sol üst menü, yenilemeden güncelleme, aynı anda düzenleme / oturum / çift tıklama | Sırası gelmedi |
 | 5.1–5.5 | Test raporu, veritabanına bağlanma belgesi, tez bölümü, sunum rehberi, Word ve E2E testleri | Sırası gelmedi |
@@ -119,21 +119,28 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 
 | # | Soru | Beklettiği adım |
 |---|---|---|
-| S1 | Kredi oranı Senato Esasları 5/g'deki %65 mi? Yıllık derste kredi ×2 mi? Kredi yoksa 5/h'ye göre AKTS %75 mi? | 3.5 |
-| S2 | Uymayan eşleşme tamamen engellensin mi, yoksa kırmızı uyarıyla komisyon yine sayabilsin mi? | 3.5 |
-| S3 | Sınıfı kullanıcı seçince krediye göre önerilen sınıf üstte gösterilip farklıysa uyarı mı verilsin? | 2.5, 3.4 |
-| S4 | Üniversite / fakülte / bölüm listesi nereden gelecek (elde bir liste mi, YÖK Atlas gibi açık bir kaynak mı)? | 1.6, 2.4 |
-| S5 | Test planındaki kaynak kitapların bölüm ve sayfa atıfları kitaplardan doğrulanacak | 5.1 |
-| S8 | BL, YT, M, YZ, BZ notları hesapta nasıl davranacak: hangisi geçer, hangisi kalır; 4'lük ortalamaya girer mi; çoğa-bir birleştirmede ne olur; Word'de nasıl yazılır? | 1.3 |
-| S9 | Aynı plan ve dönemde aynı kod yasaklanırsa mevcut plan kaydedilemez: BSM4XX yer tutucuları aynı dönemde birkaç kez var; BSM492 ve STJ401 iki İME grubunda da var. Öneri: XX'li kodlar sayılmasın, tekrar aynı dönem ve aynı grup içinde yasak olsun. Uygun mu? | 1.4 |
-| S10 | "Grup" sadece seçmelide kalırsa 8. dönemdeki "İME'ye gidenler / gitmeyenler" ayrımı nerede tutulacak? Teknik / Sosyal ayrımında bugünkü havuzlar ("5-6. yarıyıl teknik seçmeli", "7-8. yarıyıl teknik seçmeli", "sosyal seçmeli", "üniversite seçmeli") nasıl eşlenecek? | 1.4 |
-| S11 | Ayarlar'dan eklenen yeni kayıt türü sınıf/dönem önerisinde nasıl davranacak: krediye göre mi, sabit sınıf/dönem mi? | 1.5 |
-| S12 | Kayıt tarihinin alt sınırı ne olsun (bugün 1900 kabul ediliyor)? Kayıt tarihi boş bırakılabilir mi? | 2.1 |
-| S13 | Kayıt yeniden kaydedilince notlar şu anki not tablosuyla baştan hesaplanıyor; tablo o arada değiştiyse sadece ad düzeltilse bile not değişiyor. Öneri: hesaba giren hiçbir şey değişmediyse saklanan not ve sınıf kalsın; yeni tabloyla hesap için formdaki bilgi kutusuna "Şu anki tablolarla yeniden hesapla" düğmesi konsun. Uygun mu? Bir satır değişince sadece o satır mı, bütün kayıt mı yeniden hesaplansın? | 2.6 |
+| S1 | Kredi oranı kesin olarak ne olsun (%65 mi, yıllık derste kredi ×2 mi, kredi yoksa AKTS %75 mi)? Şimdilik geçici kural: yarısının altı kırmızı | 3.5 (geçici kuralla yapılabilir) |
+| S12 | Kayıt tarihi boş bırakılabilir mi? | 2.1 |
+| S14 | Word'ü alınmış kayıt sonradan nasıl korunsun: (a) notu değiştirecek kaydetmede önce değişecek notlar gösterilip onay istenir, (b) kayıt kilitlenir ve "Düzenlemeyi aç" ile açılır, (c) b'ye ek olarak kilidi sadece Komisyon Başkanı açar? Her durumda eski Word arşivde kalır | 2.6 |
+
+Sonraya bırakılanlar (küçük işlerle birlikte bakılacak):
+- **S5:** test planındaki kitap atıflarının sayfa numaraları kitaplardan doğrulanacak.
+- **S8:** BL, YT, M, YZ, BZ notlarının hesapta nasıl davranacağı.
+- **S9:** aynı planda aynı ders kodunun tekrarı (yer tutucu kodlar, İME grupları).
+- **S10:** "Grup" sütunu ve Teknik / Sosyal seçmeli ayrımı.
 
 Cevaplananlar:
+- **S2:** Uymayan eşleşme engellenmez. Satır kırmızı olur, uyarı verilir, karar komisyonda kalır. İstek listesinde
+  "izin verilmez" yazıyor; bu fark teyit edilecek.
+- **S3:** Seçilen sınıf krediye göre önerilenden farklıysa kırmızı yazıyla uyarı verilir.
+- **S4:** Elde liste yok. Üniversite / fakülte / bölüm listesi en uygun açık kaynaktan (ör. YÖK Atlas) alınır.
 - **S6:** İki rol aynı adı alamaz.
 - **S7:** Şifre sıfırlanınca açık oturumlar kapanmaz.
+- **S11:** Yeni kayıt türü eklenmeyecek. DGS 3. sınıftan, diğerleri 1. sınıftan başlar; sınıf sayılan krediyle belli
+  olur (bugünkü davranış). İstek listesinde "Ayarlar'dan eklenir" yazıyor; bu fark teyit edilecek.
+- **S12 (alt sınır):** Kayıt tarihi 2010'dan eski olamaz.
+- **S13:** Notu etkileyen bir şey (not, kredi, dil, not tablosu, eşleştirme, geçiş türü) değişmediyse saklanan
+  notlar ve sınıf kalır. Yeni tabloyla hesap ayrı bir "Yeniden hesapla" düğmesiyle yapılır.
 
 ## Açık kalanlar (küçük işler, sonraya bırakıldı)
 
@@ -162,6 +169,6 @@ Sırayla:
 2. 4.x (genel arayüz).
 3. 0.3–0.5 (altyapı).
 4. 5.x (sunum ve tez).
-5. Sorular cevaplanınca bekleyen adımlar (1.3, 1.4, 1.5, 2.1, 2.5, 2.6, 3.5).
+5. Sonraya bırakılan sorular (S5, S8, S9, S10) ve açık kalanlar (A1–A15).
 
 Sorular cevaplandıkça bekleyen adımlar araya alınır.
