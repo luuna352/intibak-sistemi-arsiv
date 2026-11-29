@@ -154,6 +154,28 @@ class RecordServiceTest {
     }
 
     @Test
+    void registrationDateCannotBeInTheFutureInTurkeyTime() {
+        when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        RecordService.Input today = input(VALID_TC, "Ayşe");
+        RecordService.Input tomorrow = new RecordService.Input(VALID_TC, "Ayşe", TransferType.YATAY, null, null,
+                LocalDate.of(2026, 11, 22), null, null, null, null, List.of(), null, null, true);
+        RecordService.Input todayInTurkey = new RecordService.Input(VALID_TC, "Ayşe", TransferType.YATAY, null, null,
+                LocalDate.of(2026, 11, 21), null, null, null, null, List.of(), null, null, true);
+
+        assertThat(service.create(today, "Üye 1").registrationDate()).isEqualTo(LocalDate.of(2026, 9, 15));
+        assertThat(service.create(todayInTurkey, "Üye 1").registrationDate()).isEqualTo(LocalDate.of(2026, 11, 21));
+        assertThatThrownBy(() -> service.create(tomorrow, "Üye 1"))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("Kayıt tarihi bugünden ileri olamaz");
+
+        // UTC'de hâlâ 20 Kasım ama Türkiye'de 21 Kasım 01:30: bugünün tarihi kabul edilir.
+        ActiveYearService activeYear = mock(ActiveYearService.class);
+        when(activeYear.startYear()).thenReturn(2026);
+        RecordService afterMidnight = new RecordService(repository, gradeTables, mock(CurriculumPlanRepository.class),
+                activeYear, Clock.fixed(Instant.parse("2026-11-20T22:30:00Z"), ZoneOffset.UTC));
+        assertThat(afterMidnight.create(todayInTurkey, "Üye 1").registrationDate()).isEqualTo(LocalDate.of(2026, 11, 21));
+    }
+
+    @Test
     void invalidInputIsRejected() {
         assertThatThrownBy(() -> RecordService.validate(input("10000000147", "Ayşe")))
                 .isInstanceOf(BadRequestException.class).hasMessageContaining("TC");

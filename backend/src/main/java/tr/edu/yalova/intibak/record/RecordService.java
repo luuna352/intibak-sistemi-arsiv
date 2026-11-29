@@ -4,6 +4,7 @@ import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.HashSet;
@@ -35,6 +36,8 @@ import tr.edu.yalova.intibak.setting.ActiveYearService;
 public class RecordService {
 
     private static final Locale TR = Locale.forLanguageTag("tr");
+    // Kayıt tarihinin "bugün"ü Türkiye saatine göre.
+    private static final ZoneId TURKEY = ZoneId.of("Europe/Istanbul");
     private static final BigDecimal MAX_NUMBER = new BigDecimal("999.9");
     // Bir dersin en fazla konu sayısı ve bir konunun en fazla uzunluğu (V10'daki VARCHAR(500)).
     private static final int MAX_TOPICS = 100;
@@ -372,6 +375,11 @@ public class RecordService {
             throw new BadRequestException("Kaydetmek için \"Kontrol ettim / Onaylıyorum\" kutusu işaretlenmeli.");
         }
         IntibakRecord.StudentInfo info = validate(in);
+        // Kayıt tarihi bugünden ileri olamaz. "Bugün" Türkiye saatine göredir: sunucunun saati UTC, gece 00:00-03:00
+        // arasında UTC'ye göre hâlâ dün olurdu ve bugünün tarihi reddedilirdi.
+        if (info.registrationDate() != null && info.registrationDate().isAfter(LocalDate.now(clock.withZone(TURKEY)))) {
+            throw new BadRequestException("Kayıt tarihi bugünden ileri olamaz.");
+        }
         if (in.gradeTableId() != null && !gradeTables.existsById(in.gradeTableId())) {
             throw new BadRequestException("Seçilen not dönüşüm tablosu bulunamadı.");
         }
