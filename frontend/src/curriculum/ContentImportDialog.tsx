@@ -22,7 +22,7 @@ type Props = {
   planId: number
   open: boolean
   onClose: () => void
-  // Seçilen önerileri plan tablosuna uygular (kalıcı olması için planın "Kaydet" düğmesi gerekir).
+  // Seçilen önerileri plan tablosuna uygular (kalıcı olması için planın "Güncelle" düğmesi gerekir).
   onApply: (proposals: ContentProposal[]) => void
 }
 

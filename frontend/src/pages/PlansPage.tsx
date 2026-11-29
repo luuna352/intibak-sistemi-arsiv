@@ -256,7 +256,7 @@ export default function PlansPage() {
     setRows(rows.map((r) => (byCode.has(plain(r.code)) ? { ...r, content: byCode.get(plain(r.code)) ?? '' } : r)))
     setMessage({
       type: 'success',
-      text: `${proposals.length} dersin içeriği tabloya alındı. Kalıcı olması için "Kaydet" düğmesine basın.`,
+      text: `${proposals.length} dersin içeriği tabloya alındı. Kalıcı olması için "Güncelle" düğmesine basın.`,
     })
   }
 
@@ -387,7 +387,15 @@ export default function PlansPage() {
       {plans.length === 0 && !message && <Alert severity="info">Henüz plan yok. "Excel'den İçeri Aktar" ile ilk planı ekleyin.</Alert>}
 
       {detail && (
-        <>
+        // Form: bir kutuda Enter'a basınca plan kaydedilir (Güncelle ile aynı).
+        <Box
+          component="form"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault()
+            void save()
+          }}
+        >
           <Tabs value={tab} onChange={(_, v: TabKey) => setTab(v)} variant="scrollable" sx={{ mb: 1 }}>
             {TABS.map((t) => (
               <Tab key={t.key} value={t.key} label={t.label} />
@@ -445,8 +453,8 @@ export default function PlansPage() {
             <Button variant="outlined" onClick={addRow}>
               + Ders ekle
             </Button>
-            <Button variant="contained" onClick={save}>
-              Kaydet
+            <Button type="submit" variant="contained">
+              Güncelle
             </Button>
           </Box>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -460,7 +468,7 @@ export default function PlansPage() {
             Seçmeli yer tutucuları (örn. "BSM4XX Teknik Seçmeli Ders 4") yarıyıl dersi olarak girilir, çünkü o yarıyılın
             toplamına dahildir. Havuz dersleri yarıyıl "Havuz" seçilip grup adıyla girilir; toplamlara katılmaz.
           </Typography>
-        </>
+        </Box>
       )}
 
       {detail && (
