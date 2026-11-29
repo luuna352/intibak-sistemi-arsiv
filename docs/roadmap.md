@@ -64,7 +64,7 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 | 1.1 | Aktif Eğitim Yılı | 3 sütunlu tablo (Sınıf / Başlama yılı / Kullanılacak plan), dönem yazıları kalkar; yıl kutusunda anında uyarı; sunucuda tam sayı kontrolü; Enter ile kaydetme, düğme "Güncelle" | AY-01…19, YR-01…05, API-13, FE-C-21 | ✅ (AY-07 → 0.5; CC-04 → 4.3) |
 | 1.2 | Kullanıcılar | Görünen ad alanı; sağ üstte adın her zaman doğru görünmesi | KU-01…27, LEN-10, LEN-16, API-02, API-16, API-17, FE-C-03 | ✅ (KU-07, KU-09 → 0.5) |
 | 1.3 | Not Tabloları | BL, YT, M, YZ, BZ, DZ; 0-100 boşluksuz kapsama, çakışma yok, sadece tam sayı; "Değişiklikler kaybolacak" uyarısı | 4.9 (GT-01…10), LEN-11, LEN-12, FE-C-16, FE-C-17, AC-06, AC-07 | 🔶 Aralık kontrolleri ve "Değişiklikler kaybolacak" uyarısı bitti (GT-01…18). BL, YT, M, YZ, BZ S8'i bekliyor |
-| 1.4 | Ders Planları | "Excel'den İçeri Aktar", "Excel'e aktar" kalkar; sabit başlık; kod büyük harf; sınıfa göre dönem; aynı plan ve dönemde aynı kod yok; "Grup" sadece seçmelide; içerik salt okunur; Teknik / Sosyal seçmeli | NUM-01…08, LEN-13…15, UP-20, UP-21, IT-10, FE-C-18…20 | ⬜ |
+| 1.4 | Ders Planları | "Excel'den İçeri Aktar", "Excel'e aktar" kalkar; sabit başlık; kod büyük harf; sınıfa göre dönem; aynı plan ve dönemde aynı kod yok; "Grup" sadece seçmelide; içerik salt okunur; Teknik / Sosyal seçmeli | NUM-01…08, LEN-13…15, UP-20, UP-21, IT-10, FE-C-18…20 | 🔶 Düğme adları, sabit başlık, büyük harf kod, sınıfa göre dönem, salt okunur içerik bitti (DP-01…08). Aynı kod, Grup ve Teknik / Sosyal S9, S10'u bekliyor |
 | 1.5 | Kayıt Türleri (yeni sekme) | Yatay geçiş, DGS, YÖS gibi türler Ayarlar'dan eklenir ve düzenlenir; koddaki sabit liste kalkar | PL-11, Ç6 | ⬜ |
 | 1.6 | Üniversite / Fakülte (yeni sekme) | Üniversite, fakülte, bölüm listesi; ekleme ve düzenleme. S4 cevaplanmadan veri yüklenmez | Yazılacak | ⬜ |
 | 1.7 | Ayarlar genelinde kaydetme | Enter ile kaydetme; düğme kalan yerlerde adı "Güncelle" | Yazılacak | ⬜ |
@@ -131,6 +131,10 @@ Bir adım biterken yapılmadan bırakılan ya da başka adıma taşınan işler.
 | A8 | Dar pencerede (~700 px) Kullanıcılar tablosu yatay kayıyor, "Şifreyi sıfırla" düğmesi sağda gizli kalıyor | KU-27 (1.2) | 4.1 ile birlikte bakılır |
 | A9 | Not tablosunda kaydedilmemiş değişiklik varken sol menüden başka sayfaya geçilince sorulmuyor. Başka tabloya geçince, "Yeni tablo"ya basınca ve sayfa yenilenip kapatılınca soruluyor | GT-17 (1.3) | İstek "başka tabloya geçince" diyor. Bütün ekranlar için ortak bir uyarı 0.5'te yapılırsa buraya da eklenir |
 | A10 | 100'lük tabloda "100'lü not" kutusu hem aralık hem özel not (DEVAMSIZ) için kullanılıyor. Rakam içeren yazı tam sayı aralığı olmalı (`85.5-89`, `8a` reddedilir); rakamsız yazı özel not sayılıyor | GT-15 (1.3) | "Aralığa harf girilemez" isteği aralıklara uygulandı. Özel not için ayrı kutu istenirse ayrıca yapılır |
+| A11 | Ders planında "Excel ve PDF tek düğmeden" isteği yapılmadı: planı PDF'ten okuyan bir okuyucu yok, sadece Excel okunuyor. Düğme ve pencere Excel için | 1.4 | PDF ders planı örneği gelince okuyucu yazılıp aynı pencereye eklenir |
+| A12 | Ders planında "Excel'e aktar" düğmesi kalktı ama sunucudaki dışarı aktarma adresi (`/api/plans/{id}/excel`) duruyor; boş şablon aynı yazıcıyı kullanıyor | DP-01 (1.4) | Kullanılmıyorsa sonra silinir |
+| A13 | Ders planında kodun ortasında bir harf düzeltilince imleç kutunun sonuna atlıyor (büyük harfe çevirme yüzünden) | DP-03 (1.4) | Küçük |
+| A14 | UP-21 (Excel'de kredi hücresinde yazı), LEN-15 (1000 satır) ve IT-10 (Excel tekrar yüklenince içerik korunur) test sitesinde denenmedi (Excel dosyası üretmek gerekiyor). IT-10'un birim testi var, UP-21 ve LEN-15'in yok | 1.4 | Birim testleri eklenir; 0.3'te Testcontainers ile |
 
 ## Açık sorular
 

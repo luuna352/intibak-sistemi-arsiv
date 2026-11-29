@@ -323,14 +323,14 @@ olarak test edilecek ve belgelenecek. Bu tablo o belgenin kendisi.
 
 | ID | Değer | Beklenen | Durum |
 |---|---|---|---|
-| NUM-01 | `-0.1` | 400 | ⬜ |
-| NUM-02 | `0` | Kabul | ⬜ |
-| NUM-03 | `0.1` | Kabul | ⬜ |
-| NUM-04 | `999.9` | Kabul | ⬜ |
-| NUM-05 | `1000` | 400 | ⬜ |
-| NUM-06 | `1.25` | 400 (2 ondalık) | ⬜ |
-| NUM-07 | `1.50` | Kabul (`stripTrailingZeros` → 1.5) | ⬜ |
-| NUM-08 | `null` | Kabul (değer yok) | ⬜ |
+| NUM-01 | `-0.1` | 400 | ✅ |
+| NUM-02 | `0` | Kabul | ✅ |
+| NUM-03 | `0.1` | Kabul | ✅ |
+| NUM-04 | `999.9` | Kabul | ✅ |
+| NUM-05 | `1000` | 400 | ✅ |
+| NUM-06 | `1.25` | 400 (2 ondalık) | ✅ |
+| NUM-07 | `1.50` | Kabul (`stripTrailingZeros` → 1.5) | ✅ |
+| NUM-08 | `null` | T/U'da kabul (değer yok); kredi ve AKTS'de 400 "kredi ve AKTS girilmeli" | ✅ |
 | NUM-09 | JSON'da `"abc"` | 400, anlaşılır Türkçe mesaj | ❗ `HttpMessageNotReadableException` için handler yok; Spring'in genel 400'ü döner, mesaj Türkçe değil |
 
 **Metin uzunlukları** (her biri için `max` ve `max+1` denenir; ayrıca boş ve sadece boşluk):
@@ -349,8 +349,8 @@ olarak test edilecek ve belgelenecek. Bu tablo o belgenin kendisi.
 | LEN-10 | Görünen ad (kullanıcı) | 200 | Kabul | 400 | ⬜ |
 | LEN-11 | Not tablosu adı | 200 | Kabul | 400 | ✅ |
 | LEN-12 | Not tablosu harf | 10 | Kabul | 400 | ✅ |
-| LEN-13 | Plan dersi adı / kod / grup | 200 / 20 / 100 | Kabul | 400 | ⬜ |
-| LEN-14 | Plan dersi içeriği | 20 000 | Kabul | 400 (DB CHECK de var) | ⬜ |
+| LEN-13 | Plan dersi adı / kod / grup | 200 / 20 / 100 | Kabul | 400 | ✅ |
+| LEN-14 | Plan dersi içeriği | 20 000 | Kabul | 400 (DB CHECK de var) | ✅ |
 | LEN-15 | Excel satır sayısı | 1000 | Kabul | 400 | ⬜ |
 | LEN-16 | Parola (sıfırlanmış hesap) | min 8 | 7 → 400 | 8 → kabul | ⬜ |
 | LEN-17 | Ad-soyad `"   "` (sadece boşluk) | | 400 "Ad-soyad girilmeli" | | ⬜ |
@@ -430,6 +430,23 @@ yapıldıktan sonraki durumdur.
 | KU-25 | Ekran: 200 karakterlik ad, sağ üst | Tek satır, gerekirse "…" ile kısalır | ⚠️ üst çubuk 4 satıra çıkıyor, "Aktif yıl" kırılıyor | ✅ `d063813` tek satır, "…" ile kısalıyor, üzerine gelince tamamı; aktif yıl hiç kısalmıyor (375, 698, 1280 px) |
 | KU-26 | Ekran: telefon genişliği (375 px) | Ad ve aktif yıl görünür | ❌ ikisi de gizli; sol menü açık kalıp sayfayı daraltıyor (A4) | ✅ `d063813` ad ve aktif yıl alt alta görünüyor; sol menünün açık kalması 4.1 (A4) |
 | KU-27 | Ekran: dar pencere (~700 px) | "Şifreyi sıfırla" görünür | ⚠️ tablo yatay kayıyor, düğme sağda gizli kalıyor | ⚠️ istek dışı (A8) |
+
+**Ders planları ekranı** (Ayarlar > Ders planları, yol haritası 1.4). Test sitesinde ve test veritabanında denendi
+(NUM-01…08 ve LEN-13…14 de); denemeden sonra planlar eski haline getirildi.
+
+| ID | Girdi / işlem | Beklenen | İlk | Son |
+|---|---|---|---|---|
+| DP-01 | Üstteki düğmeler | "Excel'den İçeri Aktar" var, "Excel'e aktar" yok | "Excel yükle" ve "Excel'e aktar" | ✅ `10b8db5` |
+| DP-02 | 1. sınıfta 158 derslik planı aşağı kaydırma | Kod, Ders adı, Kredi, AKTS başlıkları üstte kalır | Başlık kayboluyor | ✅ `99586a7` tablo kendi kutusunda kayıyor, başlık sabit |
+| DP-03 | Kod kutusuna `isg 101` | `İSG 101` (Türkçe büyük harf) | Küçük kalıyor | ✅ `a3e9dfc` |
+| DP-04 | API ile kod `isg101` | `İSG101` kaydedilir (Excel'den gelen küçük kod da) | Küçük kaydediliyor | ✅ `a3e9dfc` |
+| DP-05 | 1. sınıf sekmesinde yarıyıl listesi | Sadece 1 ve 2 | 1–8 ve Havuz | ✅ `678499a` |
+| DP-06 | Seçmeli havuzları sekmesinde yarıyıl listesi | Sadece Havuz | 1–8 ve Havuz | ✅ `678499a` |
+| DP-07 | İçerik sütunu | İçerik varsa "N konu" konuları açar, yoksa "İçerik yok"; düzenleme penceresi yok | "Ekle" / "N konu" düzenleme penceresi açıyor | ✅ `73f02f3` |
+| DP-08 | API ile yarıyıl 9 | 400 "yarıyıl 1 ile 8 arasında olmalı" | 400 | ✅ |
+| DP-09 | Aynı plan ve yarıyılda aynı kod | 400 | Kabul | ❓ S9: mevcut planda BSM4XX yer tutucuları ve İME gruplarındaki BSM492, STJ401 tekrar ediyor |
+| DP-10 | "Grup" sütunu sadece seçmeli havuzunda | 1–4. sınıfta Grup yok | Her sekmede var | ❓ S10: 8. yarıyılda İME'ye gidenler / gitmeyenler grubu var |
+| DP-11 | Seçmeli havuzu Teknik / Sosyal | İki ayrı havuz | Grup adları serbest ("5-6. yarıyıl teknik seçmeli", "sosyal seçmeli", "üniversite seçmeli") | ❓ S10 |
 
 **Tarih: kayıt tarihi** (`registrationDate`):
 
@@ -852,9 +869,9 @@ Element'ler `getByRole`, `getByLabelText` ile bulunur (`getByTestId` son çare).
 | FE-C-15 | MatchTable | Uyarı ve eksik bilgi farklı görünür (uyarı engellemez, eksik bilgi engeller) | ⬜ |
 | FE-C-16 | Not tabloları | Kaydetmeden başka tabloya geçince "Değişiklikler kaybolacak" uyarısı | İstek 5 | ✅ (GT-17, GT-18) |
 | FE-C-17 | Not tabloları | Aralık kutusuna harf yazılamaz | İstek 5 | ✅ anında kırmızı uyarı, kaydedilmez (GT-15) |
-| FE-C-18 | Ders planları | `bsm` yazınca `BSM` olur | İstek 3 | ⬜ |
-| FE-C-19 | Ders planları | 1. sınıf planına ders eklerken sadece 1–2. dönem seçilebilir | İstek 3 | ⬜ |
-| FE-C-20 | Ders planları | Aynı plan + aynı dönemde aynı kod ikinci kez girilemez | İstek 3 | ⬜ (backend'de de olmalı) |
+| FE-C-18 | Ders planları | `bsm` yazınca `BSM` olur | İstek 3 | ✅ (DP-03) |
+| FE-C-19 | Ders planları | 1. sınıf planına ders eklerken sadece 1–2. dönem seçilebilir | İstek 3 | ✅ (DP-05, DP-06) |
+| FE-C-20 | Ders planları | Aynı plan + aynı dönemde aynı kod ikinci kez girilemez | İstek 3 | ❓ S9 (DP-09) |
 | FE-C-21 | Aktif yıl | 2026 girilince "2026-2027" görünür; sınıf → başlama yılı → plan tablosu doğru | Ayrıntı: AY-09…AY-19 | ✅ |
 | FE-C-22 | Kayıt listesi | Başlığa tıklayınca sıralama, çift tıklayınca açma, iptal edilenler varsayılan gizli | | ⬜ |
 | FE-C-23 | Büyük kayıt | 200 dersli kayıt açılınca sayfa donmaz | `c4ddaf8` düzeltmesinin regression testi | ⬜ |
