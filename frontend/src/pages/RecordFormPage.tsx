@@ -175,6 +175,9 @@ export default function RecordFormPage() {
   const loaded = useRef<unknown[] | null>(null)
   // Şu anki tablolarla hesap kayıttakinden farklı mı (backend söyler); canlı hesap başlayınca uyarı kalkar.
   const [outdated, setOutdated] = useState(false)
+  // "Yeniden hesapla"ya basıldı: canlı hesap bir kez daha tetiklenir (sayaç artar) ve ekranda bilgi çıkar.
+  const [recalcKey, setRecalcKey] = useState(0)
+  const [recalculated, setRecalculated] = useState(false)
   // Word çıktıları listesini yeniden okutmak için sayaç (yeni çıktı alınınca artar).
   const [exportsKey, setExportsKey] = useState(0)
   // Not tablosunun "tabloda olmayan harf" uyarısı için öğrencinin notları. Ders listesi değişmedikçe aynı dizi kalır
@@ -259,7 +262,7 @@ export default function RecordFormPage() {
         })
     }, 500)
     return () => clearTimeout(timer)
-  }, [form.transferType, gradeTableId, sources, matches, scale])
+  }, [form.transferType, gradeTableId, sources, matches, scale, recalcKey])
 
   // Geçerli sınıf: komisyon karar verdiyse o, vermediyse sistemin önerisi. Plan önerisi bu sınıfa göre yapılır.
   const decided = PLACEMENTS.find((p) => p.value === placementChoice)
@@ -300,6 +303,7 @@ export default function RecordFormPage() {
     setSources(editSources)
     setEvaluation(d.evaluation)
     setOutdated(d.resultOutdated)
+    setRecalculated(false)
     // Canlı hesap bu değerlerle tetiklenmesin (yukarıdaki useEffect aynı sırayla karşılaştırır).
     loaded.current = [editForm.transferType, editTable, editSources, editMatches, editScale]
     setPlacementChoice(
@@ -357,6 +361,9 @@ export default function RecordFormPage() {
       placementSemester: decided?.semester ?? null,
       academicStartYear: yearValue === '' ? null : Number(yearValue),
       confirmed,
+      // Ekranda şu anki tablolarla canlı hesap varsa (bir şey değişti ya da "Yeniden hesapla"ya basıldı) o sonuç
+      // saklanır. Yoksa (ör. sadece ad düzeltildi) kayıttaki notlar ve sınıf olduğu gibi kalır.
+      recalculate: loaded.current === null,
     }
     try {
       const saved = record
@@ -426,10 +433,26 @@ export default function RecordFormPage() {
         </Alert>
       )}
       {outdated && (
-        <Alert severity="info" sx={{ mb: 2 }}>
+        <Alert severity="info" sx={{ mb: 2 }}
+          action={
+            <Button color="inherit" size="small" disabled={cancelled}
+              onClick={() => {
+                loaded.current = null
+                setRecalculated(true)
+                setRecalcKey((k) => k + 1)
+              }}>
+              Yeniden hesapla
+            </Button>
+          }>
           Ekrandaki notlar ve sınıf, kaydın kaydedildiği andaki hesaptır. Not tablosu ya da kurallar o zamandan beri
-          değiştiği için şu anki hesap farklı çıkıyor. Kayıt böyle kalır; "Kaydet"e basarsanız şu anki tablolarla yeniden
-          hesaplanıp kaydedilir.
+          değiştiği için şu anki hesap farklı çıkıyor. Kayıt böyle kalır; ad gibi bilgileri düzeltip kaydetmek notları
+          değiştirmez. Şu anki tablolarla hesap için "Yeniden hesapla"ya basın.
+        </Alert>
+      )}
+      {recalculated && !outdated && (
+        <Alert severity="info" sx={{ mb: 2 }}>
+          Ekrandaki notlar ve sınıf şu anki tablolarla yeniden hesaplandı. "Kaydet"e basarsanız bu sonuç saklanır;
+          basmazsanız kayıt değişmez.
         </Alert>
       )}
 
