@@ -363,14 +363,10 @@ export default function PlansPage() {
           ))}
         </TextField>
         <Button variant="contained" onClick={openUpload}>
-          Excel yükle
+          Excel'den İçeri Aktar
         </Button>
-        {/* İndirme bağlantıları: tarayıcı session cookie'sini kendisi gönderir, dosya indirilir. */}
-        {detail && (
-          <Button variant="outlined" href={`/api/plans/${detail.id}/excel`}>
-            Excel'e aktar
-          </Button>
-        )}
+        {/* İndirme bağlantısı: tarayıcı session cookie'sini kendisi gönderir, dosya indirilir. Planı Excel'e
+            dışarı aktarma ekrandan kaldırıldı; plan buradan düzenlenir. */}
         <Button href="/api/plans/template">Boş şablonu indir</Button>
         {detail && <Button onClick={() => setImportOpen(true)}>İçerik belgesi yükle</Button>}
       </Box>
@@ -397,7 +393,7 @@ export default function PlansPage() {
         </Alert>
       )}
 
-      {plans.length === 0 && !message && <Alert severity="info">Henüz plan yok. "Excel yükle" ile ilk planı ekleyin.</Alert>}
+      {plans.length === 0 && !message && <Alert severity="info">Henüz plan yok. "Excel'den İçeri Aktar" ile ilk planı ekleyin.</Alert>}
 
       {detail && (
         <>
@@ -506,7 +502,7 @@ export default function PlansPage() {
       )}
 
       <Dialog open={uploadOpen} onClose={() => setUploadOpen(false)}>
-        <DialogTitle>Ders planı yükle</DialogTitle>
+        <DialogTitle>Excel'den içeri aktar</DialogTitle>
         <DialogContent>
           <TextField
             label="Planın ilk yılı (örn. 2025 → 2025-2026)"
