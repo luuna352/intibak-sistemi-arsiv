@@ -377,7 +377,7 @@ public class RecordService {
         IntibakRecord.StudentInfo info = validate(in);
         // Kayıt tarihi bugünden ileri olamaz. "Bugün" Türkiye saatine göredir: sunucunun saati UTC, gece 00:00-03:00
         // arasında UTC'ye göre hâlâ dün olurdu ve bugünün tarihi reddedilirdi.
-        if (info.registrationDate() != null && info.registrationDate().isAfter(LocalDate.now(clock.withZone(TURKEY)))) {
+        if (info.registrationDate().isAfter(LocalDate.now(clock.withZone(TURKEY)))) {
             throw new BadRequestException("Kayıt tarihi bugünden ileri olamaz.");
         }
         if (in.gradeTableId() != null && !gradeTables.existsById(in.gradeTableId())) {
@@ -554,7 +554,13 @@ public class RecordService {
         return resolved;
     }
 
-    /** TC (resmi algoritmayla), ad-soyad ve geçiş türü zorunlu; metinler kırpılır, boş metin = değer yok. */
+    /** En eski kayıt tarihi: daha öncesi geçerli bir intibak kaydı olamaz. */
+    static final LocalDate MIN_REGISTRATION_DATE = LocalDate.of(2010, 1, 1);
+
+    /**
+     * Formdaki bütün alanlar zorunlu: TC (resmi algoritmayla), ad-soyad, geçiş türü, üniversite, fakülte / bölüm ve
+     * kayıt tarihi (2010'dan eski olamaz). Metinler kırpılır, boş metin = değer yok.
+     */
     static IntibakRecord.StudentInfo validate(Input in) {
         if (in == null) {
             throw new BadRequestException("Kayıt bilgileri gelmedi.");
@@ -570,9 +576,21 @@ public class RecordService {
         if (in.transferType() == null) {
             throw new BadRequestException("Geçiş türü seçilmeli.");
         }
-        return new IntibakRecord.StudentInfo(tc, fullName, in.transferType(),
-                text(in.university(), 200, "Geldiği üniversite"),
-                text(in.facultyDepartment(), 300, "Fakülte / bölüm"),
+        String university = text(in.university(), 200, "Geldiği üniversite");
+        if (university == null) {
+            throw new BadRequestException("Geldiği üniversite girilmeli.");
+        }
+        String facultyDepartment = text(in.facultyDepartment(), 300, "Fakülte / bölüm");
+        if (facultyDepartment == null) {
+            throw new BadRequestException("Fakülte / bölüm girilmeli.");
+        }
+        if (in.registrationDate() == null) {
+            throw new BadRequestException("Kayıt tarihi girilmeli.");
+        }
+        if (in.registrationDate().isBefore(MIN_REGISTRATION_DATE)) {
+            throw new BadRequestException("Kayıt tarihi 2010'dan eski olamaz.");
+        }
+        return new IntibakRecord.StudentInfo(tc, fullName, in.transferType(), university, facultyDepartment,
                 in.registrationDate(), prepOf(in), departmentOf(in));
     }
 

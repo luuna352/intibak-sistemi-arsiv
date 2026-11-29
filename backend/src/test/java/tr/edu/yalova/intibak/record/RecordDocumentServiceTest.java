@@ -52,7 +52,7 @@ class RecordDocumentServiceTest {
     }
 
     private static RecordService.Input input(String university) {
-        return new RecordService.Input(VALID_TC, "Deneme Öğrenci", TransferType.YATAY, university, "",
+        return new RecordService.Input(VALID_TC, "Deneme Öğrenci", TransferType.YATAY, university, "Mühendislik Fakültesi",
                 LocalDate.of(2026, 9, 15), null, null, null, null, List.of(), null, null, true);
     }
 
