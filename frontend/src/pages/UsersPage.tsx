@@ -13,6 +13,7 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { api } from '../api/client'
 import { useAuth, type Role, type User } from '../auth/auth'
+import { ME_REFRESH_MS } from '../auth/AuthProvider'
 import { displayNameErrors } from '../auth/displayName'
 
 // Ayarlar > Kullanıcılar (mockup: ekran 4). 4 sabit rol; görünen ad değiştirilir, şifre sıfırlanır.
@@ -44,6 +45,29 @@ export default function UsersPage() {
   // Yazarken anında gösterilen hatalar (rol -> mesaj).
   const errors = displayNameErrors(names, saved)
   const hasErrors = Object.keys(errors).length > 0
+  const dirty = users.some((u) => names[u.role] !== u.displayName)
+
+  // Başka bir üye ad değiştirirse tablo da yenilemeden güncellensin; ama kullanıcı bir şey yazmışsa yazdığı silinmesin
+  // diye sadece kaydedilmemiş değişiklik yokken okunur.
+  useEffect(() => {
+    if (dirty) return
+    const refresh = () => {
+      api<User[]>('/api/users')
+        .then(show)
+        .catch(() => {})
+    }
+    const timer = setInterval(refresh, ME_REFRESH_MS)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refresh()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('focus', onVisible)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('focus', onVisible)
+    }
+  }, [dirty])
 
   async function saveNames() {
     // Bir satır bile hatalıysa hiçbiri gönderilmez: yarısı kaydedilip yarısı kalmasın.

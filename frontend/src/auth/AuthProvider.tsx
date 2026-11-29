@@ -4,6 +4,9 @@ import { AuthContext, type Role, type User } from './auth'
 
 type LoginResponse = { user: User; passwordCreated: boolean }
 
+// Görünen ad başka bir oturumda değişirse sağ üstteki ad bu kadar süre içinde güncellenir (milisaniye).
+export const ME_REFRESH_MS = 30_000
+
 // Giriş durumunu tutar ve giriş/çıkış işlemlerini yapar. App bileşeninin tamamını sarar.
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
@@ -13,7 +16,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // Giriş yapmış kullanıcıyı backend'e sorar. 401 = giriş yok (hata değil).
   const loadMe = useCallback(async () => {
     try {
-      setUser(await api<User>('/api/auth/me'))
+      const next = await api<User>('/api/auth/me')
+      // Değer aynıysa eski nesne kalır; her yenilemede bütün sayfa baştan çizilmesin.
+      setUser((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next))
     } catch (e) {
       if (e instanceof ApiError && e.status === 401) setUser(null)
       else throw e
@@ -28,6 +33,27 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       .catch(() => setUser(null))
       .finally(() => setLoading(false))
   }, [loadMe])
+
+  // Giriş varken ad belli aralıkla ve sekmeye dönülünce yeniden okunur: başka bir üye Ayarlar > Kullanıcılar'dan adı
+  // değiştirirse sağ üstteki ad sayfa yenilenmeden düzelir. Oturum bu arada düşmüşse (401) giriş ekranına dönülür.
+  const loggedIn = user !== null
+  useEffect(() => {
+    if (!loggedIn) return
+    const refresh = () => {
+      loadMe().catch(() => {})
+    }
+    const timer = setInterval(refresh, ME_REFRESH_MS)
+    const onVisible = () => {
+      if (document.visibilityState === 'visible') refresh()
+    }
+    document.addEventListener('visibilitychange', onVisible)
+    window.addEventListener('focus', onVisible)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisible)
+      window.removeEventListener('focus', onVisible)
+    }
+  }, [loggedIn, loadMe])
 
   const login = useCallback(async (role: Role, password: string) => {
     const res = await api<LoginResponse>('/api/auth/login', { method: 'POST', body: { role, password } })
