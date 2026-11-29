@@ -67,7 +67,7 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 | 1.4 | Ders Planları | "Excel'den İçeri Aktar", "Excel'e aktar" kalkar; sabit başlık; kod büyük harf; sınıfa göre dönem; aynı plan ve dönemde aynı kod yok; "Grup" sadece seçmelide; içerik salt okunur; Teknik / Sosyal seçmeli | NUM-01…08, LEN-13…15, UP-20, UP-21, IT-10, FE-C-18…20 | 🔶 Düğme adları, sabit başlık, büyük harf kod, sınıfa göre dönem, salt okunur içerik bitti (DP-01…08). Aynı kod, Grup ve Teknik / Sosyal S9, S10'u bekliyor |
 | 1.5 | Kayıt Türleri (yeni sekme) | Yatay geçiş, DGS, YÖS gibi türler Ayarlar'dan eklenir ve düzenlenir; koddaki sabit liste kalkar | PL-11, Ç6 | ⬜ |
 | 1.6 | Üniversite / Fakülte (yeni sekme) | Üniversite, fakülte, bölüm listesi; ekleme ve düzenleme. S4 cevaplanmadan veri yüklenmez | Yazılacak | ⬜ |
-| 1.7 | Ayarlar genelinde kaydetme | Enter ile kaydetme; düğme kalan yerlerde adı "Güncelle" | Yazılacak | ⬜ |
+| 1.7 | Ayarlar genelinde kaydetme | Enter ile kaydetme; düğme kalan yerlerde adı "Güncelle" | KU-16, KU-17, AY-15, GT-19, DP-12 | ✅ Kullanıcılar, Aktif yıl, Not tabloları ve Ders planlarında Enter kaydediyor, düğme "Güncelle" |
 
 ### 2. Öğrenci bilgileri formu
 

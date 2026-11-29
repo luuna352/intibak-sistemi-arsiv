@@ -443,6 +443,7 @@ yapıldıktan sonraki durumdur.
 | DP-05 | 1. sınıf sekmesinde yarıyıl listesi | Sadece 1 ve 2 | 1–8 ve Havuz | ✅ `678499a` |
 | DP-06 | Seçmeli havuzları sekmesinde yarıyıl listesi | Sadece Havuz | 1–8 ve Havuz | ✅ `678499a` |
 | DP-07 | İçerik sütunu | İçerik varsa "N konu" konuları açar, yoksa "İçerik yok"; düzenleme penceresi yok | "Ekle" / "N konu" düzenleme penceresi açıyor | ✅ `73f02f3` |
+| DP-12 | Kod kutusunda Enter | Plan kaydedilir ("2025-2026 planı kaydedildi."); düğmenin adı "Güncelle" | "Kaydet"e basmak gerekiyor | ✅ `f0df85d` |
 | DP-08 | API ile yarıyıl 9 | 400 "yarıyıl 1 ile 8 arasında olmalı" | 400 | ✅ |
 | DP-09 | Aynı plan ve yarıyılda aynı kod | 400 | Kabul | ❓ S9: mevcut planda BSM4XX yer tutucuları ve İME gruplarındaki BSM492, STJ401 tekrar ediyor |
 | DP-10 | "Grup" sütunu sadece seçmeli havuzunda | 1–4. sınıfta Grup yok | Her sekmede var | ❓ S10: 8. yarıyılda İME'ye gidenler / gitmeyenler grubu var |
@@ -550,6 +551,7 @@ Test sitesinde (8081, test veritabanı) API ile ve ekranda denendi; denemeden so
 | GT-16 | Ekran: 85–89 yerine 86–89 | Tablonun altında "85 puan hiçbir nota karşılık gelmiyor", Kaydet kapalı | EP | ✅ `e52ab5e` |
 | GT-17 | Ekran: değişiklik varken başka tablo seçilir, "İptal" | "Değişiklikler kaybolacak, emin misiniz?" sorulur, tablo ve değişiklik yerinde kalır | Durum | ✅ `e52ab5e` |
 | GT-18 | Ekran: aynı durumda "Tamam" / değişiklik yokken geçiş | Tablo değişir / hiç sorulmaz | Durum | ✅ `e52ab5e` |
+| GT-19 | Ekran: aralık kutusunda Enter | Tablo kaydedilir ("PT1 kaydedildi."); düğmenin adı "Güncelle"; hatalı satır varken Enter göndermez | Durum | ✅ `b19ae4e` |
 | GT-09 | İstek: BL, YT, M, YZ, BZ notları | ❗ `YalovaGrade` enum'unda ve DB CHECK'te sadece AA…FF, DZ var | ❗ ❓ Bu notların Yalova karşılığı ne olacak? |
 | GT-10 | Hazır tablo PT1–PT3 değiştirilebiliyor mu? | ❓ Değiştirilmemeli mi? | ❓ |
 
