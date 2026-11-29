@@ -96,3 +96,44 @@ export function toRowInput(system: GradeSystem, e: EditRow) {
   const number = system === 'LETTER_NUMBER' ? toNumber(e.number) : null
   return { sourceLetter: e.source.trim() || null, sourceMin: number, sourceMax: number, targetLetter: target }
 }
+
+// 100'lükte sunucunun kabul ettiği aralık: tam sayı "85-89" ya da tek sayı "100". Rakam içermeyen yazı özel nottur
+// (DEVAMSIZ). Aynı kurallar sunucuda da var (GradeTableService); buradaki kontrol yazarken uyarmak içindir.
+const WHOLE_RANGE = /^\s*(\d+)\s*(?:-\s*(\d+))?\s*$/
+
+function wholeRange(source: string): { min: number; max: number } | null {
+  const m = WHOLE_RANGE.exec(source)
+  if (!m) return null
+  const min = Number(m[1])
+  return { min, max: m[2] ? Number(m[2]) : min }
+}
+
+/** 100'lük tablonun "100'lü not" kutusu için anında uyarı; sorun yoksa null. Boş kutu uyarı vermez. */
+export function scoreSourceError(source: string): string | null {
+  if (!/\d/.test(source)) return null
+  const range = wholeRange(source)
+  if (!range) return 'Aralık tam sayı olmalı (örn. 85-89)'
+  if (range.min > range.max || range.max > 100) return '0-100 arasında olmalı, alt sınır üstten büyük olamaz'
+  return null
+}
+
+const rangeText = (min: number, max: number) => (min === max ? `${min} puan` : `${min}-${max} arası puanlar`)
+
+/**
+ * 100'lük tablonun bütünü için uyarı: aralıklar üst üste binmemeli ve 0-100 arasını boşluksuz kapsamalı.
+ * Hatalı satır varken null döner; o satırın kendi uyarısı yeterli.
+ */
+export function scoreCoverageError(rows: EditRow[]): string | null {
+  const withDigits = rows.filter((r) => /\d/.test(r.source))
+  if (withDigits.some((r) => scoreSourceError(r.source))) return null
+  const ranges = withDigits.map((r) => wholeRange(r.source)!).sort((a, b) => a.min - b.min)
+  const label = (r: { min: number; max: number }) => (r.min === r.max ? `${r.min}` : `${r.min}-${r.max}`)
+  let next = 0
+  for (let i = 0; i < ranges.length; i++) {
+    const r = ranges[i]
+    if (i > 0 && r.min <= ranges[i - 1].max) return `${label(ranges[i - 1])} ve ${label(r)} aralıkları üst üste biniyor.`
+    if (r.min > next) return `${rangeText(next, r.min - 1)} hiçbir nota karşılık gelmiyor.`
+    next = r.max + 1
+  }
+  return next <= 100 ? `${rangeText(next, 100)} hiçbir nota karşılık gelmiyor.` : null
+}

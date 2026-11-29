@@ -23,6 +23,8 @@ import {
   SYSTEM_OPTIONS,
   emptyEditRow,
   gridSx,
+  scoreCoverageError,
+  scoreSourceError,
   toEditRow,
   toRowInput,
   twoDecimals,
@@ -88,6 +90,30 @@ export default function GradeTablesPage() {
       .catch((e: Error) => setMessage({ type: 'error', text: e.message }))
   }, [selectedId])
 
+  // Kaydedilmemiş değişiklik: ad ya da satırlar kayıtlı halinden farklı. Tamamen boş satırlar sayılmaz (yeni
+  // tabloda doldurmak için eklenen boş satır değişiklik değildir).
+  const filled = (list: EditRow[]) => list.filter((r) => r.source.trim() || r.number.trim() || r.targetLetter)
+  const dirty =
+    detail !== null &&
+    (name !== detail.name ||
+      JSON.stringify(filled(rows)) !== JSON.stringify(filled(detail.rows.map((r) => toEditRow(detail.system, r)))))
+
+  // Sayfa yenilenir ya da kapatılırsa tarayıcı da sorar.
+  useEffect(() => {
+    if (!dirty) return
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
+    window.addEventListener('beforeunload', warn)
+    return () => window.removeEventListener('beforeunload', warn)
+  }, [dirty])
+
+  // Kaydedilmemiş değişiklik varsa başka tabloya geçmeden sorulur; vazgeçilirse ekran olduğu gibi kalır.
+  const canLeave = () => !dirty || window.confirm('Değişiklikler kaybolacak, emin misiniz?')
+
+  // 100'lük tabloda aralık kutularının ve tablonun bütününün (0-100 boşluksuz, çakışmasız) uyarıları.
+  const isScore = detail?.system === 'SCORE'
+  const coverageError = isScore ? scoreCoverageError(rows) : null
+  const hasErrors = isScore && (coverageError !== null || rows.some((r) => scoreSourceError(r.source)))
+
   const pointsOf = (letter: string) => {
     const g = grades.find((x) => x.letter === letter)
     return g ? twoDecimals(g.points) : ''
@@ -102,7 +128,7 @@ export default function GradeTablesPage() {
   }
 
   async function save() {
-    if (!detail) return
+    if (!detail || hasErrors) return
     setMessage(null)
     try {
       const saved = await api<Detail>(`/api/grade-tables/${detail.id}`, {
@@ -141,10 +167,11 @@ export default function GradeTablesPage() {
   // "Diğer üniversite" hücreleri: tablonun not sistemine göre bir ya da iki kutu.
   function sourceInputs(system: GradeSystem, r: EditRow, i: number) {
     if (system === 'SCORE') {
+      const error = scoreSourceError(r.source)
       return (
         <TableCell align="center">
-          <TextField size="small" value={r.source} placeholder="90-100 ya da DEVAMSIZ"
-            onChange={(e) => updateRow(i, 'source', e.target.value)} sx={{ width: 200 }} />
+          <TextField size="small" value={r.source} placeholder="90-100 ya da DEVAMSIZ" error={error !== null}
+            helperText={error} onChange={(e) => updateRow(i, 'source', e.target.value)} sx={{ width: 200 }} />
         </TableCell>
       )
     }
@@ -179,7 +206,9 @@ export default function GradeTablesPage() {
           size="small"
           label="Tablo"
           value={selectedId ?? ''}
-          onChange={(e) => setSelectedId(Number(e.target.value))}
+          onChange={(e) => {
+            if (canLeave()) setSelectedId(Number(e.target.value))
+          }}
           sx={{ minWidth: 300 }}
         >
           {tables.map((t) => (
@@ -188,7 +217,7 @@ export default function GradeTablesPage() {
             </MenuItem>
           ))}
         </TextField>
-        <Button variant="contained" onClick={() => setNewOpen(true)}>
+        <Button variant="contained" onClick={() => canLeave() && setNewOpen(true)}>
           + Yeni Puan Tablosu Ekle
         </Button>
       </Box>
@@ -254,12 +283,17 @@ export default function GradeTablesPage() {
               </TableBody>
             </Table>
           </Paper>
+          {coverageError && (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              Puan aralıkları 0-100 arasını eksiksiz ve çakışmadan kapsamalı: {coverageError}
+            </Alert>
+          )}
 
           <Box sx={{ display: 'flex', gap: 2, mb: 1 }}>
             <Button variant="outlined" onClick={() => setRows([...rows, emptyEditRow()])}>
               + Satır ekle
             </Button>
-            <Button variant="contained" onClick={save}>
+            <Button variant="contained" onClick={save} disabled={hasErrors}>
               Kaydet
             </Button>
           </Box>

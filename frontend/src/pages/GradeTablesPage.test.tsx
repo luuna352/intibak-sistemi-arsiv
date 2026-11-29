@@ -1,0 +1,99 @@
+// GradeTablesPage testleri: 100'lük aralıkta anında uyarı, kapsama uyarısı ve kaydedilmemiş değişiklik sorusu
+// (FE-C-16, FE-C-17, AC-06, AC-07).
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import GradeTablesPage from './GradeTablesPage'
+
+const row = (min: number, max: number, targetLetter: string) => ({
+  sourceLetter: null,
+  sourceMin: min,
+  sourceMax: max,
+  targetLetter,
+  targetPoints: 0,
+})
+const base = { description: null, createdByName: 'Sekreter', createdAt: '2026-11-01T00:00:00Z', updatedByName: null, updatedAt: null }
+const tables = {
+  1: { ...base, id: 1, code: 'PT1', name: "100'lük", system: 'SCORE', rows: [row(90, 100, 'AA'), row(0, 89, 'FF')] },
+  2: { ...base, id: 2, code: 'PT2', name: 'Harf', system: 'LETTER', rows: [{ ...row(0, 0, 'AA'), sourceLetter: 'A1', sourceMin: null, sourceMax: null }] },
+}
+
+function renderPage() {
+  const fetch = vi.fn().mockImplementation((path: string, init?: RequestInit) => {
+    const body = (value: unknown) => Promise.resolve(new Response(JSON.stringify(value)))
+    if (path === '/api/grade-tables') {
+      return body(Object.values(tables).map((t) => ({ id: t.id, code: t.code, name: t.name, system: t.system, rowCount: t.rows.length })))
+    }
+    if (path === '/api/grade-tables/yalova-grades') return body([{ letter: 'AA', points: 4 }, { letter: 'FF', points: 0 }])
+    if (init?.method === 'PUT') return body(tables[1])
+    return body(tables[Number(path.split('/').pop()) as 1 | 2])
+  })
+  vi.stubGlobal('fetch', fetch)
+  render(<GradeTablesPage />)
+  const puts = () => fetch.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'PUT')
+  return { puts }
+}
+
+async function chooseTable(name: RegExp) {
+  await userEvent.click(screen.getByRole('combobox', { name: 'Tablo' }))
+  await userEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name }))
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  vi.restoreAllMocks()
+})
+
+describe('GradeTablesPage', () => {
+  it('aralığa harf ya da ondalık yazılınca anında uyarır ve kaydetmez', async () => {
+    const { puts } = renderPage()
+    const box = await screen.findByDisplayValue('0-89')
+    await userEvent.clear(box)
+    await userEvent.type(box, '0-8a')
+    expect(screen.getByText('Aralık tam sayı olmalı (örn. 85-89)')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled()
+
+    await userEvent.clear(box)
+    await userEvent.type(box, '0-88.5')
+    expect(screen.getByText('Aralık tam sayı olmalı (örn. 85-89)')).toBeInTheDocument()
+    expect(puts()).toHaveLength(0)
+  })
+
+  it('boşta kalan puanı tablonun altında yazar (AC-06)', async () => {
+    renderPage()
+    const box = await screen.findByDisplayValue('0-89')
+    await userEvent.clear(box)
+    await userEvent.type(box, '0-88')
+    expect(screen.getByText(/89 puan hiçbir nota karşılık gelmiyor/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled()
+
+    await userEvent.type(box, '{Backspace}9')
+    expect(screen.queryByText(/hiçbir nota karşılık gelmiyor/)).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Kaydet' })).toBeEnabled()
+  })
+
+  it('kaydedilmemiş değişiklik varken başka tabloya geçmeden sorar (AC-07)', async () => {
+    renderPage()
+    const box = await screen.findByDisplayValue('0-89')
+    await userEvent.clear(box)
+    await userEvent.type(box, '0-88')
+
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    await chooseTable(/PT2/)
+    expect(confirm).toHaveBeenCalledWith('Değişiklikler kaybolacak, emin misiniz?')
+    expect(screen.getByDisplayValue('0-88')).toBeInTheDocument()
+
+    confirm.mockReturnValue(true)
+    await chooseTable(/PT2/)
+    expect(await screen.findByDisplayValue('A1')).toBeInTheDocument()
+  })
+
+  it('değişiklik yoksa sormadan geçer', async () => {
+    renderPage()
+    await screen.findByDisplayValue('0-89')
+    const confirm = vi.spyOn(window, 'confirm')
+    await chooseTable(/PT2/)
+    expect(await screen.findByDisplayValue('A1')).toBeInTheDocument()
+    expect(confirm).not.toHaveBeenCalled()
+  })
+})
