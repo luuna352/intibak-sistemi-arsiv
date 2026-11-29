@@ -21,7 +21,7 @@ import Typography from '@mui/material/Typography'
 import { api } from '../api/client'
 import ContentImportDialog, { type ContentProposal } from '../curriculum/ContentImportDialog'
 import PlanCourseRow from '../curriculum/PlanCourseRow'
-import { topicCount, type EditRow } from '../curriculum/planRow'
+import type { EditRow } from '../curriculum/planRow'
 import { useActiveYear } from '../settings/activeYear'
 
 // Backend'deki CurriculumService kayıtlarıyla aynı alanlar.
@@ -164,9 +164,6 @@ export default function PlansPage() {
   const [uploadYear, setUploadYear] = useState('')
   const [uploadFile, setUploadFile] = useState<File | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
-  // İçeriği düzenlenen satır (key) ve pencerede yazılan metin; "Tamam" ile satıra geçer, "Kaydet" ile kalıcı olur.
-  const [contentKey, setContentKey] = useState<number | null>(null)
-  const [contentText, setContentText] = useState('')
   const [importOpen, setImportOpen] = useState(false)
   // Konuları açık olan satırlar (key). Soldaki oka basınca satır eklenir/çıkar; sadece görünüm, kayda girmez.
   const [openKeys, setOpenKeys] = useState<Set<number>>(new Set())
@@ -228,12 +225,6 @@ export default function PlansPage() {
 
   const deleteRow = useCallback((key: number) => {
     setRows((prev) => prev.filter((r) => r.key !== key))
-  }, [])
-
-  // "N konu / Ekle": içerik penceresini o satırın metniyle açar.
-  const editContent = useCallback((row: EditRow) => {
-    setContentKey(row.key)
-    setContentText(row.content)
   }, [])
 
   function addRow() {
@@ -427,7 +418,7 @@ export default function PlansPage() {
               <TableBody>
                 {visible.map((r) => (
                   <PlanCourseRow key={r.key} row={r} semesters={SEMESTERS[tab]} open={openKeys.has(r.key)} onChange={updateRow}
-                    onToggle={toggleOpen} onEditContent={editContent} onDelete={deleteRow} />
+                    onToggle={toggleOpen} onDelete={deleteRow} />
                 ))}
               </TableBody>
               {totals.length > 0 && (
@@ -471,32 +462,6 @@ export default function PlansPage() {
           </Typography>
         </>
       )}
-
-      <Dialog open={contentKey !== null} onClose={() => setContentKey(null)} fullWidth maxWidth="md">
-        <DialogTitle>
-          Ders içeriği · {rows.find((r) => r.key === contentKey)?.code} {rows.find((r) => r.key === contentKey)?.name}
-        </DialogTitle>
-        <DialogContent>
-          <TextField multiline minRows={10} fullWidth value={contentText} sx={{ mt: 1 }}
-            label={`Konular (her satır bir konu) · ${topicCount(contentText)} konu`}
-            placeholder={'Örnek:\nDiziler ve bağlı listeler\nYığın ve kuyruk\nAğaçlar'}
-            onChange={(e) => setContentText(e.target.value)} />
-          <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-            İntibak formunda bu ders seçilince konular içerik karşılaştırmasına kendiliğinden gelir. Değişiklik planın
-            "Kaydet" düğmesiyle kalıcı olur. Excel tekrar yüklenirse içerik, kodu ve adı aynı olan derste korunur.
-          </Typography>
-        </DialogContent>
-        <DialogActions>
-          <Button onClick={() => setContentKey(null)}>Vazgeç</Button>
-          <Button variant="contained"
-            onClick={() => {
-              setRows(rows.map((r) => (r.key === contentKey ? { ...r, content: contentText } : r)))
-              setContentKey(null)
-            }}>
-            Tamam
-          </Button>
-        </DialogActions>
-      </Dialog>
 
       {detail && (
         <ContentImportDialog planId={detail.id} open={importOpen} onClose={() => setImportOpen(false)}

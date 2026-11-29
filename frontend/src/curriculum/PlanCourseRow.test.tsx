@@ -1,5 +1,5 @@
 // PlanCourseRow testleri: ders kodu yazılırken büyük harfe çevrilir (FE-C-18); yarıyıl sadece sekmenin sınıfının
-// yarıyıllarından seçilir (FE-C-19).
+// yarıyıllarından seçilir (FE-C-19); içerik sadece gösterilir, düzenlenmez.
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
@@ -14,12 +14,13 @@ const empty: EditRow = {
   theory: '', practice: '', credit: '3', ects: '5', content: '',
 }
 
-function Harness({ semesters = ['1', '2'] }: { semesters?: string[] }) {
-  const [row, setRow] = useState(empty)
+function Harness({ semesters = ['1', '2'], content = '' }: { semesters?: string[]; content?: string }) {
+  const [row, setRow] = useState({ ...empty, content })
+  const [open, setOpen] = useState(false)
   return (
     <Table>
       <TableBody>
-        <PlanCourseRow row={row} semesters={semesters} open={false} onToggle={vi.fn()} onEditContent={vi.fn()} onDelete={vi.fn()}
+        <PlanCourseRow row={row} semesters={semesters} open={open} onToggle={() => setOpen(!open)} onDelete={vi.fn()}
           onChange={(_, field, value) => setRow((r) => ({ ...r, [field]: value }))} />
       </TableBody>
     </Table>
@@ -38,6 +39,19 @@ describe('PlanCourseRow', () => {
     await userEvent.click(screen.getAllByRole('combobox')[0])
     const options = within(screen.getByRole('listbox')).getAllByRole('option').map((o) => o.textContent)
     expect(options).toEqual(['3', '4'])
+  })
+
+  it('içeriği sadece gösterir: "2 konu" konuları açar, düzenleme kutusu yok', async () => {
+    render(<Harness content={'Diziler\nAğaçlar'} />)
+    await userEvent.click(screen.getByRole('button', { name: '2 konu' }))
+    expect(screen.getByText('Ağaçlar')).toBeInTheDocument()
+    expect(screen.queryByRole('textbox', { name: /Konular/ })).not.toBeInTheDocument()
+  })
+
+  it('içeriği olmayan derste düğme yok, "İçerik yok" yazar', () => {
+    render(<Harness />)
+    expect(screen.getByText('İçerik yok')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ekle' })).not.toBeInTheDocument()
   })
 
   it('havuz sekmesinde sadece "Havuz" seçilebilir', async () => {

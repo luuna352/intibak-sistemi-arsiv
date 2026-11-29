@@ -23,7 +23,6 @@ type Props = {
   open: boolean
   onChange: (key: number, field: keyof EditRow, value: string) => void
   onToggle: (key: number) => void
-  onEditContent: (row: EditRow) => void
   onDelete: (key: number) => void
 }
 
@@ -33,7 +32,7 @@ type Props = {
  * yeniden çizilir; seçmeli havuzu gibi kalabalık sekmelerde yazma gecikmesi kalkar. Bunun çalışması için sayfanın
  * verdiği fonksiyonlar (onChange vb.) her çizimde aynı kalmalı (PlansPage'de useCallback).
  */
-function PlanCourseRow({ row: r, semesters, open, onChange, onToggle, onEditContent, onDelete }: Props) {
+function PlanCourseRow({ row: r, semesters, open, onChange, onToggle, onDelete }: Props) {
   return (
     // Fragment: ders satırı ve (açıksa) altındaki konular satırı birlikte döner.
     <Fragment>
@@ -121,10 +120,17 @@ function PlanCourseRow({ row: r, semesters, open, onChange, onToggle, onEditCont
           </TableCell>
         ))}
         <TableCell>
-          {/* Dersin içeriği (kural 5): formda bu ders seçilince konular kendiliğinden gelir. */}
-          <Button size="small" sx={{ whiteSpace: 'nowrap' }} onClick={() => onEditContent(r)}>
-            {topicCount(r.content) > 0 ? `${topicCount(r.content)} konu` : 'Ekle'}
-          </Button>
+          {/* Dersin içeriği (kural 5): formda bu ders seçilince konular kendiliğinden gelir. Burada düzenlenmez,
+              sadece gösterilir; içerik üniversitenin ders içerik belgesinden ("İçerik belgesi yükle") gelir. */}
+          {topicCount(r.content) > 0 ? (
+            <Button size="small" sx={{ whiteSpace: 'nowrap' }} onClick={() => onToggle(r.key)}>
+              {topicCount(r.content)} konu
+            </Button>
+          ) : (
+            <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
+              İçerik yok
+            </Typography>
+          )}
         </TableCell>
         <TableCell>
           <IconButton size="small" aria-label="Dersi sil" onClick={() => onDelete(r.key)}>
@@ -133,7 +139,7 @@ function PlanCourseRow({ row: r, semesters, open, onChange, onToggle, onEditCont
         </TableCell>
       </TableRow>
       {open && (
-        // Konular satırı: bütün sütunları kaplar, konular numaralı liste. Düzenleme "N konu" penceresinden.
+        // Konular satırı: bütün sütunları kaplar, konular numaralı liste (salt okunur).
         <TableRow sx={{ bgcolor: 'action.hover' }}>
           <TableCell colSpan={COLUMN_COUNT}>
             {topicCount(r.content) === 0 ? (
