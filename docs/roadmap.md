@@ -115,6 +115,19 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 - Test planında "sonra" olarak ayrılan işler: mutation testi, property-based test, erişilebilirlik taraması.
 - Listede olmayan ama bilinen hata: Word arşivinden silme yok.
 
+## Açık kalanlar
+
+Bir adım biterken yapılmadan bırakılan ya da başka adıma taşınan işler. Taşındığı adım bitince buradan silinir.
+
+| # | Konu | Nerede bulundu | Ne olacak |
+|---|---|---|---|
+| A1 | Bozuk istekte (2026.5, `"abc"`, bozuk JSON, boş gövde) sunucu 400 dönüyor ama Türkçe mesaj vermiyor. Ekran bu değerleri göndermiyor | AY-07 (1.1) | 0.5'te bütün ekranlar için birlikte |
+| A2 | Aktif yıl ekranında kaydetmeden başka sayfaya geçince uyarı yok | AY-17 (1.1) | İstek listesinde yok, yapılmadı. 1.3'teki "Değişiklikler kaybolacak" uyarısı ortak yapılırsa buraya da eklenip eklenmeyeceğine karar verilir |
+| A3 | Aktif yıl değişirken aynı anda kayıt açılırsa kayıt hangi yılı alır | CC-04 (1.1) | 4.3 |
+| A4 | Pencere daraltılınca üst çubuktaki aktif yıl ve kullanıcı adı tamamen kayboluyor | 1.1 testi | 1.2 (ad) ve 4.1 (üst çubuk) |
+| A5 | Girişsiz değiştirme isteği 401 yerine 403 alıyor (CSRF kontrolü önce çalışıyor). İstek yine reddediliyor | AY-08 (1.1) | Küçük; değiştirilmesi gerekip gerekmediğine karar verilir |
+| A6 | 2000–2100 yıl sınırı sadece aktif yılda denendi; plan yılında ve kaydın yılında denenmedi | YR-01…04 (1.1) | 1.4 (plan yılı), 2.1 (kayıt yılı) |
+
 ## Açık sorular
 
 | # | Soru | Beklettiği adım |
