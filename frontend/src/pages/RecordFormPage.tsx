@@ -21,8 +21,6 @@ import RecordExports from '../records/RecordExports'
 import SameStudentRecords from '../records/SameStudentRecords'
 import { EMPTY_PENDING, uploadPending, type PendingDocuments } from '../records/documents'
 import {
-  DEPARTMENT_LANGUAGE_OPTIONS,
-  PREP_OPTIONS,
   applySuggestions,
   statusColor,
   toEditMatch,
@@ -217,7 +215,7 @@ export default function RecordFormPage() {
   useEffect(() => {
     // Kayıt yeni açıldı ve hiçbir şey değişmedi: kayıttaki sonuç gösterilir, yeniden hesaplanmaz. Not tablosu
     // sonradan değişse bile komisyonun onayladığı notlar ve sınıf ekranda (ve Word'de) aynı kalır.
-    const now = [form.transferType, form.prepStatus, form.departmentLanguage, gradeTableId, sources, matches, scale]
+    const now = [form.transferType, gradeTableId, sources, matches, scale]
     if (loaded.current && now.every((v, i) => v === loaded.current?.[i])) return
     loaded.current = null
     const timer = setTimeout(() => {
@@ -227,9 +225,6 @@ export default function RecordFormPage() {
         method: 'POST',
         body: {
           transferType: form.transferType || null,
-          // Hazırlık şartı (kural 2b) önizlemede de hesaba girer.
-          prepStatus: form.prepStatus,
-          departmentLanguage: form.departmentLanguage,
           gradeTableId: gradeTableId === '' ? null : Number(gradeTableId),
           sourceCourses: list.map(toSourceInput),
           gradeScale: scaleToSend(scale),
@@ -252,7 +247,7 @@ export default function RecordFormPage() {
         })
     }, 500)
     return () => clearTimeout(timer)
-  }, [form.transferType, form.prepStatus, form.departmentLanguage, gradeTableId, sources, matches, scale])
+  }, [form.transferType, gradeTableId, sources, matches, scale])
 
   // Geçerli sınıf: komisyon karar verdiyse o, vermediyse sistemin önerisi. Plan önerisi bu sınıfa göre yapılır.
   const decided = PLACEMENTS.find((p) => p.value === placementChoice)
@@ -294,8 +289,7 @@ export default function RecordFormPage() {
     setEvaluation(d.evaluation)
     setOutdated(d.resultOutdated)
     // Canlı hesap bu değerlerle tetiklenmesin (yukarıdaki useEffect aynı sırayla karşılaştırır).
-    loaded.current = [editForm.transferType, editForm.prepStatus, editForm.departmentLanguage, editTable,
-      editSources, editMatches, editScale]
+    loaded.current = [editForm.transferType, editTable, editSources, editMatches, editScale]
     setPlacementChoice(
       d.placementClassLevel !== null && d.placementSemester !== null ? `${d.placementClassLevel}-${d.placementSemester}` : "",
     )
@@ -456,29 +450,11 @@ export default function RecordFormPage() {
               </MenuItem>
             ))}
           </TextField>
-          {/* Kural 2b: karşı ders İngilizceyse bu iki bilgiden biri şartı sağlamalı (transkriptte yazar). */}
-          <TextField select label="İngilizce hazırlık" value={form.prepStatus} onChange={set('prepStatus')}
-            disabled={cancelled} helperText="Sınavla muaf olan da 'Geçti' sayılır">
-            {PREP_OPTIONS.map((o) => (
-              <MenuItem key={o.value} value={o.value}>
-                {o.label}
-              </MenuItem>
-            ))}
-          </TextField>
           <TextField select label="Eğitim-öğretim yılı" value={yearValue} onChange={set('academicStartYear')}
             disabled={cancelled} helperText="Word formunun başındaki yıl; yeni kayıtta aktif yıl gelir">
             {yearOptions(activeYear?.startYear, yearValue).map((y) => (
               <MenuItem key={y} value={String(y)}>
                 {y}-{y + 1}
-              </MenuItem>
-            ))}
-          </TextField>
-          <TextField select label="Geldiği bölümün eğitim dili" value={form.departmentLanguage}
-            onChange={set('departmentLanguage')} disabled={cancelled}
-            helperText="En az %30 İngilizceyse hazırlık şartı aranmaz">
-            {DEPARTMENT_LANGUAGE_OPTIONS.map((o) => (
-              <MenuItem key={o.value} value={o.value}>
-                {o.label}
               </MenuItem>
             ))}
           </TextField>
