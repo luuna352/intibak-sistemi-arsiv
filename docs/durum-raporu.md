@@ -14,10 +14,10 @@ Yol haritasında 32 adım var.
 
 | Durum | Sayı | Adımlar |
 |---|---|---|
-| ✅ Bitti ve test sitesinde denendi | 6 | 0.1, 0.2, 1.1, 1.2, 1.7, 2.2 |
+| ✅ Bitti ve test sitesinde denendi | 7 | 0.1, 0.2, 1.1, 1.2, 1.7, 2.2, 2.3 |
 | 🔶 Yarım (kalan kısmı bir soruyu bekliyor) | 3 | 1.3, 1.4, 2.1 |
-| ⬜ Başlanmadı, soru bekliyor | 5 | 1.5 (S11), 1.6 (S4), 2.4 (S4), 2.5 (S3), 3.5 (S1, S2) |
-| ⬜ Başlanmadı, soru beklemiyor | 18 | 0.3, 0.4, 0.5, 2.3, 2.6, 3.1–3.4, 3.6, 4.1–4.3, 5.1–5.5 |
+| ⬜ Başlanmadı, soru bekliyor | 6 | 1.5 (S11), 1.6 (S4), 2.4 (S4), 2.5 (S3), 2.6 (S13), 3.5 (S1, S2) |
+| ⬜ Başlanmadı, soru beklemiyor | 16 | 0.3, 0.4, 0.5, 3.1–3.4, 3.6, 4.1–4.3, 5.1–5.5 |
 
 Çalışma şekli:
 - Her ekran test sitesinde (frontend 5176, backend 8081, test veritabanı `intibak_sistemi_test`) baştan sona denenir.
@@ -80,6 +80,12 @@ Kullanıcılar, Aktif yıl, Not tabloları ve Ders planları ekranlarında Enter
 ### 2.2 Yıldızlar ve geçici yazılar ✅
 Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 
+### 2.3 İngilizce hazırlık ve bölüm dili ✅
+- Formdan "İngilizce hazırlık" ve "Geldiği bölümün eğitim dili" alanları kalktı.
+- Hazırlık şartı (kural 2b) hesaptan kalktı: İngilizce karşı derste artık "Hazırlık şartı" uyarısı çıkmıyor.
+- Kurallar belgesinde kural 2b "kaldırıldı" olarak işaretlendi.
+- Eski kayıtlardaki değerler veritabanında duruyor (A15).
+
 ### Testler
 - API ile ve ekranda denendi:
   - GT-01…19 (not tabloları),
@@ -100,10 +106,9 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 | 0.5 | Bütün ekranlar için ortak uyarı yapısı; bozuk JSON ve tarih için Türkçe hata mesajı | Sırası gelmedi |
 | 1.5 | Kayıt türleri Ayarlar'dan eklenir | S11 |
 | 1.6 | Üniversite / fakülte / bölüm listesi | S4 |
-| 2.3 | "İngilizce hazırlık" ve "bölümün eğitim dili" alanları kalkar, kural 2b kalkar | Sıradaki iş |
 | 2.4 | Üniversite / fakülte / bölüm yazarak aranır | 1.6'ya bağlı (S4) |
 | 2.5 | Yıl ve plan seçimi kalkar, sınıf seçilir, plan otomatik gelir | S3 |
-| 2.6 | Sadece ad düzeltilip kaydedilince notun değişmesi hatası | Sırası gelmedi |
+| 2.6 | Sadece ad düzeltilip kaydedilince notun değişmesi hatası | S13 (ne zaman yeniden hesaplanacağı karar ister) |
 | 3.1–3.4 | Eşleştirme ekranının Word formu gibi karşılıklı satırlarla yeniden yapılması, otomatik tamamlama, onay tiki, üstte sabit kredi/sınıf paneli | Sırası gelmedi (en büyük iş) |
 | 3.5 | AKTS / kredi uyumu kırmızı | S1, S2 |
 | 3.6 | Eşleştirme kuralları ve not çevirme testleri | Sırası gelmedi |
@@ -124,6 +129,7 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 | S10 | "Grup" sadece seçmelide kalırsa 8. dönemdeki "İME'ye gidenler / gitmeyenler" ayrımı nerede tutulacak? Teknik / Sosyal ayrımında bugünkü havuzlar ("5-6. yarıyıl teknik seçmeli", "7-8. yarıyıl teknik seçmeli", "sosyal seçmeli", "üniversite seçmeli") nasıl eşlenecek? | 1.4 |
 | S11 | Ayarlar'dan eklenen yeni kayıt türü sınıf/dönem önerisinde nasıl davranacak: krediye göre mi, sabit sınıf/dönem mi? | 1.5 |
 | S12 | Kayıt tarihinin alt sınırı ne olsun (bugün 1900 kabul ediliyor)? Kayıt tarihi boş bırakılabilir mi? | 2.1 |
+| S13 | Kayıt yeniden kaydedilince notlar şu anki not tablosuyla baştan hesaplanıyor; tablo o arada değiştiyse sadece ad düzeltilse bile not değişiyor. Öneri: hesaba giren hiçbir şey değişmediyse saklanan not ve sınıf kalsın; yeni tabloyla hesap için formdaki bilgi kutusuna "Şu anki tablolarla yeniden hesapla" düğmesi konsun. Uygun mu? Bir satır değişince sadece o satır mı, bütün kayıt mı yeniden hesaplansın? | 2.6 |
 
 Cevaplananlar:
 - **S6:** İki rol aynı adı alamaz.
@@ -147,15 +153,15 @@ Cevaplananlar:
 | A12 | "Excel'e aktar" düğmesi kalktı ama sunucudaki adresi duruyor | Sonra silinir |
 | A13 | Ders kodunun ortasında harf düzeltilince imleç sona atlıyor | Küçük |
 | A14 | UP-21, LEN-15, IT-10 test sitesinde dosya yüklenerek denenmedi (birim testleri var) | 0.3 |
+| A15 | Hazırlık ve bölüm dili formdan ve hesaptan kalktı ama veritabanı kolonları ve API alanları duruyor | Sonra migration ile silinir |
 
 ## Sıradaki işler
 
 Sırayla:
-1. 2.3 (hazırlık ve bölüm dili alanları, kural 2b).
-2. 2.6 (ad düzeltilince notun değişmesi).
-3. 3.1–3.4 ve 3.6 (eşleştirme ekranı).
-4. 4.x (genel arayüz).
-5. 0.3–0.5 (altyapı).
-6. 5.x (sunum ve tez).
+1. 3.1–3.4 ve 3.6 (eşleştirme ekranı).
+2. 4.x (genel arayüz).
+3. 0.3–0.5 (altyapı).
+4. 5.x (sunum ve tez).
+5. Sorular cevaplanınca bekleyen adımlar (1.3, 1.4, 1.5, 2.1, 2.5, 2.6, 3.5).
 
 Sorular cevaplandıkça bekleyen adımlar araya alınır.

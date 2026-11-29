@@ -460,23 +460,22 @@ yapıldıktan sonraki durumdur.
 | DT-05 | `2026-02-30` | 400 | Spring 400 döner, mesaj Türkçe değil | ❗ (NUM-09 ile aynı kök) |
 | DT-06 | Boş | Kabul mü? (istek: "tüm alanlar zorunlu") | Kabul | ❓ |
 
-### 4.6 Eşleştirme kuralları: decision table (kural 1, 2, 2b, 3, 4, 5, 5b)
+### 4.6 Eşleştirme kuralları: decision table (kural 1, 2, 3, 4, 5, 5b)
 
-Koşullar ve sonuçlar `MatchCalculator.evaluate` ve `basis` metodundan. "Hazırlık OK" = öğrenci hazırlığı geçmiş **ya
-da** bölümü en az %30 İngilizce. Bir sütun = bir test case.
+Koşullar ve sonuçlar `MatchCalculator.evaluate` ve `basis` metodundan. Bir sütun = bir test case. Kural 2b (hazırlık
+şartı) `0022f81` ile kalktı: D4 ve D5 artık D3 ile aynı sonucu verir (uyarı yok, "sayılır" önerisi).
 
 | Koşul / Sonuç | D1 | D2 | D3 | D4 | D5 | D6 | D7 | D8 | D9 | D10 |
 |---|---|---|---|---|---|---|---|---|---|---|
 | Yalova dersi İngilizce | H | E | H | H | H | H | H | E | H | H |
 | Karşı ders İngilizce | H | H | E | E | E | H | H | E | H | H |
-| Hazırlık OK | – | – | E | H | Bilinmiyor | – | – | E | – | – |
 | Yalova dersi Türk Dili / Atatürk / İnkılap | H | H | H | H | H | E | H | H | H | H |
 | Ad aynı (normalize) | E | H | H | H | H | – | H | E | H | H |
 | Yalova dersinin içeriği var | – | E | E | E | E | – | E | – | H | E |
 | Not başarısız (FD/FF/DZ) | H | H | H | H | H | H | H | H | H | E |
 | **basis** | SAME_NAME | CONTENT | CONTENT | CONTENT | CONTENT | COMMON_COURSE | CONTENT | SAME_NAME | CONTENT | CONTENT |
-| **Uyarı** | – | Dil (kural 1) | – | Hazırlık | Hazırlık "bilgi girilmeli" | – | – | – | 5b "içeriği yok" | Başarısız not |
-| **suggestCounted** | E | H | E | H | H | E | E | E | H | H |
+| **Uyarı** | – | Dil (kural 1) | – | – (eskiden hazırlık) | – (eskiden hazırlık "bilgi girilmeli") | – | – | – | 5b "içeriği yok" | Başarısız not |
+| **suggestCounted** | E | H | E | E | E | E | E | E | H | H |
 
 Ek durumlar (EG):
 
@@ -673,24 +672,10 @@ cd C:\projeler\intibak-sistemi\backend
 | `place` | DGS / < 30 / ≤ 60 / > 60 | PL-* |
 | `normalizeName` | `null` / Roma rakamı var / yok | NM-* |
 
-### 5.4 MC/DC: `englishCondition` (Aniche)
+### 5.4 MC/DC: `englishCondition` (kaldırıldı)
 
-`prep == PASSED || department.isEnglish()` → null (şart tutuyor). Değilse `prep` ya da `department` bilinmiyorsa
-"bilgi girilmeli", değilse "şart tutmuyor". MC/DC: her koşulun sonucu **tek başına** değiştirdiği gösterilmeli.
-
-| Test | prep | department | Beklenen |
-|---|---|---|---|
-| MC-1 | PASSED | TR | null |
-| MC-2 | NOT_TAKEN | EN30 | null |
-| MC-3 | NOT_TAKEN | TR | "şart tutmuyor" |
-| MC-4 | UNKNOWN | TR | "bilgi girilmeli" |
-| MC-5 | NOT_TAKEN | UNKNOWN | "bilgi girilmeli" |
-| MC-6 | null | null | "bilgi girilmeli" |
-| MC-7 | PASSED | UNKNOWN | null (hazırlık geçtiyse bölüm dili sorulmaz) |
-| MC-8 | NOT_TAKEN | EN100 | null |
-
-> ❓ İstek listesine göre "İngilizce hazırlık" alanı tamamen kaldırılacak. Bu, kural 2b'yi değiştirir. Karar
-> netleşince bu tablo güncellenir ya da silinir.
+Kural 2b kalktığı için `englishCondition` silindi (`0022f81`); MC-1…MC-8 artık uygulanmıyor. MC/DC örneği tez için
+başka bir bileşik koşulla (ör. `basis` ya da not çevirme) yazılabilir.
 
 ### 5.5 Mutation testing (PIT)
 
@@ -735,7 +720,7 @@ Hedef: `MatchCalculator` ve `TcNo` için mutation score ≥ %85. `pitest-maven` 
 | IT-01 | Kayıt oluştur → aç | Bütün alanlar, ders listesi, satırlar, konular, not tablosu aynen geri gelir (round-trip) | | ⬜ |
 | IT-02 | **V19:** ders listesinin sırası değiştirilip kaydedilir | Eşleştirme satırındaki karşı ders hâlâ **aynı derse** bağlı (sıra kaymıyor) | R5 | ⬜ |
 | IT-03 | Listeden ders silinir | O dersi içeren satırlardan da çıkar | | ⬜ |
-| IT-04 | **V17:** kayıt kaydedilir → Ayarlar'da PT1 değiştirilir → kayıt açılır | Saklanan not ve sınıf **değişmez**; formda "tablo değişti" bilgisi | R8 | ⬜ |
+| IT-04 | **V17:** kayıt kaydedilir → Ayarlar'da PT1 değiştirilir → kayıt açılır | Saklanan not ve sınıf **değişmez**; formda "tablo değişti" bilgisi. Açıldıktan sonra sadece ad düzeltilip kaydedilince not yeni tabloyla yeniden hesaplanıyor (roadmap 2.6, soru S13) | R8 | ⬜ |
 | IT-05 | IT-04'ten sonra Word | Word saklanan değerleri kullanır | R3, R8 | ⬜ |
 | IT-06 | Kaydetme sırasında bir satır hatalı (sayıldı + not yok) | **Hiçbir şey kaydedilmez** (transaction rollback): kayıt, liste, belge | | ⬜ |
 | IT-07 | Word iki kez alınır | Arşivde sürüm 1 ve 2 | | ⬜ |
@@ -1004,11 +989,11 @@ edildi; bulunanlar:
 
 | # | Çelişki | Kaynaklar | Durum |
 |---|---|---|---|
-| Ç1 | Kural 2b (hazırlık şartı) ↔ "hazırlık alanı kaldırılsın" | `eslestirme-kurallari.md` ↔ istek 2 | Açık soru |
+| Ç1 | Kural 2b (hazırlık şartı) ↔ "hazırlık alanı kaldırılsın" | `eslestirme-kurallari.md` ↔ istek 2 | ✅ Kural 2b kaldırıldı (`0022f81`, `0679fce`) |
 | Ç2 | Kural 6 "kredi kuralı uygulanmaz" ↔ "%60–70 karşılamıyorsa eşleşme engellensin" | ↔ istek 4 | Açık soru (roadmap S1) |
 | Ç3 | Kural 8 "her şey öneri, komisyon değiştirebilir" ↔ "uyumsuz dersin eşleşmesine izin verilmeyecek" | ↔ istek 4 | Açık soru (roadmap S2) |
 | Ç4 | Formda plan/yıl seçimi var ↔ "sadece sınıf seçilsin, plan otomatik" | ↔ istek 2 | Açık soru (roadmap S3) |
-| Ç5 | "Bölümün eğitim dili" alanı ↔ "Word'de karşılığı olmayan alanlar çıkarılsın" | ↔ istek 2 | Açık soru |
+| Ç5 | "Bölümün eğitim dili" alanı ↔ "Word'de karşılığı olmayan alanlar çıkarılsın" | ↔ istek 2 | ✅ Alan formdan kalktı (`0679fce`) |
 | Ç6 | Geçiş türleri sabit (enum + DB CHECK) ↔ "Ayarlar'dan dinamik eklensin" | V5 ↔ istek 2 | Açık soru |
 | Ç7 | DGS = 5. dönem kesin değil | `eslestirme-kurallari.md` Teyit | Açık soru |
 | Ç8 | Kayıt tarihi zorunlu mu? (istek: "tüm alanlar zorunlu") | DT-06 | Açık soru |

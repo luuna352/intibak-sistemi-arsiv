@@ -75,10 +75,10 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 |---|---|---|---|
 | 2.1 | Form alanlarının anında uyarıları: TC algoritması yazarken çalışır, kayıt tarihi bugünden ileri olamaz | 4.1 (TC-01…14), LEN-01…03, LEN-17, LEN-18, DT-01…06, FE-C-04…08, AC-01, AC-02, SEC-08, SEC-09 | 🔶 TC algoritması yazarken çalışıyor; kayıt tarihi bugünden ileri olamıyor (ekran ve sunucu); boş zorunlu alanlar Kaydet'te kırmızı; negatif / hatalı kredi ve AKTS anında kırmızı. Kalan: S12 (DT-04, DT-06); LEN-01…03 test sitesinde denenmedi |
 | 2.2 | Yıldızlar ve test yazıları kalkar | FE-C-07 | ✅ `9713705` |
-| 2.3 | "İngilizce hazırlık" ve "bölümün eğitim dili" alanları kalkar; kural 2b kaldırılır, kurallar belgesi güncellenir | 5.4 ve 4.6'daki hazırlık testleri güncellenir | ⬜ |
+| 2.3 | "İngilizce hazırlık" ve "bölümün eğitim dili" alanları kalkar; kural 2b kaldırılır, kurallar belgesi güncellenir | 5.4 ve 4.6'daki hazırlık testleri güncellenir | ✅ `0022f81` hesaptan, `0679fce` formdan kalktı; veritabanı kolonları duruyor (A15) |
 | 2.4 | Üniversite / fakülte / bölüm yazarak aranır (1.6'ya bağlı) | Yazılacak | ⬜ |
 | 2.5 | Yıl ve plan seçimi kalkar: kullanıcı sınıfı seçer, plan otomatik gelir ve salt okunur etiketle gösterilir; DGS → 3. sınıf (S3'e bağlı) | PL-09, PL-10, IT-09, AC-03 | ⬜ |
-| 2.6 | Bilinen hata: sadece ad düzeltilip kaydedilince notun değişmesi | IT-04 | ⬜ |
+| 2.6 | Bilinen hata: sadece ad düzeltilip kaydedilince notun değişmesi | IT-04 | ⬜ S13'ü bekliyor |
 
 ### 3. Ders eşleştirme
 
@@ -135,6 +135,7 @@ Bir adım biterken yapılmadan bırakılan ya da başka adıma taşınan işler.
 | A12 | Ders planında "Excel'e aktar" düğmesi kalktı ama sunucudaki dışarı aktarma adresi (`/api/plans/{id}/excel`) duruyor; boş şablon aynı yazıcıyı kullanıyor | DP-01 (1.4) | Kullanılmıyorsa sonra silinir |
 | A13 | Ders planında kodun ortasında bir harf düzeltilince imleç kutunun sonuna atlıyor (büyük harfe çevirme yüzünden) | DP-03 (1.4) | Küçük |
 | A14 | UP-21 (Excel'de kredi hücresinde yazı), LEN-15 (1000 satır) ve IT-10 (Excel tekrar yüklenince içerik korunur) test sitesinde dosya yüklenerek denenmedi; üçünün de birim testi var (`80a7df0`) | 1.4 | 0.3'te Testcontainers ile uçtan uca |
+| A15 | "İngilizce hazırlık" ve "bölümün eğitim dili" formdan ve hesaptan kalktı ama veritabanı kolonları (`prep_status`, `department_language`) ve API alanları duruyor; eski kayıtların değeri korunuyor | 2.3 | Sonra bir migration ile kaldırılır |
 
 ## Açık sorular
 
@@ -150,6 +151,7 @@ Bir adım biterken yapılmadan bırakılan ya da başka adıma taşınan işler.
 | S10 | "Grup" sütunu sadece seçmeli havuzunda kalırsa 8. yarıyıldaki "İME'ye gidenler / gitmeyenler" ayrımı nerede tutulacak? Seçmeliler "Teknik Seçmeli" ve "Sosyal Seçmeli" diye iki sabit türe ayrılınca bugünkü havuzlar ("5-6. yarıyıl teknik seçmeli", "7-8. yarıyıl teknik seçmeli", "sosyal seçmeli", "üniversite seçmeli") nasıl eşlenecek; "üniversite seçmeli" sosyal mi sayılır, yarıyıl aralığı ayrı bir alan mı olur? (DP-10, DP-11) | 1.4 |
 | S11 | Kayıt türleri Ayarlar'dan eklenince yeni türün sınıf/dönem önerisinde nasıl davranacağı: bugün DGS 3. sınıf / 5. dönemden başlıyor, diğerleri (Yatay, Af, YÖS, ÖSYS) krediye göre Yatay gibi yerleşiyor (PL-09…11). Yeni türde "krediye göre" ya da "sabit sınıf/dönem" seçilsin mi? Word formunda türün adı mı yazılıyor? | 1.5 |
 | S12 | Kayıt tarihinin alt sınırı ne olsun (DT-04: 1900 kabul ediliyor, 2000 makul görünüyor)? Kayıt tarihi boş bırakılabilir mi (DT-06)? | 2.1 |
+| S13 | Kayıt yeniden kaydedilince notlar bugün şu anki not tablosuyla baştan hesaplanıyor (formdaki bilgi kutusu da bunu söylüyor). Bu yüzden tablo o arada değiştiyse, sadece öğrenci adı düzeltilip kaydedilse bile not değişiyor. Öneri: hesaba giren hiçbir şey (not, kredi, dil, not tablosu, öğrencinin not tablosu, eşleştirme, "sayıldı" işareti, geçiş türü) değişmediyse saklanan notlar ve sınıf aynen kalsın; yeni tabloyla hesap isteniyorsa bilgi kutusuna "Şu anki tablolarla yeniden hesapla" düğmesi konsun. Uygun mu? Bir satır değiştirilince sadece o satır mı, bütün kayıt mı yeniden hesaplansın? | 2.6 |
 
 ### Cevaplanan sorular
 
