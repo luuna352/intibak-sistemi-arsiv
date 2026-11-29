@@ -1,4 +1,4 @@
-// Kayıt türü kutularının kuralları ve formdaki seçim listesi (test planı KT-01…03).
+// Kayıt türü kutularının kuralları ve formdaki seçim listesi (test planı KT-01, KT-02, KT-08, KT-09).
 import { describe, expect, it } from 'vitest'
 import { selectableTypes, toTypeInput, typeFormError, type TransferType } from './transferTypes'
 

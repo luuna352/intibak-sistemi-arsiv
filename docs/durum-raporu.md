@@ -14,9 +14,9 @@ Yol haritasında 32 adım var.
 
 | Durum | Sayı | Adımlar |
 |---|---|---|
-| ✅ Bitti ve test sitesinde denendi | 9 | 0.1, 0.2, 1.1, 1.2, 1.7, 2.1, 2.2, 2.3, 2.6 |
+| ✅ Bitti ve test sitesinde denendi | 10 | 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.6 |
 | 🔶 Yarım | 2 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, S10, sonraya) |
-| ⬜ Başlanmadı | 21 | 0.3, 0.4, 0.5, 1.5, 1.6, 2.4, 2.5, 3.1–3.6, 4.1–4.3, 5.1–5.5 |
+| ⬜ Başlanmadı | 20 | 0.3, 0.4, 0.5, 1.6, 2.4, 2.5, 3.1–3.6, 4.1–4.3, 5.1–5.5 |
 
 Çalışma şekli:
 - Her ekran test sitesinde (frontend 5176, backend 8081, test veritabanı `intibak_sistemi_test`) baştan sona denenir.
@@ -85,6 +85,24 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 - Kurallar belgesinde kural 2b "kaldırıldı" olarak işaretlendi.
 - Eski kayıtlardaki değerler veritabanında duruyor (A15).
 
+### 1.5 Kayıt Türleri ✅
+- Ayarlar'da yeni "Kayıt Türleri" sayfası var. Türler buradan eklenir, adı ve sınıf kuralı düzenlenir; yeni bir tür
+  için veritabanına girilmez.
+- Her türün sınıf kuralı seçilir:
+  - krediye göre: sayılan Yalova kredisi 30'dan az 1. sınıf, 30-60 arası 2. sınıf, 60'tan fazla 3. sınıf,
+  - sabit sınıf ve dönem: ör. DGS 3. sınıf, 5. dönem. Dönem, seçilen sınıfın dönemlerinden biri olmalı.
+- Hazır gelen türler eskisiyle aynı: Yatay geçiş, Dikey geçiş (DGS), Af, YÖS, ÖSYS. Sadece DGS sabit sınıflı.
+- Kayıtta kullanılan tür silinmez, pasif yapılır. Pasif tür yeni kayıtta seçilemez; onu kullanan eski kayıt açılınca
+  türü "(pasif)" olarak görünür ve kaydedilebilir. Hiçbir kayıtta kullanılmayan tür silinebilir. En az bir aktif tür
+  kalmak zorunda.
+- Aynı ad iki kez eklenemez (büyük/küçük harf farkı sayılmaz).
+- Kullanılan bir türün sınıf kuralı değişirse kayıtlardaki sınıf kendiliğinden değişmez; kayıt açılınca "Yeniden
+  hesapla" düğmesi çıkar (2.6 ile aynı mantık).
+- Word formundaki "KAYIT TÜRÜ" satırında artık sabit "DİKEY GEÇİŞ / YATAY GEÇİŞ / YÖS / ÖSS" yazısı yok; kaydın kendi
+  türü yazılır.
+- Veritabanına yeni tablo eklendi (V21, `transfer_type`). Kayıtlar türe bağlandı, eski metin sütunu kalktı. Ana
+  veritabanına bu dal çalışan siteye alındığında eklenir; oradaki tek kayıt (Yatay geçiş) yeni türüne bağlanır.
+
 ### 2.6 Kaydedilen notların korunması ve Word kilidi ✅
 - Kayıt tekrar kaydedilirken notu etkileyen bilgiler (not, kredi, not tablosu, eşleştirme, "sayıldı", geçiş türü)
   değişmediyse saklanan notlar ve sınıf aynen kalır. Sadece adı düzeltmek notu değiştirmez.
@@ -117,7 +135,6 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 | 0.3 | Testcontainers ile veritabanı ve migration testleri | Sırası gelmedi |
 | 0.4 | GitHub Actions CI | Sırası gelmedi |
 | 0.5 | Bütün ekranlar için ortak uyarı yapısı; bozuk JSON ve tarih için Türkçe hata mesajı | Sırası gelmedi |
-| 1.5 | Kayıt türleri Ayarlar'dan eklenir ve güncellenir (S11) | Sırası gelmedi |
 | 1.6 | Üniversite / fakülte / bölüm listesi | Sırası gelmedi; kaynak: açık kaynak, ör. YÖK Atlas (S4) |
 | 2.4 | Üniversite / fakülte / bölüm yazarak aranır | 1.6'ya bağlı |
 | 2.5 | Yıl ve plan seçimi kalkar, sınıf seçilir, plan otomatik gelir; seçilen sınıf öneriden farklıysa kırmızı uyarı (S3) | Sırası gelmedi |
@@ -146,7 +163,8 @@ Cevaplananlar:
 - **S6:** İki rol aynı adı alamaz.
 - **S7:** Şifre sıfırlanınca açık oturumlar kapanmaz.
 - **S11:** Kayıt türleri Ayarlar'dan eklenir ve güncellenir; yeni bir tür için veritabanına girilmez. DGS 3. sınıftan,
-  diğerleri 1. sınıftan başlar ve sınıf sayılan krediyle belli olur.
+  diğerleri 1. sınıftan başlar ve sınıf sayılan krediyle belli olur. Yeni türde sınıf kuralı seçilir: krediye göre ya
+  da sabit sınıf/dönem (1.5'te yapıldı).
 - **S12:** Kayıt tarihi boş bırakılamaz, 2010'dan eski ve bugünden ileri olamaz. Formdaki bütün alanlar zorunludur.
 - **S13:** Notu etkileyen bir şey (not, kredi, dil, not tablosu, eşleştirme, geçiş türü) değişmediyse saklanan
   notlar ve sınıf kalır. Yeni tabloyla hesap ayrı bir "Yeniden hesapla" düğmesiyle yapılır.

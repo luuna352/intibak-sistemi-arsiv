@@ -217,7 +217,8 @@ Kural: 11 hane, ilk hane 0 değil, 10. ve 11. hane resmi algoritmayla tutmalı. 
 ### 4.2 Yerleşim (sınıf/dönem) önerisi (`MatchCalculator.place`)
 
 Kural 7: sayılan kredi < 30 → 1. sınıf 1. dönem; 30–60 (ikisi dahil) → 2. sınıf 3. dönem; > 60 → 3. sınıf 5. dönem;
-DGS her zaman 5. dönem. Kredi virgülden sonra en fazla 1 hane olabildiği için en küçük adım **0.1**.
+DGS her zaman 5. dönem. 1.5'ten (V21) beri her kayıt türünün kuralı Ayarlar > Kayıt Türleri'nden gelir: krediye göre
+ya da sabit sınıf/dönem (bkz. 4.12). Kredi virgülden sonra en fazla 1 hane olabildiği için en küçük adım **0.1**.
 
 **3-value BVA** (CTFL v4.0): her sınırın kendisi, bir altı, bir üstü.
 
@@ -231,9 +232,9 @@ DGS her zaman 5. dönem. Kredi virgülden sonra en fazla 1 hane olabildiği içi
 | PL-06 | 60 | YATAY | 2 / 3 | ⬜ |
 | PL-07 | 60.1 | YATAY | 3 / 5 | ⬜ |
 | PL-08 | 240 | YATAY | 3 / 5 (4. sınıf önerilmez) | ❓ 4. sınıf hiç önerilmeyecek mi? |
-| PL-09 | 0 | DGS | 3 / 5 | ⬜ |
-| PL-10 | 100 | DGS | 3 / 5 | ⬜ (❓ "DGS = 5. dönem" teyit edilecek) |
-| PL-11 | 45 | AF, YOS, OSYS | 2 / 3 | ⬜ (DGS dışındakiler Yatay gibi krediye göre yerleşir; Ayarlar'dan eklenen türün davranışı 1.5'te) |
+| PL-09 | 0 | DGS | 3 / 5 | ✅ (`placementThresholds`; DGS'nin sınıfı artık Ayarlar > Kayıt Türleri'nden gelir) |
+| PL-10 | 100 | DGS | 3 / 5 | ✅ (sabit sınıflı tür kredi ne olursa olsun kendi sınıfı: `fixedTypeFromSettingsPlacesAtItsOwnClass`) |
+| PL-11 | 45 | AF, YOS, OSYS | 2 / 3 | ✅ (krediye göre türler Yatay gibi yerleşir; Ayarlar'dan eklenen tür için KT-04) |
 
 **Komisyonun elle kararı** (`RecordService.checkPlacement`): sınıf 1–4, dönem o sınıfın iki döneminden biri.
 
@@ -623,6 +624,27 @@ döndürür.
 | LG-04 | Şifresi var | Yanlış şifre | 401 | ✅ |
 | LG-05 | Şifresi var | Başka üye "sıfırla" der | Şifre silinir, sonraki girişte yeni şifre belirlenir | ⬜ |
 | LG-06 | Şifresi yok | İki giriş aynı anda, farklı şifrelerle | Sadece biri şifreyi belirler, diğeri 401 alır | ⬜ (Bölüm 6.4) |
+
+### 4.12 Kayıt türleri (`TransferTypeService`, Ayarlar > Kayıt Türleri)
+
+S11: türler Ayarlar'dan eklenir ve düzenlenir. Her türün sınıf kuralı vardır: krediye göre ya da sabit sınıf/dönem
+(dönem o sınıfın dönemi olmalı). Kayıtta kullanılan tür silinmez, pasif yapılır. Test sitesinde (8081, test
+veritabanı) API ile ve ekranda denendi; denemeden sonra deneme türü ve kaydı silindi.
+
+| ID | Girdi | Beklenen | Teknik | Durum |
+|---|---|---|---|---|
+| KT-01 | Ad boş / 101 karakter | 400 "Tür adı girilmeli" / "en fazla 100 karakter"; ekranda kutu kırmızı, istek gitmez | BVA | ✅ `42e37f5` `invalidTypeIsRejected`, `transferTypes.test.ts`; ekranda boş adla "Ekle" |
+| KT-02 | Sabit sınıf: sınıf 5 / 3. sınıfa 4. dönem / dönem boş | 400 "Sabit sınıf 1 ile 4 arasında olmalı" / "Dönem, seçilen sınıfın dönemi olmalı (3. sınıf: 5 ya da 6)"; ekranda sınıf seçilmeden "Sınıf seçilmeli" | EP, BVA | ✅ `42e37f5` birim testleri; `11195ff` ekranda |
+| KT-03 | Var olan adın farklı yazımı ("deneme ÖZEL geçiş", "YATAY GEÇİŞ") | 400 "… adında bir kayıt türü zaten var." (Türkçe büyük/küçük harf farkı sayılmaz) | EP | ✅ `42e37f5` test sitesinde ve `nameIsUniqueIgnoringTurkishCase` |
+| KT-04 | Yeni sabit tür (2. sınıf, 4. dönem) ile kayıt | Önerilen sınıf 2 / 4, gerekçe "… ile gelen öğrenci 2. sınıfa (4. dönem) yerleşir." | EP | ✅ `42e37f5`, `11195ff` test sitesinde (tür ekranda eklendi, kayıt API ile) |
+| KT-05 | Kayıtta kullanılan türü silme | 400 "Bu tür 1 kayıtta kullanılıyor, silinemez…"; ekranda "Sil" düğmesi yok | EP | ✅ test sitesinde |
+| KT-06 | Kullanılmayan türü silme | Silinir | EP | ✅ `unusedTypeIsDeleted` |
+| KT-07 | Son aktif türü pasif yapma ya da silme | 400 "En az bir aktif kayıt türü kalmalı." | BVA | ✅ `lastActiveTypeStays` |
+| KT-08 | Pasif türle yeni kayıt / yeni formdaki liste | 400 "… kayıt türü pasif; başka bir tür seçin."; yeni formda pasif tür listede yok | Durum | ✅ test sitesinde, `inactiveTransferTypeStaysOnlyOnItsOwnRecords` |
+| KT-09 | Pasif türdeki eski kayıt açılır ve kaydedilir | Kaydedilir, türü kalır; formda "… (pasif)" olarak görünür. Başka türdeki kayıt pasif türe geçirilemez | Durum | ✅ test sitesinde ve birim testinde |
+| KT-10 | Kullanılan türün sınıf kuralı değişir | Ayarlar'da "kural değişince … 'Yeniden hesapla' düğmesi çıkar" bilgisi; kayıttaki sınıf değişmez (2 / 4 kaldı), kayıt "sonuç eski" (`resultOutdated`) olur | Durum | ✅ test sitesinde |
+| KT-11 | Word çıktısı | "KAYIT TÜRÜ" satırında eski sabit liste yerine kaydın türü büyük harfle ("DİKEY GEÇİŞ (DGS)") | EP | ✅ `3505af5` `WordFormExporterTest` (gerçek şablon), `RecordWordServiceTest`; test sitesinde Word indirilmedi |
+| KT-12 | V21: eski kayıtların türü | YATAY, DGS, AF, YOS, OSYS sırasıyla "Yatay geçiş", "Dikey geçiş (DGS)", "Af", "YÖS", "ÖSYS"e bağlanır | EP | ✅ eşleme test veritabanında geri alınan bir denemede beşi için doğrulandı; ana veritabanındaki kayıtların türü sadece YATAY (okuyarak bakıldı). Gerçek kayıtlarla migration denemesi 0.3'te |
 
 ---
 
