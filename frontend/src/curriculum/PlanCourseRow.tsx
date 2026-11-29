@@ -18,6 +18,8 @@ const COLUMN_COUNT = 13
 
 type Props = {
   row: EditRow
+  // Seçilebilecek yarıyıllar ('' = Havuz): sekmenin sınıfına aittir (1. sınıf: 1 ve 2). Sabit dizi verilmeli (memo).
+  semesters: string[]
   open: boolean
   onChange: (key: number, field: keyof EditRow, value: string) => void
   onToggle: (key: number) => void
@@ -31,7 +33,7 @@ type Props = {
  * yeniden çizilir; seçmeli havuzu gibi kalabalık sekmelerde yazma gecikmesi kalkar. Bunun çalışması için sayfanın
  * verdiği fonksiyonlar (onChange vb.) her çizimde aynı kalmalı (PlansPage'de useCallback).
  */
-function PlanCourseRow({ row: r, open, onChange, onToggle, onEditContent, onDelete }: Props) {
+function PlanCourseRow({ row: r, semesters, open, onChange, onToggle, onEditContent, onDelete }: Props) {
   return (
     // Fragment: ders satırı ve (açıksa) altındaki konular satırı birlikte döner.
     <Fragment>
@@ -50,10 +52,9 @@ function PlanCourseRow({ row: r, open, onChange, onToggle, onEditContent, onDele
             onChange={(e) => onChange(r.key, 'semester', e.target.value)}
             sx={{ width: 90 }}
           >
-            <MenuItem value="">Havuz</MenuItem>
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((s) => (
-              <MenuItem key={s} value={String(s)}>
-                {s}
+            {semesters.map((s) => (
+              <MenuItem key={s} value={s}>
+                {s === '' ? 'Havuz' : s}
               </MenuItem>
             ))}
           </TextField>

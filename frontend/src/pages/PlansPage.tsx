@@ -65,6 +65,10 @@ const TABS: { key: TabKey; label: string }[] = [
   { key: 'S', label: 'Seçmeli havuzları' },
 ]
 
+// Her sekmede seçilebilecek yarıyıllar: sınıf sekmesinde sadece o sınıfın iki yarıyılı, havuz sekmesinde "Havuz".
+// Ders başka sınıfa taşınacaksa o sınıfın sekmesinde yeniden eklenir.
+const SEMESTERS: Record<TabKey, string[]> = { '1': ['1', '2'], '2': ['3', '4'], '3': ['5', '6'], '4': ['7', '8'], S: [''] }
+
 let nextKey = 1
 const str = (n: number | null) => (n === null ? '' : String(n))
 
@@ -424,7 +428,7 @@ export default function PlansPage() {
               </TableHead>
               <TableBody>
                 {visible.map((r) => (
-                  <PlanCourseRow key={r.key} row={r} open={openKeys.has(r.key)} onChange={updateRow}
+                  <PlanCourseRow key={r.key} row={r} semesters={SEMESTERS[tab]} open={openKeys.has(r.key)} onChange={updateRow}
                     onToggle={toggleOpen} onEditContent={editContent} onDelete={deleteRow} />
                 ))}
               </TableBody>
