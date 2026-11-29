@@ -1,6 +1,7 @@
 package tr.edu.yalova.intibak.user;
 
 import java.util.List;
+import java.util.Locale;
 
 import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Service;
@@ -11,6 +12,8 @@ import tr.edu.yalova.intibak.common.BadRequestException;
 /** Ayarlar > Kullanıcılar ekranının işleri: listeleme, görünen adı değiştirme, şifre sıfırlama. */
 @Service
 public class UserService {
+
+    private static final Locale TURKISH = Locale.forLanguageTag("tr");
 
     private final AppUserRepository repository;
 
@@ -47,6 +50,14 @@ public class UserService {
         if (trimmed.isEmpty()) {
             throw new BadRequestException("Görünen ad boş olamaz.");
         }
+        // İki rol aynı adı taşıyamaz: Word imzalarında ve "son değiştiren" bilgisinde kim olduğu karışmasın.
+        String key = comparable(trimmed);
+        for (AppUser other : repository.findAllByOrderByIdAsc()) {
+            if (other.getRole() != role && comparable(other.getDisplayName()).equals(key)) {
+                throw new BadRequestException(
+                        "Bu görünen ad başka bir rolde kullanılıyor (" + other.getRole().label() + ").");
+            }
+        }
         AppUser user = find(role);
         user.setDisplayName(trimmed);
         return UserResponse.from(user);
@@ -59,6 +70,11 @@ public class UserService {
     @Transactional
     public void resetPassword(Role role) {
         find(role).setPasswordHash(null);
+    }
+
+    // Karşılaştırma için: büyük-küçük harf (Türkçe kuralıyla: I/ı, İ/i) ve fazla boşluklar fark etmez.
+    private static String comparable(String name) {
+        return name.trim().replaceAll("\\s+", " ").toLowerCase(TURKISH);
     }
 
     // 4 satır migration ile geldiği için normalde hep bulunur; bulunamazsa veritabanı eksik kurulmuştur.
