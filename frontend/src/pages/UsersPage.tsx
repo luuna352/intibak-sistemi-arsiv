@@ -13,6 +13,7 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { api } from '../api/client'
 import { useAuth, type Role, type User } from '../auth/auth'
+import { displayNameErrors } from '../auth/displayName'
 
 // Ayarlar > Kullanıcılar (mockup: ekran 4). 4 sabit rol; görünen ad değiştirilir, şifre sıfırlanır.
 export default function UsersPage() {
@@ -39,19 +40,32 @@ export default function UsersPage() {
       .catch((e: Error) => setMessage({ type: 'error', text: e.message }))
   }, [])
 
+  const saved = Object.fromEntries(users.map((u) => [u.role, u.displayName]))
+  // Yazarken anında gösterilen hatalar (rol -> mesaj).
+  const errors = displayNameErrors(names, saved)
+  const hasErrors = Object.keys(errors).length > 0
+
   async function saveNames() {
+    // Bir satır bile hatalıysa hiçbiri gönderilmez: yarısı kaydedilip yarısı kalmasın.
+    if (hasErrors) return
     setMessage(null)
+    const changed = users.filter((u) => names[u.role] !== u.displayName)
+    const done: string[] = []
     try {
-      const changed = users.filter((u) => names[u.role] !== u.displayName)
       for (const u of changed) {
-        await api(`/api/users/${u.role}/display-name`, { method: 'PUT', body: { displayName: names[u.role] } })
+        await api(`/api/users/${u.role}/display-name`, { method: 'PUT', body: { displayName: names[u.role].trim() } })
+        done.push(u.roleLabel)
       }
-      await load()
-      // Kendi adımızı değiştirdiysek üst çubuktaki ad da tazelensin.
-      await refreshMe()
       setMessage({ type: 'success', text: changed.length ? 'Görünen adlar kaydedildi.' : 'Değişiklik yok.' })
     } catch (e) {
-      setMessage({ type: 'error', text: (e as Error).message })
+      // Sunucu bir satırı reddederse (örn. aynı anda başka biri aynı adı aldıysa): hangi satır olduğu ve öncekilerin
+      // kaydedildiği söylenir.
+      const before = done.length ? ` (Kaydedilenler: ${done.join(', ')})` : ''
+      setMessage({ type: 'error', text: `${changed[done.length].roleLabel}: ${(e as Error).message}${before}` })
+    } finally {
+      // Hata olsa da olmasa da: tablo sunucudaki hali gösterir, kendi adımız değiştiyse sağ üst de tazelenir.
+      await load().catch(() => undefined)
+      await refreshMe().catch(() => undefined)
     }
   }
 
@@ -70,7 +84,15 @@ export default function UsersPage() {
   }
 
   return (
-    <>
+    // form: bir ad kutusundayken Enter da kaydeder (Güncelle'ye basmakla aynı).
+    <Box
+      component="form"
+      noValidate
+      onSubmit={(e) => {
+        e.preventDefault()
+        void saveNames()
+      }}
+    >
       <Typography variant="h5">AYARLAR · Kullanıcılar</Typography>
       <Typography color="text.secondary" sx={{ mb: 2 }}>
         4 sabit rol hesabı. Komisyon üyeleri değişince yeni hesap açılmaz, rolün ekranda görünen adı güncellenir. Tüm
@@ -105,7 +127,9 @@ export default function UsersPage() {
                     sx={{ minWidth: 240 }}
                     value={names[u.role] ?? ''}
                     onChange={(e) => setNames({ ...names, [u.role]: e.target.value })}
-                    slotProps={{ htmlInput: { maxLength: 200 } }}
+                    // Uzunluk sınırı kutuya konmaz: 200'ü geçen ad sessizce kesilmesin, uyarı görünsün.
+                    error={errors[u.role] !== undefined}
+                    helperText={errors[u.role]}
                   />
                 </TableCell>
                 <TableCell>
@@ -118,6 +142,7 @@ export default function UsersPage() {
                 </TableCell>
                 <TableCell align="right">
                   <Button
+                    type="button"
                     size="small"
                     variant="outlined"
                     sx={{ whiteSpace: 'nowrap' }}
@@ -131,8 +156,8 @@ export default function UsersPage() {
           </TableBody>
         </Table>
       </Paper>
-      <Button variant="contained" onClick={saveNames} sx={{ mb: 3 }}>
-        Görünen adları kaydet
+      <Button type="submit" variant="contained" disabled={hasErrors} sx={{ mb: 3 }}>
+        Güncelle
       </Button>
 
       <Paper sx={{ p: 2 }}>
@@ -148,6 +173,6 @@ export default function UsersPage() {
           <li>Şifresi sıfırlanan kişi giriş ekranında rolünü seçer ve yazdığı yeni parola hesabın şifresi olur.</li>
         </Box>
       </Paper>
-    </>
+    </Box>
   )
 }
