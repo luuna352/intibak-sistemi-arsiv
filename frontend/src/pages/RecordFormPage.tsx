@@ -41,6 +41,7 @@ import {
   type PlanCourse,
   type SourceCourseView,
 } from '../records/sourceCourses'
+import { fullNameError, registrationDateError, tcError, todayInTurkey } from '../records/studentInfo'
 import { useActiveYear } from '../settings/activeYear'
 
 type Option = { value: string; label: string }
@@ -110,6 +111,10 @@ const toForm = (d: Detail): Form => ({
   academicStartYear: String(d.academicStartYear),
 })
 
+// Anında uyarısı olan öğrenci bilgisi alanları ve hata özetinde yazılan adları.
+type InfoField = 'tcNo' | 'fullName' | 'registrationDate'
+const INFO_LABELS: Record<InfoField, string> = { tcNo: 'TC Kimlik No', fullName: 'Ad-Soyad', registrationDate: 'Kayıt tarihi' }
+
 // Yıl seçenekleri: aktif yılın 5 yıl öncesinden 1 yıl sonrasına; kaydın kendi yılı bu aralıkta değilse o da eklenir.
 function yearOptions(activeStartYear: number | undefined, current: string): number[] {
   const years = activeStartYear === undefined ? [] : [-5, -4, -3, -2, -1, 0, 1].map((d) => activeStartYear + d)
@@ -148,6 +153,8 @@ export default function RecordFormPage() {
   const [placementChoice, setPlacementChoice] = useState("")
   const [confirmed, setConfirmed] = useState(false)
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  // Kullanıcının bir kez girip çıktığı alanlar: boş alan, dokunulmadan kırmızı olmasın (yeni form temiz açılsın).
+  const [touched, setTouched] = useState<Partial<Record<InfoField, boolean>>>({})
   // Kayıt açılınca ekranda kayıttaki (saklanan) sonuç durur; canlı hesap ancak komisyon bir şeyi değiştirince
   // çalışır. loaded: kaydın ekrana alındığı andaki değerler (canlı hesabı tetikleyen alanlar).
   const loaded = useRef<unknown[] | null>(null)
@@ -295,10 +302,32 @@ export default function RecordFormPage() {
   const set = (field: keyof Form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm({ ...form, [field]: e.target.value })
 
+  // Öğrenci bilgilerinin anında uyarıları (TC algoritması, ad, kayıt tarihi). Sunucu aynı kuralları yine kontrol eder.
+  const today = todayInTurkey()
+  const infoErrors: Record<InfoField, string | null> = {
+    tcNo: tcError(form.tcNo),
+    fullName: fullNameError(form.fullName),
+    registrationDate: registrationDateError(form.registrationDate, today),
+  }
+  // Alan doluysa ya da kullanıcı bir kez girip çıktıysa uyarı görünür.
+  const shownError = (field: InfoField) => (touched[field] || form[field] !== '' ? infoErrors[field] : null)
+  const touch = (field: InfoField) => () => setTouched((t) => ({ ...t, [field]: true }))
+
   // thenWord: kaydettikten sonra Word'e de aktarılır ("Kaydet ve Word'e aktar"). Word her zaman kaydedilmiş halden
   // üretildiği için önce kaydedilir; böylece ekranda görülen ile Word'deki aynı olur.
   async function save(thenWord = false) {
     setMessage(null)
+    // Öğrenci bilgilerinde hata varsa hiçbir şey gönderilmez: alanlar kırmızı olur, üstte özet çıkar.
+    const problems = (Object.keys(INFO_LABELS) as InfoField[]).filter((f) => infoErrors[f])
+    if (problems.length > 0) {
+      setTouched({ tcNo: true, fullName: true, registrationDate: true })
+      setMessage({
+        type: 'error',
+        text: `Öğrenci bilgilerinde hata var: ${problems.map((f) => `${INFO_LABELS[f]}: ${infoErrors[f]}`).join('; ')}.`,
+      })
+      window.scrollTo({ top: 0, behavior: 'smooth' })
+      return
+    }
     const { list, indexOf } = sendPlan(sources, matches)
     const body = {
       ...form,
@@ -399,14 +428,21 @@ export default function RecordFormPage() {
         </Typography>
         {/* İki sütunlu düzen; dar ekranda tek sütun. */}
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
-          <TextField label="TC Kimlik No" value={form.tcNo} onChange={set('tcNo')} disabled={cancelled}
-            slotProps={{ htmlInput: { maxLength: 11, inputMode: 'numeric' } }} required />
-          <TextField label="Ad-Soyad" value={form.fullName} onChange={set('fullName')} disabled={cancelled} required />
+          {/* Boşluklar silinir (yapıştırılan "100 000 001 46" da olur); 11 haneden uzun yazılırsa kesilmez, uyarı çıkar. */}
+          <TextField label="TC Kimlik No" value={form.tcNo} disabled={cancelled}
+            onChange={(e) => setForm({ ...form, tcNo: e.target.value.replace(/\s/g, '') })} onBlur={touch('tcNo')}
+            error={!!shownError('tcNo')} helperText={shownError('tcNo')}
+            slotProps={{ htmlInput: { inputMode: 'numeric' } }} required />
+          <TextField label="Ad-Soyad" value={form.fullName} onChange={set('fullName')} onBlur={touch('fullName')}
+            error={!!shownError('fullName')} helperText={shownError('fullName')} disabled={cancelled} required />
           <TextField label="Geldiği üniversite" value={form.university} onChange={set('university')} disabled={cancelled} />
           <TextField label="Fakülte / Bölüm" value={form.facultyDepartment} onChange={set('facultyDepartment')}
             disabled={cancelled} />
+          {/* Takvimde bugünden sonrası seçilemez; elle yazılırsa kırmızı olur. */}
           <TextField label="Kayıt tarihi" type="date" value={form.registrationDate} onChange={set('registrationDate')}
-            disabled={cancelled} slotProps={{ inputLabel: { shrink: true } }} />
+            onBlur={touch('registrationDate')} error={!!shownError('registrationDate')}
+            helperText={shownError('registrationDate')} disabled={cancelled}
+            slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today } }} />
           <TextField select label="Geçiş türü" value={form.transferType} onChange={set('transferType')}
             disabled={cancelled} required>
             {types.map((t) => (
