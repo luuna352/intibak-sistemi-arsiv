@@ -146,6 +146,8 @@ Bir adım biterken yapılmadan bırakılan ya da başka adıma taşınan işler.
 | S4 | Üniversite / fakülte / bölüm listesi nereden gelecek (elde bir liste mi, YÖK Atlas gibi kamuya açık bir kaynak mı)? | 1.6, 2.4 |
 | S5 | Test planındaki kaynak kitapların bölüm ve sayfa atıfları kitaplardan doğrulanacak | 5.1 |
 | S8 | BL (Başarılı), YT (Yeterli), M (Muaf), YZ (Yetersiz), BZ (Başarısız) Yalova notu olarak eklenince hesapta nasıl davranacak? Hangisi geçer, hangisi kalır sayılır; ortalamaya (4'lük sayı) girer mi; çoğa-bir birleştirmede ne olur; Word çıktısında nasıl yazılır? Cevaba göre `YalovaGrade` ve yeni migration (V20) ile DB CHECK'leri genişletilir (GT-09, B10) | 1.3 |
+| S9 | Aynı plan ve yarıyılda aynı ders kodu yasaklanınca mevcut planlar kaydedilemez: yer tutucu kodlar (BSM4XX "Teknik Seçmeli Ders 1…4", BSM3XX) aynı yarıyılda birkaç kez var; 8. yarıyılda BSM492 ve STJ401 hem "İME'ye gidenler" hem "gitmeyenler" grubunda var. Öneri: XX içeren yer tutucular sayılmaz, tekrar aynı yarıyıl ve aynı grup içinde yasak. Uygun mu? (DP-09, FE-C-20) | 1.4 |
+| S10 | "Grup" sütunu sadece seçmeli havuzunda kalırsa 8. yarıyıldaki "İME'ye gidenler / gitmeyenler" ayrımı nerede tutulacak? Seçmeliler "Teknik Seçmeli" ve "Sosyal Seçmeli" diye iki sabit türe ayrılınca bugünkü havuzlar ("5-6. yarıyıl teknik seçmeli", "7-8. yarıyıl teknik seçmeli", "sosyal seçmeli", "üniversite seçmeli") nasıl eşlenecek; "üniversite seçmeli" sosyal mi sayılır, yarıyıl aralığı ayrı bir alan mı olur? (DP-10, DP-11) | 1.4 |
 
 ### Cevaplanan sorular
 
