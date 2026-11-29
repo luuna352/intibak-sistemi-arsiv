@@ -65,7 +65,7 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 | 1.2 | Kullanıcılar | Görünen ad alanı; sağ üstte adın her zaman doğru görünmesi | KU-01…27, LEN-10, LEN-16, API-02, API-16, API-17, FE-C-03 | ✅ (KU-07, KU-09 → 0.5) |
 | 1.3 | Not Tabloları | BL, YT, M, YZ, BZ, DZ; 0-100 boşluksuz kapsama, çakışma yok, sadece tam sayı; "Değişiklikler kaybolacak" uyarısı | 4.9 (GT-01…10), LEN-11, LEN-12, FE-C-16, FE-C-17, AC-06, AC-07 | 🔶 Aralık kontrolleri ve "Değişiklikler kaybolacak" uyarısı bitti (GT-01…18). BL, YT, M, YZ, BZ S8'i bekliyor |
 | 1.4 | Ders Planları | "Excel'den İçeri Aktar", "Excel'e aktar" kalkar; sabit başlık; kod büyük harf; sınıfa göre dönem; aynı plan ve dönemde aynı kod yok; "Grup" sadece seçmelide; içerik salt okunur; Teknik / Sosyal seçmeli | NUM-01…08, LEN-13…15, UP-20, UP-21, IT-10, FE-C-18…20 | 🔶 Düğme adları, sabit başlık, büyük harf kod, sınıfa göre dönem, salt okunur içerik bitti (DP-01…08). Aynı kod, Grup ve Teknik / Sosyal S9, S10'u bekliyor |
-| 1.5 | Kayıt Türleri (yeni sekme) | Yatay geçiş, DGS, YÖS gibi türler Ayarlar'dan eklenir ve düzenlenir; koddaki sabit liste kalkar | PL-11, Ç6 | ⬜ |
+| 1.5 | Kayıt Türleri (yeni sekme) | Yatay geçiş, DGS, YÖS gibi türler Ayarlar'dan eklenir ve düzenlenir; koddaki sabit liste kalkar | PL-11, Ç6 | ⬜ S11'i bekliyor |
 | 1.6 | Üniversite / Fakülte (yeni sekme) | Üniversite, fakülte, bölüm listesi; ekleme ve düzenleme. S4 cevaplanmadan veri yüklenmez | Yazılacak | ⬜ |
 | 1.7 | Ayarlar genelinde kaydetme | Enter ile kaydetme; düğme kalan yerlerde adı "Güncelle" | KU-16, KU-17, AY-15, GT-19, DP-12 | ✅ Kullanıcılar, Aktif yıl, Not tabloları ve Ders planlarında Enter kaydediyor, düğme "Güncelle" |
 
@@ -73,8 +73,8 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 
 | # | İş | Test planı | Durum |
 |---|---|---|---|
-| 2.1 | Form alanlarının anında uyarıları: TC algoritması yazarken çalışır, kayıt tarihi bugünden ileri olamaz | 4.1 (TC-01…14), LEN-01…03, LEN-17, LEN-18, DT-01…06, FE-C-04…08, AC-01, AC-02, SEC-08, SEC-09 | ⬜ |
-| 2.2 | Yıldızlar ve test yazıları kalkar | FE-C-07 | ⬜ |
+| 2.1 | Form alanlarının anında uyarıları: TC algoritması yazarken çalışır, kayıt tarihi bugünden ileri olamaz | 4.1 (TC-01…14), LEN-01…03, LEN-17, LEN-18, DT-01…06, FE-C-04…08, AC-01, AC-02, SEC-08, SEC-09 | 🔶 TC algoritması yazarken çalışıyor, kayıt tarihi bugünden ileri olamıyor (ekran ve sunucu), boş zorunlu alanlar Kaydet'te kırmızı. Kalan: ders satırlarında negatif kredinin anında kırmızı olması (FE-C-05); DT-04, DT-06 soruları |
+| 2.2 | Yıldızlar ve test yazıları kalkar | FE-C-07 | ✅ `9713705` |
 | 2.3 | "İngilizce hazırlık" ve "bölümün eğitim dili" alanları kalkar; kural 2b kaldırılır, kurallar belgesi güncellenir | 5.4 ve 4.6'daki hazırlık testleri güncellenir | ⬜ |
 | 2.4 | Üniversite / fakülte / bölüm yazarak aranır (1.6'ya bağlı) | Yazılacak | ⬜ |
 | 2.5 | Yıl ve plan seçimi kalkar: kullanıcı sınıfı seçer, plan otomatik gelir ve salt okunur etiketle gösterilir; DGS → 3. sınıf (S3'e bağlı) | PL-09, PL-10, IT-09, AC-03 | ⬜ |
@@ -148,6 +148,7 @@ Bir adım biterken yapılmadan bırakılan ya da başka adıma taşınan işler.
 | S8 | BL (Başarılı), YT (Yeterli), M (Muaf), YZ (Yetersiz), BZ (Başarısız) Yalova notu olarak eklenince hesapta nasıl davranacak? Hangisi geçer, hangisi kalır sayılır; ortalamaya (4'lük sayı) girer mi; çoğa-bir birleştirmede ne olur; Word çıktısında nasıl yazılır? Cevaba göre `YalovaGrade` ve yeni migration (V20) ile DB CHECK'leri genişletilir (GT-09, B10) | 1.3 |
 | S9 | Aynı plan ve yarıyılda aynı ders kodu yasaklanınca mevcut planlar kaydedilemez: yer tutucu kodlar (BSM4XX "Teknik Seçmeli Ders 1…4", BSM3XX) aynı yarıyılda birkaç kez var; 8. yarıyılda BSM492 ve STJ401 hem "İME'ye gidenler" hem "gitmeyenler" grubunda var. Öneri: XX içeren yer tutucular sayılmaz, tekrar aynı yarıyıl ve aynı grup içinde yasak. Uygun mu? (DP-09, FE-C-20) | 1.4 |
 | S10 | "Grup" sütunu sadece seçmeli havuzunda kalırsa 8. yarıyıldaki "İME'ye gidenler / gitmeyenler" ayrımı nerede tutulacak? Seçmeliler "Teknik Seçmeli" ve "Sosyal Seçmeli" diye iki sabit türe ayrılınca bugünkü havuzlar ("5-6. yarıyıl teknik seçmeli", "7-8. yarıyıl teknik seçmeli", "sosyal seçmeli", "üniversite seçmeli") nasıl eşlenecek; "üniversite seçmeli" sosyal mi sayılır, yarıyıl aralığı ayrı bir alan mı olur? (DP-10, DP-11) | 1.4 |
+| S11 | Kayıt türleri Ayarlar'dan eklenince yeni türün sınıf/dönem önerisinde nasıl davranacağı: bugün DGS 3. sınıf / 5. dönemden başlıyor, diğerleri (Yatay, Af, YÖS, ÖSYS) krediye göre Yatay gibi yerleşiyor (PL-09…11). Yeni türde "krediye göre" ya da "sabit sınıf/dönem" seçilsin mi? Word formunda türün adı mı yazılıyor? | 1.5 |
 
 ### Cevaplanan sorular
 
