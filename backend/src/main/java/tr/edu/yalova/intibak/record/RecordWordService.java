@@ -114,6 +114,8 @@ public class RecordWordService {
         f.put("adSoyad", d.fullName());
         f.put("tcNo", d.tcNo());
         f.put("yerlesilenSinif", classLevel(d) + ". SINIF");
+        // Kaydın türü (Ayarlar > Kayıt Türleri'ndeki adı), şablondaki diğer üst bilgiler gibi büyük harfle.
+        f.put("kayitTuru", d.transferTypeLabel().toUpperCase(TR));
         f.put("oncekiKayitTarihi", d.registrationDate() == null ? "" : d.registrationDate().format(DATE));
         f.put("gelinenKurum", institution(d.university(), d.facultyDepartment()));
         // İmzalar: Word'e aktarıldığı andaki görünen adlar (unvanıyla). Üye sonradan değişse de bu dosya değişmez.

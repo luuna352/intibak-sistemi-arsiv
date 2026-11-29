@@ -87,6 +87,7 @@ class RecordWordServiceTest {
         assertThat(suggested).containsEntry("aktifYil", "2026 - 2027")
                 .containsEntry("yerlesilenSinif", "1. SINIF")
                 .containsEntry("oncekiKayitTarihi", "15/09/2025")
+                .containsEntry("kayitTuru", "YATAY GEÇİŞ")
                 .containsEntry("gelinenKurum", "ANKARA ÜNİVERSİTESİ MÜHENDİSLİK FAKÜLTESİ BİLGİSAYAR MÜHENDİSLİĞİ BÖLÜMÜ")
                 .containsEntry("baskanAd", "Prof. Dr. Başkan")
                 // Henüz adı girilmemiş üye: boş kalır (form elle doldurulabilir).

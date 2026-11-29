@@ -25,7 +25,7 @@ class WordFormExporterTest {
 
     private static final Map<String, String> FIELDS = Map.of(
             "aktifYil", "2026 - 2027", "adSoyad", "Deneme Öğrenci", "tcNo", "10000000146",
-            "yerlesilenSinif", "2. SINIF", "oncekiKayitTarihi", "15/09/2025",
+            "yerlesilenSinif", "2. SINIF", "kayitTuru", "DİKEY GEÇİŞ (DGS)", "oncekiKayitTarihi", "15/09/2025",
             "gelinenKurum", "ANKARA ÜNİVERSİTESİ BİLGİSAYAR MÜHENDİSLİĞİ BÖLÜMÜ",
             "baskanAd", "Başkan Ad", "uye1Ad", "Üye Bir", "uye2Ad", "Üye İki");
 
@@ -60,10 +60,13 @@ class WordFormExporterTest {
         String text = text(doc);
 
         assertThat(text).contains("2026 - 2027", "DENEME ÖĞRENCİ", "10000000146", "2. SINIF", "15/09/2025",
+                "KAYIT TÜRÜ                              :  DİKEY GEÇİŞ (DGS)",
                 "ANKARA ÜNİVERSİTESİ BİLGİSAYAR MÜHENDİSLİĞİ BÖLÜMÜ", "BAŞKAN AD", "ÜYE BİR", "ÜYE İKİ",
                 "FİZİK I", "FİZİK 1");
         // Hiç etiket kalmamalı; sabit yazılar (senato dipnotu, unvanlar) yerinde.
         assertThat(text).doesNotContain("{{").contains("İNTİBAK KOMİSYONU BAŞKANI");
+        // Şablondaki eski sabit tür listesi kalmadı; kaydın kendi türü yazılır.
+        assertThat(text).doesNotContain("YATAY GEÇİŞ / YÖS");
         // Sarı yazı + kırmızı vurgu temizlendi.
         assertThat(doc.getDocument().xmlText()).doesNotContain("w:highlight");
     }
