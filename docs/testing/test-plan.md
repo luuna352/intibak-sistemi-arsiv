@@ -858,7 +858,7 @@ Element'ler `getByRole`, `getByLabelText` ile bulunur (`getByTestId` son çare).
 | FE-C-02 | Giriş | Yanlış şifre | "Kullanıcı ya da parola hatalı" türü mesaj; şifre kutusu temizlenir mi? | ⬜ |
 | FE-C-03 | Üst çubuk | Giriş yapan kişinin görünen adı sağ üstte | İstek 1 | ⬜ |
 | FE-C-04 | Form | Geçersiz TC yazılınca alan anında **kırmızı** ve açıklama | İstek 1 | ✅ `7348395` (99999999999 → "kontrol haneleri tutmuyor"; boşluklar silinir) |
-| FE-C-05 | Form | Negatif kredi yazılınca hücre kırmızı | İstek 1 | ⬜ |
+| FE-C-05 | Form | Negatif kredi yazılınca hücre kırmızı | İstek 1 | ✅ `a2025a0` kredi / AKTS; ders planı ekranında T/U/Kredi/AKTS `c98060c` (üzerine gelince açıklama) |
 | FE-C-06 | Form | Tarih seçicide bugünden sonrası seçilemez (`max` = bugün) | DT-02 | ✅ `7348395` |
 | FE-C-07 | Form | Zorunlu alan yıldızları yok | İstek 1 | ✅ `9713705` (boş zorunlu alan Kaydet'te kırmızı olur, üstte özet çıkar) |
 | FE-C-08 | Form | "Kontrol ettim / Onaylıyorum" işaretlenmeden "Kaydet" pasif ya da uyarı | | ✅ düğmeler pasif, sunucu da reddediyor |
