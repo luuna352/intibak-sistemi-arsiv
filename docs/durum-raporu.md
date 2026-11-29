@@ -14,8 +14,8 @@ Yol haritasında 32 adım var.
 
 | Durum | Sayı | Adımlar |
 |---|---|---|
-| ✅ Bitti ve test sitesinde denendi | 7 | 0.1, 0.2, 1.1, 1.2, 1.7, 2.2, 2.3 |
-| 🔶 Yarım | 3 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, S10, sonraya), 2.1 (zorunlu alanlar ve 2010 sınırı yapılıyor) |
+| ✅ Bitti ve test sitesinde denendi | 8 | 0.1, 0.2, 1.1, 1.2, 1.7, 2.1, 2.2, 2.3 |
+| 🔶 Yarım | 2 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, S10, sonraya) |
 | ⬜ Başlanmadı | 22 | 0.3, 0.4, 0.5, 1.5, 1.6, 2.4, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1–5.5 |
 
 Çalışma şekli:
@@ -65,16 +65,16 @@ Yol haritasında 32 adım var.
 ### 1.7 Ayarlarda kaydetme ✅
 Kullanıcılar, Aktif yıl, Not tabloları ve Ders planları ekranlarında Enter kaydeder ve düğmenin adı "Güncelle".
 
-### 2.1 Öğrenci formu: anında uyarılar 🔶
+### 2.1 Öğrenci formu: anında uyarılar ✅
 - TC Kimlik No yazarken resmi algoritmayla kontrol edilir (`99999999999` anında kırmızı). Boşluklar silinir.
 - Kayıt tarihi bugünden ileri olamaz. Takvimde ileri gün seçilemez, elle yazılırsa kırmızı olur. Sunucu da
   reddeder. "Bugün" Türkiye saatine göredir.
 - Boş TC, ad-soyad ya da geçiş türüyle Kaydet'e basılırsa hiçbir şey gönderilmez. Alanlar kırmızı olur, üstte
   hataların özeti çıkar.
 - Ders satırlarında kredi ve AKTS negatif ya da hatalıysa anında kırmızı olur.
-- **Kalan:**
-  - kayıt tarihinin alt sınırı ve boş bırakılıp bırakılamayacağı (S12),
-  - LEN-01…03 test sitesinde denenmedi.
+- Formdaki bütün alanlar zorunlu: üniversite, fakülte / bölüm ve kayıt tarihi de boş bırakılamaz. Sunucu da reddeder.
+- Kayıt tarihi 2010'dan eski olamaz. Takvimde 2010 öncesi seçilemez, elle yazılırsa kırmızı olur.
+- LEN-01…03 (karakter sınırları) test sitesinde denenmedi (A16).
 
 ### 2.2 Yıldızlar ve geçici yazılar ✅
 Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
@@ -160,6 +160,7 @@ Cevaplananlar:
 | A13 | Ders kodunun ortasında harf düzeltilince imleç sona atlıyor | Küçük |
 | A14 | UP-21, LEN-15, IT-10 test sitesinde dosya yüklenerek denenmedi (birim testleri var) | 0.3 |
 | A15 | Hazırlık ve bölüm dili formdan ve hesaptan kalktı ama veritabanı kolonları ve API alanları duruyor | Sonra migration ile silinir |
+| A16 | Ad-soyad, üniversite, fakülte / bölüm karakter sınırları (LEN-01…03) test sitesinde denenmedi | 0.3 |
 
 ## Sıradaki işler
 

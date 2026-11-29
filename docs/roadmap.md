@@ -73,7 +73,7 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 
 | # | İş | Test planı | Durum |
 |---|---|---|---|
-| 2.1 | Form alanlarının anında uyarıları: TC algoritması yazarken çalışır, kayıt tarihi bugünden ileri olamaz | 4.1 (TC-01…14), LEN-01…03, LEN-17, LEN-18, DT-01…06, FE-C-04…08, AC-01, AC-02, SEC-08, SEC-09 | 🔶 TC algoritması yazarken çalışıyor; kayıt tarihi bugünden ileri olamıyor (ekran ve sunucu); boş zorunlu alanlar Kaydet'te kırmızı; negatif / hatalı kredi ve AKTS anında kırmızı. Kalan: kayıt tarihi zorunlu ve 2010'dan eski olamaz; üniversite ve fakülte/bölüm zorunlu (S12, yapılıyor); LEN-01…03 test sitesinde denenmedi |
+| 2.1 | Form alanlarının anında uyarıları: TC algoritması yazarken çalışır, kayıt tarihi bugünden ileri olamaz | 4.1 (TC-01…14), LEN-01…03, LEN-17, LEN-18, DT-01…06, FE-C-04…08, AC-01, AC-02, SEC-08, SEC-09 | ✅ TC algoritması yazarken çalışıyor; bütün alanlar zorunlu (`d7af6c0`, `a095487`); kayıt tarihi 2010'dan eski ve bugünden ileri olamıyor (ekran ve sunucu); negatif / hatalı kredi ve AKTS anında kırmızı. LEN-01…03 test sitesinde denenmedi (A16) |
 | 2.2 | Yıldızlar ve test yazıları kalkar | FE-C-07 | ✅ `9713705` |
 | 2.3 | "İngilizce hazırlık" ve "bölümün eğitim dili" alanları kalkar; kural 2b kaldırılır, kurallar belgesi güncellenir | 5.4 ve 4.6'daki hazırlık testleri güncellenir | ✅ `0022f81` hesaptan, `0679fce` formdan kalktı; veritabanı kolonları duruyor (A15) |
 | 2.4 | Üniversite / fakülte / bölüm yazarak aranır (1.6'ya bağlı) | Yazılacak | ⬜ |
@@ -136,6 +136,7 @@ Bir adım biterken yapılmadan bırakılan ya da başka adıma taşınan işler.
 | A13 | Ders planında kodun ortasında bir harf düzeltilince imleç kutunun sonuna atlıyor (büyük harfe çevirme yüzünden) | DP-03 (1.4) | Küçük |
 | A14 | UP-21 (Excel'de kredi hücresinde yazı), LEN-15 (1000 satır) ve IT-10 (Excel tekrar yüklenince içerik korunur) test sitesinde dosya yüklenerek denenmedi; üçünün de birim testi var (`80a7df0`) | 1.4 | 0.3'te Testcontainers ile uçtan uca |
 | A15 | "İngilizce hazırlık" ve "bölümün eğitim dili" formdan ve hesaptan kalktı ama veritabanı kolonları (`prep_status`, `department_language`) ve API alanları duruyor; eski kayıtların değeri korunuyor | 2.3 | Sonra bir migration ile kaldırılır |
+| A16 | LEN-01…03 (ad-soyad 200, üniversite 200, fakülte / bölüm 300 karakter sınırı) test sitesinde denenmedi; birim testlerinde ve ekrandaki uyarıda var | 2.1 | 0.3 ile birlikte |
 
 ## Açık sorular
 

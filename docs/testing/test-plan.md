@@ -456,9 +456,9 @@ yapıldıktan sonraki durumdur.
 | DT-01 | Bugün | Kabul | Kabul | ✅ (bugün Türkiye saatine göre) |
 | DT-02 | Yarın | **400** ("ileri tarih girilemez") | Kabul ediliyordu | ✅ `03ec3cf` 400 "Kayıt tarihi bugünden ileri olamaz"; `7348395` takvimde `max` = bugün, elle yazılınca kırmızı |
 | DT-03 | 2030-01-01 | 400 | Kabul ediliyordu | ✅ `03ec3cf` |
-| DT-04 | 1900-01-01 | Reddedilir: kayıt tarihi 2010'dan eski olamaz (S12) | Kabul | ⬜ yapılacak |
+| DT-04 | 1900-01-01 | 400: kayıt tarihi 2010'dan eski olamaz (S12) | Kabul ediliyordu | ✅ `d7af6c0` 400 "Kayıt tarihi 2010'dan eski olamaz."; sınır: 2009-12-31 red, 2010-01-01 kabul; `a095487` takvimde `min` = 2010-01-01, elle yazılınca kırmızı |
 | DT-05 | `2026-02-30` | 400 | Spring 400 döner, mesaj Türkçe değil | ❗ (NUM-09 ile aynı kök) |
-| DT-06 | Boş | Reddedilir: kayıt tarihi zorunlu (S12) | Kabul | ⬜ yapılacak |
+| DT-06 | Boş | 400: kayıt tarihi zorunlu (S12) | Kabul ediliyordu | ✅ `d7af6c0` 400 "Kayıt tarihi girilmeli."; `a095487` Kaydet'te kırmızı |
 
 ### 4.6 Eşleştirme kuralları: decision table (kural 1, 2, 3, 4, 5, 5b)
 
@@ -845,7 +845,7 @@ Element'ler `getByRole`, `getByLabelText` ile bulunur (`getByTestId` son çare).
 | FE-C-04 | Form | Geçersiz TC yazılınca alan anında **kırmızı** ve açıklama | İstek 1 | ✅ `7348395` (99999999999 → "kontrol haneleri tutmuyor"; boşluklar silinir) |
 | FE-C-05 | Form | Negatif kredi yazılınca hücre kırmızı | İstek 1 | ✅ `a2025a0` kredi / AKTS; ders planı ekranında T/U/Kredi/AKTS `c98060c` (üzerine gelince açıklama) |
 | FE-C-06 | Form | Tarih seçicide bugünden sonrası seçilemez (`max` = bugün) | DT-02 | ✅ `7348395` |
-| FE-C-07 | Form | Zorunlu alan yıldızları yok | İstek 1 | ✅ `9713705` (boş zorunlu alan Kaydet'te kırmızı olur, üstte özet çıkar) |
+| FE-C-07 | Form | Zorunlu alan yıldızları yok | İstek 1 | ✅ `9713705`; bütün alanlar zorunlu: boş TC, ad-soyad, üniversite, fakülte / bölüm, kayıt tarihi ya da geçiş türü Kaydet'te kırmızı olur, üstte özet çıkar (`a095487`); sunucu da reddeder (`d7af6c0`) |
 | FE-C-08 | Form | "Kontrol ettim / Onaylıyorum" işaretlenmeden "Kaydet" pasif ya da uyarı | | ✅ düğmeler pasif, sunucu da reddediyor |
 | FE-C-09 | Form | Ders eklenip çıkarılınca toplam kredi ve sınıf **sayfa yenilemeden** güncellenir | İstek 1 ve 4 | ⬜ |
 | FE-C-10 | Form | Yazarken her tuşta istek atılmaz (debounce); son yazılanın sonucu görünür (eski cevap yenisini ezmez) | `a81a292` "responsive while typing" düzeltmesinin regression testi | ⬜ |
