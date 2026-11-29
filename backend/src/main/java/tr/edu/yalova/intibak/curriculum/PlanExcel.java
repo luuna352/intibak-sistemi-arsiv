@@ -24,7 +24,7 @@ import tr.edu.yalova.intibak.common.BadRequestException;
 /**
  * Ders planı Excel şablonu: sabit 10 sütun. Yükleme bu sütunları okur; "Şablonu indir" ve "Excel'e aktar" aynı
  * sütunlarla dosya üretir. Böylece indirilen dosya düzeltilip tekrar yüklenebilir.
- * Toplam satırları dosyaya yazılmaz ve dosyadan okunmaz: toplamı sistem kendisi hesaplar (hoca orijinalle karşılaştırır).
+ * Toplam satırları dosyaya yazılmaz ve dosyadan okunmaz: toplamı sistem kendisi hesaplar (orijinal planla karşılaştırılarak aktarımın doğruluğu kontrol edilir).
  */
 final class PlanExcel {
 

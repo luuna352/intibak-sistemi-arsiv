@@ -6,8 +6,8 @@ import { ActiveYearContext, type ActiveYear } from './activeYear'
 export const REFRESH_MS = 30_000
 
 /**
- * Girişten sonra aktif yılı yükler ve alt bileşenlere dağıtır. Değer veritabanında tek yerde durur; hoca "tüm
- * kullanıcılara anlık yansısın" dediği için sadece girişte değil, 30 saniyede bir ve kullanıcı sekmeye geri
+ * Girişten sonra aktif yılı yükler ve alt bileşenlere dağıtır. Değer veritabanında tek yerde durur; değişiklik
+ * bütün kullanıcılara hemen yansımalı. Bu yüzden sadece girişte değil, 30 saniyede bir ve kullanıcı sekmeye geri
  * döndüğünde de yeniden okunur. Böylece bir üye yılı değiştirince diğerleri sayfayı yenilemeden yeni yılı görür.
  */
 export function ActiveYearProvider({ children }: { children: ReactNode }) {
