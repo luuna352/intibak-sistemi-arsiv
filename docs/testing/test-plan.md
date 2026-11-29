@@ -347,8 +347,8 @@ olarak test edilecek ve belgelenecek. Bu tablo o belgenin kendisi.
 | LEN-08 | Konu sayısı (bir ders) | 100 | Kabul | 400 | ⬜ |
 | LEN-09 | Öğrencinin ders listesi | 200 ders | Kabul | 400 | ⬜ |
 | LEN-10 | Görünen ad (kullanıcı) | 200 | Kabul | 400 | ⬜ |
-| LEN-11 | Not tablosu adı | 200 | Kabul | 400 | ⬜ |
-| LEN-12 | Not tablosu harf | 10 | Kabul | 400 | ⬜ |
+| LEN-11 | Not tablosu adı | 200 | Kabul | 400 | ✅ |
+| LEN-12 | Not tablosu harf | 10 | Kabul | 400 | ✅ |
 | LEN-13 | Plan dersi adı / kod / grup | 200 / 20 / 100 | Kabul | 400 | ⬜ |
 | LEN-14 | Plan dersi içeriği | 20 000 | Kabul | 400 (DB CHECK de var) | ⬜ |
 | LEN-15 | Excel satır sayısı | 1000 | Kabul | 400 | ⬜ |
@@ -511,16 +511,28 @@ Kredi ağırlıklı ortalama, iki harf arasında kalırsa üstteki harf.
 
 ### 4.9 Not dönüşüm tablosu yönetimi (`GradeTableService`)
 
+Test sitesinde (8081, test veritabanı) API ile ve ekranda denendi; denemeden sonra tablolar eski haline getirildi.
+100'lük tabloda aralıklar tam sayıdır ve 0-100 arasını boşluksuz, çakışmadan kapsar (backend `59ddf42`, ekran
+`e52ab5e`).
+
 | ID | Girdi | Beklenen | Teknik | Durum |
 |---|---|---|---|---|
-| GT-01 | 80–85 ve 85–89 | 400 "üst üste biniyor" | BVA | ✅ (kontrol et) |
-| GT-02 | 80–84 ve 85–89 | Kabul | BVA | ⬜ |
-| GT-03 | 80–84.5 ve 84.5–89 | 400 | BVA | ⬜ |
-| GT-04 | -1–39 / 90–101 | 400 | BVA | ⬜ |
-| GT-05 | 0–39 ve 41–100 (40 boşta) | ❗ İstek: "0–100 eksiksiz kapsanmalı" → 400 beklenir; şu an kabul | EP | ❗ |
-| GT-06 | Alt sınır var, üst yok | 400 | EP | ⬜ |
-| GT-07 | Aynı harf iki kez | 400 | EP | ✅ (kontrol et) |
-| GT-08 | Satır yok | 400 | BVA (0 satır) | ⬜ |
+| GT-01 | 80–85 ve 85–89 | 400 "Puan aralıkları üst üste biniyor: 80-85 ve 85-89." | BVA | ✅ |
+| GT-02 | 80–84 ve 85–89 (EK-1 tablosunun tamamı) | Kabul | BVA | ✅ |
+| GT-03 | 80–84.5 ve 84.5–89 | 400 "puan aralığı tam sayı olmalı (örn. 85-89)" | BVA | ✅ `59ddf42` |
+| GT-04 | -1–39 / 90–101 | 400 "0-100 arasında ve alt sınır üst sınırdan küçük olmalı" | BVA | ✅ |
+| GT-05 | 0–39 ve 41–100 (40 boşta) | 400 "40 puan hiçbir nota karşılık gelmiyor" | EP | ✅ `59ddf42` |
+| GT-06 | Alt sınır var, üst yok | 400 "alt ve üst sınırı birlikte girilmeli" | EP | ✅ |
+| GT-07 | Aynı harf iki kez (DEVAMSIZ) | 400 "birden fazla kez var" | EP | ✅ |
+| GT-08 | Satır yok | 400 "Tabloda en az bir satır olmalı" | BVA (0 satır) | ✅ |
+| GT-11 | 1–40 ve 41–99 (0 ve 100 boşta) | 400, ilk boşluk yazılır: "0 puan …" | BVA | ✅ |
+| GT-12 | Sadece DEVAMSIZ satırı, aralık yok | 400 "0-100 arası puanlar hiçbir nota karşılık gelmiyor" | EP | ✅ |
+| GT-13 | Tek sayı 100 ve 0–99 | Kabul | BVA | ✅ |
+| GT-14 | 90.0–100 ve 0–89.00 (tam sayının ondalıklı yazımı) | Kabul | EP | ✅ |
+| GT-15 | Ekran: aralık kutusuna `85.5-89`, `8a`, `85-` | Kutu anında kırmızı "Aralık tam sayı olmalı (örn. 85-89)", Kaydet kapalı | EP | ✅ `e52ab5e` |
+| GT-16 | Ekran: 85–89 yerine 86–89 | Tablonun altında "85 puan hiçbir nota karşılık gelmiyor", Kaydet kapalı | EP | ✅ `e52ab5e` |
+| GT-17 | Ekran: değişiklik varken başka tablo seçilir, "İptal" | "Değişiklikler kaybolacak, emin misiniz?" sorulur, tablo ve değişiklik yerinde kalır | Durum | ✅ `e52ab5e` |
+| GT-18 | Ekran: aynı durumda "Tamam" / değişiklik yokken geçiş | Tablo değişir / hiç sorulmaz | Durum | ✅ `e52ab5e` |
 | GT-09 | İstek: BL, YT, M, YZ, BZ notları | ❗ `YalovaGrade` enum'unda ve DB CHECK'te sadece AA…FF, DZ var | ❗ ❓ Bu notların Yalova karşılığı ne olacak? |
 | GT-10 | Hazır tablo PT1–PT3 değiştirilebiliyor mu? | ❓ Değiştirilmemeli mi? | ❓ |
 
@@ -838,8 +850,8 @@ Element'ler `getByRole`, `getByLabelText` ile bulunur (`getByTestId` son çare).
 | FE-C-13 | CourseBoard | Kural 5b: içeriksiz ve adı eşleşmeyen Yalova dersinin yanında kırmızı ünlem | ✅ (kontrol et) |
 | FE-C-14 | MatchTable | "Sayıldı mı?" komisyon dokunana kadar sistemin önerisini izler, dokununca izlemez | ⬜ |
 | FE-C-15 | MatchTable | Uyarı ve eksik bilgi farklı görünür (uyarı engellemez, eksik bilgi engeller) | ⬜ |
-| FE-C-16 | Not tabloları | Kaydetmeden başka tabloya geçince "Değişiklikler kaybolacak" uyarısı | İstek 5 | ⬜ |
-| FE-C-17 | Not tabloları | Aralık kutusuna harf yazılamaz | İstek 5 | ⬜ |
+| FE-C-16 | Not tabloları | Kaydetmeden başka tabloya geçince "Değişiklikler kaybolacak" uyarısı | İstek 5 | ✅ (GT-17, GT-18) |
+| FE-C-17 | Not tabloları | Aralık kutusuna harf yazılamaz | İstek 5 | ✅ anında kırmızı uyarı, kaydedilmez (GT-15) |
 | FE-C-18 | Ders planları | `bsm` yazınca `BSM` olur | İstek 3 | ⬜ |
 | FE-C-19 | Ders planları | 1. sınıf planına ders eklerken sadece 1–2. dönem seçilebilir | İstek 3 | ⬜ |
 | FE-C-20 | Ders planları | Aynı plan + aynı dönemde aynı kod ikinci kez girilemez | İstek 3 | ⬜ (backend'de de olmalı) |
@@ -955,7 +967,7 @@ edildi; bulunanlar:
 |---|---|---|---|---|
 | B1 | İki kullanıcının aynı anda düzenlemesinde lost update (`@Version` yok) | `IntibakRecord` | Yüksek | CC-01 |
 | B2 | Kayıt tarihi için ileri tarih kontrolü yok | `RecordService.validate`, `RecordFormPage` | Orta (istek listesinde) | DT-02, FE-C-06 |
-| B3 | Not tablosunda 0–100'ün eksiksiz kapsanması kontrol edilmiyor | `GradeTableService.checkOverlaps` | Orta (istek listesinde) | GT-05 |
+| B3 | ~~Not tablosunda 0–100'ün eksiksiz kapsanması kontrol edilmiyor~~ Düzeltildi (`59ddf42`) | `GradeTableService.checkCoverage` | Orta (istek listesinde) | GT-05 |
 | B4 | Öğrenci not tablosunda aralık çakışması kontrol edilmiyor | `RecordService.gradeScale` | Orta | SC-15 |
 | B5 | Bozuk JSON / geçersiz tarih için Türkçe hata mesajı yok | `ApiExceptionHandler` | Düşük | NUM-09, DT-05 |
 | B6 | Giriş denemesi sınırı yok | `LoginService` | Orta (canlıya çıkınca yüksek) | SEC-02 |
@@ -1021,7 +1033,7 @@ komisyon) birlikte yazılır. Biçim: **Given / When / Then**.
 **AC-06: Not tablosu kapsama**
 - *Given* Ayarlar > Not tabloları, yeni tablo
 - *When* aralıklar 0–39 ve 41–100 girilip kaydedilir
-- *Then* "40 puan hiçbir aralıkta yok" uyarısı çıkar ve kaydedilmez
+- *Then* "40 puan hiçbir nota karşılık gelmiyor" uyarısı çıkar ve kaydedilmez (✅ GT-05, GT-16)
 
 **AC-07: Kaydedilmemiş değişiklik**
 - *Given* bir not tablosunda bir hücre değiştirilmiş, kaydedilmemiş

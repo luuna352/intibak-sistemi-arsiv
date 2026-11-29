@@ -63,7 +63,7 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 |---|---|---|---|---|
 | 1.1 | Aktif Eğitim Yılı | 3 sütunlu tablo (Sınıf / Başlama yılı / Kullanılacak plan), dönem yazıları kalkar; yıl kutusunda anında uyarı; sunucuda tam sayı kontrolü; Enter ile kaydetme, düğme "Güncelle" | AY-01…19, YR-01…05, API-13, FE-C-21 | ✅ (AY-07 → 0.5; CC-04 → 4.3) |
 | 1.2 | Kullanıcılar | Görünen ad alanı; sağ üstte adın her zaman doğru görünmesi | KU-01…27, LEN-10, LEN-16, API-02, API-16, API-17, FE-C-03 | ✅ (KU-07, KU-09 → 0.5) |
-| 1.3 | Not Tabloları | BL, YT, M, YZ, BZ, DZ; 0-100 boşluksuz kapsama, çakışma yok, sadece tam sayı; "Değişiklikler kaybolacak" uyarısı | 4.9 (GT-01…10), LEN-11, LEN-12, FE-C-16, FE-C-17, AC-06, AC-07 | ⬜ |
+| 1.3 | Not Tabloları | BL, YT, M, YZ, BZ, DZ; 0-100 boşluksuz kapsama, çakışma yok, sadece tam sayı; "Değişiklikler kaybolacak" uyarısı | 4.9 (GT-01…10), LEN-11, LEN-12, FE-C-16, FE-C-17, AC-06, AC-07 | 🔶 Aralık kontrolleri ve "Değişiklikler kaybolacak" uyarısı bitti (GT-01…18). BL, YT, M, YZ, BZ S8'i bekliyor |
 | 1.4 | Ders Planları | "Excel'den İçeri Aktar", "Excel'e aktar" kalkar; sabit başlık; kod büyük harf; sınıfa göre dönem; aynı plan ve dönemde aynı kod yok; "Grup" sadece seçmelide; içerik salt okunur; Teknik / Sosyal seçmeli | NUM-01…08, LEN-13…15, UP-20, UP-21, IT-10, FE-C-18…20 | ⬜ |
 | 1.5 | Kayıt Türleri (yeni sekme) | Yatay geçiş, DGS, YÖS gibi türler Ayarlar'dan eklenir ve düzenlenir; koddaki sabit liste kalkar | PL-11, Ç6 | ⬜ |
 | 1.6 | Üniversite / Fakülte (yeni sekme) | Üniversite, fakülte, bölüm listesi; ekleme ve düzenleme. S4 cevaplanmadan veri yüklenmez | Yazılacak | ⬜ |
@@ -129,6 +129,8 @@ Bir adım biterken yapılmadan bırakılan ya da başka adıma taşınan işler.
 | A6 | 2000–2100 yıl sınırı sadece aktif yılda denendi; plan yılında ve kaydın yılında denenmedi | YR-01…04 (1.1) | 1.4 (plan yılı), 2.1 (kayıt yılı) |
 | A7 | Görünen adda küçük sunucu ayrıntıları: içteki çift boşluk kalıyor; 200 sınırı kırpmadan önce sayılıyor (ekran kırparak gönderdiği için ekrandan olmuyor); ad yerine sayı gönderilirse metin olarak kaydediliyor | KU-02, KU-05, KU-08 (1.2) | İstek listesinde yok; gerekip gerekmediğine karar verilir |
 | A8 | Dar pencerede (~700 px) Kullanıcılar tablosu yatay kayıyor, "Şifreyi sıfırla" düğmesi sağda gizli kalıyor | KU-27 (1.2) | 4.1 ile birlikte bakılır |
+| A9 | Not tablosunda kaydedilmemiş değişiklik varken sol menüden başka sayfaya geçilince sorulmuyor. Başka tabloya geçince, "Yeni tablo"ya basınca ve sayfa yenilenip kapatılınca soruluyor | GT-17 (1.3) | İstek "başka tabloya geçince" diyor. Bütün ekranlar için ortak bir uyarı 0.5'te yapılırsa buraya da eklenir |
+| A10 | 100'lük tabloda "100'lü not" kutusu hem aralık hem özel not (DEVAMSIZ) için kullanılıyor. Rakam içeren yazı tam sayı aralığı olmalı (`85.5-89`, `8a` reddedilir); rakamsız yazı özel not sayılıyor | GT-15 (1.3) | "Aralığa harf girilemez" isteği aralıklara uygulandı. Özel not için ayrı kutu istenirse ayrıca yapılır |
 
 ## Açık sorular
 
@@ -139,6 +141,7 @@ Bir adım biterken yapılmadan bırakılan ya da başka adıma taşınan işler.
 | S3 | Sınıfı kullanıcı seçince krediye göre önerilen sınıf ne olsun: üstte gösterilip farklıysa uyarı mı? | 2.5, 3.4 |
 | S4 | Üniversite / fakülte / bölüm listesi nereden gelecek (elde bir liste mi, YÖK Atlas gibi kamuya açık bir kaynak mı)? | 1.6, 2.4 |
 | S5 | Test planındaki kaynak kitapların bölüm ve sayfa atıfları kitaplardan doğrulanacak | 5.1 |
+| S8 | BL (Başarılı), YT (Yeterli), M (Muaf), YZ (Yetersiz), BZ (Başarısız) Yalova notu olarak eklenince hesapta nasıl davranacak? Hangisi geçer, hangisi kalır sayılır; ortalamaya (4'lük sayı) girer mi; çoğa-bir birleştirmede ne olur; Word çıktısında nasıl yazılır? Cevaba göre `YalovaGrade` ve yeni migration (V20) ile DB CHECK'leri genişletilir (GT-09, B10) | 1.3 |
 
 ### Cevaplanan sorular
 
