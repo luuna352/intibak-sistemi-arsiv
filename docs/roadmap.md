@@ -65,7 +65,7 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 | 1.2 | Kullanıcılar | Görünen ad alanı; sağ üstte adın her zaman doğru görünmesi | KU-01…27, LEN-10, LEN-16, API-02, API-16, API-17, FE-C-03 | ✅ (KU-07, KU-09 → 0.5) |
 | 1.3 | Not Tabloları | BL, YT, M, YZ, BZ, DZ; 0-100 boşluksuz kapsama, çakışma yok, sadece tam sayı; "Değişiklikler kaybolacak" uyarısı | 4.9 (GT-01…10), LEN-11, LEN-12, FE-C-16, FE-C-17, AC-06, AC-07 | 🔶 Aralık kontrolleri ve "Değişiklikler kaybolacak" uyarısı bitti (GT-01…18). BL, YT, M, YZ, BZ S8'i bekliyor |
 | 1.4 | Ders Planları | "Excel'den İçeri Aktar", "Excel'e aktar" kalkar; sabit başlık; kod büyük harf; sınıfa göre dönem; aynı plan ve dönemde aynı kod yok; "Grup" sadece seçmelide; içerik salt okunur; Teknik / Sosyal seçmeli | NUM-01…08, LEN-13…15, UP-20, UP-21, IT-10, FE-C-18…20 | 🔶 Düğme adları, sabit başlık, büyük harf kod, sınıfa göre dönem, salt okunur içerik bitti (DP-01…08). Aynı kod, Grup ve Teknik / Sosyal S9, S10'u bekliyor |
-| 1.5 | Kayıt Türleri (yeni sekme) | Yatay geçiş, DGS, YÖS gibi türler Ayarlar'dan eklenir ve düzenlenir; koddaki sabit liste kalkar | PL-11, Ç6 | ⏸ Yapılmıyor: yeni kayıt türü eklenmeyecek, liste sabit kalır (S11). İstek listesinde "Ayarlar'dan eklenir" yazıyor; bu fark teyit edilecek |
+| 1.5 | Kayıt Türleri (yeni sekme) | Yatay geçiş, DGS, YÖS gibi türler Ayarlar'dan eklenir ve düzenlenir; koddaki sabit liste kalkar (S11) | PL-11, Ç6 | ⬜ |
 | 1.6 | Üniversite / Fakülte (yeni sekme) | Üniversite, fakülte, bölüm listesi; ekleme ve düzenleme. Liste en uygun açık kaynaktan (ör. YÖK Atlas) alınır (S4) | Yazılacak | ⬜ |
 | 1.7 | Ayarlar genelinde kaydetme | Enter ile kaydetme; düğme kalan yerlerde adı "Güncelle" | KU-16, KU-17, AY-15, GT-19, DP-12 | ✅ Kullanıcılar, Aktif yıl, Not tabloları ve Ders planlarında Enter kaydediyor, düğme "Güncelle" |
 
@@ -73,12 +73,12 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 
 | # | İş | Test planı | Durum |
 |---|---|---|---|
-| 2.1 | Form alanlarının anında uyarıları: TC algoritması yazarken çalışır, kayıt tarihi bugünden ileri olamaz | 4.1 (TC-01…14), LEN-01…03, LEN-17, LEN-18, DT-01…06, FE-C-04…08, AC-01, AC-02, SEC-08, SEC-09 | 🔶 TC algoritması yazarken çalışıyor; kayıt tarihi bugünden ileri olamıyor (ekran ve sunucu); boş zorunlu alanlar Kaydet'te kırmızı; negatif / hatalı kredi ve AKTS anında kırmızı. Kalan: kayıt tarihi 2010'dan eski olamaz (S12, yapılacak); boş bırakılabilir mi hâlâ açık (DT-06); LEN-01…03 test sitesinde denenmedi |
+| 2.1 | Form alanlarının anında uyarıları: TC algoritması yazarken çalışır, kayıt tarihi bugünden ileri olamaz | 4.1 (TC-01…14), LEN-01…03, LEN-17, LEN-18, DT-01…06, FE-C-04…08, AC-01, AC-02, SEC-08, SEC-09 | 🔶 TC algoritması yazarken çalışıyor; kayıt tarihi bugünden ileri olamıyor (ekran ve sunucu); boş zorunlu alanlar Kaydet'te kırmızı; negatif / hatalı kredi ve AKTS anında kırmızı. Kalan: kayıt tarihi zorunlu ve 2010'dan eski olamaz; üniversite ve fakülte/bölüm zorunlu (S12, yapılıyor); LEN-01…03 test sitesinde denenmedi |
 | 2.2 | Yıldızlar ve test yazıları kalkar | FE-C-07 | ✅ `9713705` |
 | 2.3 | "İngilizce hazırlık" ve "bölümün eğitim dili" alanları kalkar; kural 2b kaldırılır, kurallar belgesi güncellenir | 5.4 ve 4.6'daki hazırlık testleri güncellenir | ✅ `0022f81` hesaptan, `0679fce` formdan kalktı; veritabanı kolonları duruyor (A15) |
 | 2.4 | Üniversite / fakülte / bölüm yazarak aranır (1.6'ya bağlı) | Yazılacak | ⬜ |
 | 2.5 | Yıl ve plan seçimi kalkar: kullanıcı sınıfı seçer, plan otomatik gelir ve salt okunur etiketle gösterilir; DGS → 3. sınıf. Seçilen sınıf krediye göre önerilenden farklıysa kırmızı yazıyla uyarılır (S3) | PL-09, PL-10, IT-09, AC-03 | ⬜ |
-| 2.6 | Bilinen hata: sadece ad düzeltilip kaydedilince notun değişmesi. Karar (S13): notu etkileyen bir şey değişmediyse saklanan notlar ve sınıf kalır; yeni tabloyla hesap ayrı "Yeniden hesapla" düğmesiyle yapılır. Word alınmış kayıt için ek koruma S14 | IT-04 | ⬜ |
+| 2.6 | Bilinen hata: sadece ad düzeltilip kaydedilince notun değişmesi. Karar (S13): notu etkileyen bir şey değişmediyse saklanan notlar ve sınıf kalır; yeni tabloyla hesap ayrı "Yeniden hesapla" düğmesiyle yapılır. Word'ü alınmış kayıt kilitlenir, "Düzenlemeyi Aç" ile uyarı verilerek açılır, açan kişi ve zaman kaydedilir (S14) | IT-04 | ⬜ |
 
 ### 3. Ders eşleştirme
 
@@ -146,8 +146,6 @@ Bir adım biterken yapılmadan bırakılan ya da başka adıma taşınan işler.
 | S8 | BL (Başarılı), YT (Yeterli), M (Muaf), YZ (Yetersiz), BZ (Başarısız) Yalova notu olarak eklenince hesapta nasıl davranacak? Hangisi geçer, hangisi kalır sayılır; ortalamaya (4'lük sayı) girer mi; çoğa-bir birleştirmede ne olur; Word çıktısında nasıl yazılır? Cevaba göre `YalovaGrade` ve yeni migration (V20) ile DB CHECK'leri genişletilir (GT-09, B10). Sonraya bırakıldı | 1.3 |
 | S9 | Aynı plan ve yarıyılda aynı ders kodu yasaklanınca mevcut planlar kaydedilemez: yer tutucu kodlar (BSM4XX "Teknik Seçmeli Ders 1…4", BSM3XX) aynı yarıyılda birkaç kez var; 8. yarıyılda BSM492 ve STJ401 hem "İME'ye gidenler" hem "gitmeyenler" grubunda var. Öneri: XX içeren yer tutucular sayılmaz, tekrar aynı yarıyıl ve aynı grup içinde yasak. Uygun mu? (DP-09, FE-C-20) Sonraya bırakıldı | 1.4 |
 | S10 | "Grup" sütunu sadece seçmeli havuzunda kalırsa 8. yarıyıldaki "İME'ye gidenler / gitmeyenler" ayrımı nerede tutulacak? Seçmeliler "Teknik Seçmeli" ve "Sosyal Seçmeli" diye iki sabit türe ayrılınca bugünkü havuzlar ("5-6. yarıyıl teknik seçmeli", "7-8. yarıyıl teknik seçmeli", "sosyal seçmeli", "üniversite seçmeli") nasıl eşlenecek; "üniversite seçmeli" sosyal mi sayılır, yarıyıl aralığı ayrı bir alan mı olur? (DP-10, DP-11) Sonraya bırakıldı | 1.4 |
-| S12 | Kayıt tarihi boş bırakılabilir mi (DT-06)? (Alt sınır cevaplandı: 2010) | 2.1 |
-| S14 | Word'ü alınmış (imzaya gitmiş olabilecek) kayıt sonradan nasıl korunsun? Seçenekler: (a) notu değiştirecek bir kaydetmede önce hangi satırın notunun neye döneceği gösterilip onay istenir; (b) Word alınan kayıt kilitlenir, değiştirmek için "Düzenlemeyi aç" düğmesine basılıp onay verilir; (c) b'ye ek olarak kilidi sadece Komisyon Başkanı açabilir. Her durumda eski Word arşivde kalır | 2.6 |
 
 ### Cevaplanan sorular
 
@@ -155,9 +153,10 @@ Bir adım biterken yapılmadan bırakılan ya da başka adıma taşınan işler.
 |---|---|---|
 | S6 | İki rolün görünen adı aynı olabilir mi? (KU-11) | Olamaz. Büyük-küçük harf ve fazla boşluk farkı sayılmaz (1.2'de yapıldı) |
 | S7 | Şifre sıfırlanınca o hesabın açık oturumları kapansın mı? (KU-14) | Hayır, kapanmaz; kişi kendi şifresini de sıfırlayabilir. Şu anki davranış kalır |
-| S2 | Uymayan eşleşme engellensin mi? | Engellenmez. Satır kırmızı olur ve uyarı verilir, karar komisyonda kalır. İstek listesinde "izin verilmez" yazıyor; bu fark teyit edilecek |
+| S2 | Uymayan eşleşme engellensin mi? | Engellenmez. Satır kırmızı olur ve uyarı verilir ("resmi iş, kullanıcı uyarılmalı"), karar komisyonda kalır |
 | S3 | Kullanıcının seçtiği sınıf krediye göre önerilenden farklıysa? | Kırmızı yazıyla uyarı verilir |
 | S4 | Üniversite / fakülte / bölüm listesi nereden gelecek? | Elde liste yok; en uygun açık kaynaktan (ör. YÖK Atlas) alınır |
-| S11 | Ayarlar'dan yeni kayıt türü eklenince sınıf önerisi? | Yeni tür eklenmeyecek. DGS 3. sınıftan, diğerleri 1. sınıftan başlar; sınıf sayılan krediyle belli olur (bugünkü davranış) |
-| S12 (alt sınır) | Kayıt tarihinin en eski değeri? | 2010. Daha eski tarih kabul edilmez |
+| S11 | Kayıt türleri Ayarlar'dan eklenebilsin mi? | Evet. Yeni bir tür (ör. Af) çıktığında veritabanına girmeden Ayarlar'dan eklenir ve güncellenir; koddaki sabit liste kalkar. DGS 3. sınıftan, diğerleri 1. sınıftan başlar ve sınıf sayılan krediyle belli olur. Yeni türün sınıf önerisi 1.5'in planında önerilecek |
+| S12 | Kayıt tarihi boş bırakılabilir mi, en eski değeri ne? | Boş bırakılamaz (formdaki bütün alanlar zorunlu). 2010'dan eski ve bugünden ileri olamaz |
 | S13 | Kayıt yeniden kaydedilince notlar yeniden hesaplansın mı? | Notu etkileyen bir şey değişmediyse saklanan notlar ve sınıf kalır; yeni tabloyla hesap ayrı bir düğmeyle yapılır |
+| S14 | Word'ü alınmış kayıt sonradan nasıl korunsun? | Kayıt kilitlenir. Düzenlemek için "Düzenlemeyi Aç" düğmesine basılır; sistem "Bu kaydın Word çıktısı alınmıştır. Değişiklik yaparsanız yeni Word belgesi üretilmesi gerekecektir" uyarısını gösterir. Kilidi kimin ne zaman açtığı kaydedilir |

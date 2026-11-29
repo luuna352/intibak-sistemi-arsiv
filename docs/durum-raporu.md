@@ -15,9 +15,8 @@ Yol haritasında 32 adım var.
 | Durum | Sayı | Adımlar |
 |---|---|---|
 | ✅ Bitti ve test sitesinde denendi | 7 | 0.1, 0.2, 1.1, 1.2, 1.7, 2.2, 2.3 |
-| 🔶 Yarım | 3 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, S10, sonraya), 2.1 (2010 sınırı yapılacak) |
-| ⏸ Yapılmayacak (karar) | 1 | 1.5 (S11: yeni kayıt türü eklenmeyecek) |
-| ⬜ Başlanmadı | 21 | 0.3, 0.4, 0.5, 1.6, 2.4, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1–5.5 |
+| 🔶 Yarım | 3 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, S10, sonraya), 2.1 (zorunlu alanlar ve 2010 sınırı yapılıyor) |
+| ⬜ Başlanmadı | 22 | 0.3, 0.4, 0.5, 1.5, 1.6, 2.4, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1–5.5 |
 
 Çalışma şekli:
 - Her ekran test sitesinde (frontend 5176, backend 8081, test veritabanı `intibak_sistemi_test`) baştan sona denenir.
@@ -104,11 +103,11 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 | 0.3 | Testcontainers ile veritabanı ve migration testleri | Sırası gelmedi |
 | 0.4 | GitHub Actions CI | Sırası gelmedi |
 | 0.5 | Bütün ekranlar için ortak uyarı yapısı; bozuk JSON ve tarih için Türkçe hata mesajı | Sırası gelmedi |
-| 1.5 | Kayıt türleri Ayarlar'dan eklenir | Yapılmayacak: yeni tür eklenmeyecek (S11). İstek listesinden farklı, teyit edilecek |
+| 1.5 | Kayıt türleri Ayarlar'dan eklenir ve güncellenir (S11) | Sırası gelmedi |
 | 1.6 | Üniversite / fakülte / bölüm listesi | Sırası gelmedi; kaynak: açık kaynak, ör. YÖK Atlas (S4) |
 | 2.4 | Üniversite / fakülte / bölüm yazarak aranır | 1.6'ya bağlı |
 | 2.5 | Yıl ve plan seçimi kalkar, sınıf seçilir, plan otomatik gelir; seçilen sınıf öneriden farklıysa kırmızı uyarı (S3) | Sırası gelmedi |
-| 2.6 | Ad düzeltilince notun değişmesi: notu etkileyen değişiklik yoksa notlar kalır (S13); Word alınmış kayıt için koruma (S14) | S14 bekleniyor |
+| 2.6 | Ad düzeltilince notun değişmesi: notu etkileyen değişiklik yoksa notlar kalır (S13); Word'ü alınmış kayıt kilitlenir, "Düzenlemeyi Aç" ile açılır (S14) | Sırası gelmedi |
 | 3.1–3.4 | Eşleştirme ekranının Word formu gibi karşılıklı satırlarla yeniden yapılması, otomatik tamamlama, onay tiki, üstte sabit kredi/sınıf paneli | Sırası gelmedi (en büyük iş) |
 | 3.5 | Kredi uyumu: karşı dersin kredisi yarısından azsa satır kırmızı (S1 geçici); engellenmez, karar komisyonda (S2) | Sırası gelmedi |
 | 3.6 | Eşleştirme kuralları ve not çevirme testleri | Sırası gelmedi |
@@ -120,8 +119,6 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 | # | Soru | Beklettiği adım |
 |---|---|---|
 | S1 | Kredi oranı kesin olarak ne olsun (%65 mi, yıllık derste kredi ×2 mi, kredi yoksa AKTS %75 mi)? Şimdilik geçici kural: yarısının altı kırmızı | 3.5 (geçici kuralla yapılabilir) |
-| S12 | Kayıt tarihi boş bırakılabilir mi? | 2.1 |
-| S14 | Word'ü alınmış kayıt sonradan nasıl korunsun: (a) notu değiştirecek kaydetmede önce değişecek notlar gösterilip onay istenir, (b) kayıt kilitlenir ve "Düzenlemeyi aç" ile açılır, (c) b'ye ek olarak kilidi sadece Komisyon Başkanı açar? Her durumda eski Word arşivde kalır | 2.6 |
 
 Sonraya bırakılanlar (küçük işlerle birlikte bakılacak):
 - **S5:** test planındaki kitap atıflarının sayfa numaraları kitaplardan doğrulanacak.
@@ -130,17 +127,19 @@ Sonraya bırakılanlar (küçük işlerle birlikte bakılacak):
 - **S10:** "Grup" sütunu ve Teknik / Sosyal seçmeli ayrımı.
 
 Cevaplananlar:
-- **S2:** Uymayan eşleşme engellenmez. Satır kırmızı olur, uyarı verilir, karar komisyonda kalır. İstek listesinde
-  "izin verilmez" yazıyor; bu fark teyit edilecek.
+- **S2:** Uymayan eşleşme engellenmez. Satır kırmızı olur, uyarı verilir, karar komisyonda kalır.
 - **S3:** Seçilen sınıf krediye göre önerilenden farklıysa kırmızı yazıyla uyarı verilir.
 - **S4:** Elde liste yok. Üniversite / fakülte / bölüm listesi en uygun açık kaynaktan (ör. YÖK Atlas) alınır.
 - **S6:** İki rol aynı adı alamaz.
 - **S7:** Şifre sıfırlanınca açık oturumlar kapanmaz.
-- **S11:** Yeni kayıt türü eklenmeyecek. DGS 3. sınıftan, diğerleri 1. sınıftan başlar; sınıf sayılan krediyle belli
-  olur (bugünkü davranış). İstek listesinde "Ayarlar'dan eklenir" yazıyor; bu fark teyit edilecek.
-- **S12 (alt sınır):** Kayıt tarihi 2010'dan eski olamaz.
+- **S11:** Kayıt türleri Ayarlar'dan eklenir ve güncellenir; yeni bir tür için veritabanına girilmez. DGS 3. sınıftan,
+  diğerleri 1. sınıftan başlar ve sınıf sayılan krediyle belli olur.
+- **S12:** Kayıt tarihi boş bırakılamaz, 2010'dan eski ve bugünden ileri olamaz. Formdaki bütün alanlar zorunludur.
 - **S13:** Notu etkileyen bir şey (not, kredi, dil, not tablosu, eşleştirme, geçiş türü) değişmediyse saklanan
   notlar ve sınıf kalır. Yeni tabloyla hesap ayrı bir "Yeniden hesapla" düğmesiyle yapılır.
+- **S14:** Word'ü alınmış kayıt kilitlenir. Düzenlemek için "Düzenlemeyi Aç"a basılır; sistem "Bu kaydın Word çıktısı
+  alınmıştır. Değişiklik yaparsanız yeni Word belgesi üretilmesi gerekecektir" uyarısını gösterir. Kilidi kimin ne
+  zaman açtığı kaydedilir.
 
 ## Açık kalanlar (küçük işler, sonraya bırakıldı)
 
