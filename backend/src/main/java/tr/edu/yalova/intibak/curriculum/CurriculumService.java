@@ -187,6 +187,7 @@ public class CurriculumService {
     /**
      * Ders kuralları (hata mesajında hangi satır/ders olduğu yazılır):
      * - Ders adı, Z/S, dil, kredi ve AKTS zorunlu; kod ve T/U saatleri boş olabilir.
+     * - Ders kodu büyük harfle kaydedilir (Türkçe kuralıyla: isg101 -> İSG101); ekranda ve Excel'de küçük yazılsa da.
      * - Yarıyıl 1-8 arası ya da boş; yarıyılı boş olan ders bir seçmeli havuzuna (grup) ait olmalı.
      * - Sayılar negatif olamaz, en fazla 999.9 ve virgülden sonra en fazla 1 hane (3.5 kredi gibi).
      */
@@ -197,6 +198,9 @@ public class CurriculumService {
             String prefix = labelOf.apply(i) + ": ";
             String name = blankToNull(in.name());
             String code = blankToNull(in.code());
+            if (code != null) {
+                code = code.toUpperCase(TR);
+            }
             String group = blankToNull(in.groupName());
 
             if (name == null) {

@@ -71,7 +71,8 @@ function PlanCourseRow({ row: r, open, onChange, onToggle, onEditContent, onDele
             size="small"
             value={r.code}
             placeholder="kod yok"
-            onChange={(e) => onChange(r.key, 'code', e.target.value)}
+            // Ders kodu büyük harfle yazılır (bsm -> BSM); Türkçe kuralıyla i -> İ (İSG, AİB gibi kodlar var).
+            onChange={(e) => onChange(r.key, 'code', e.target.value.toLocaleUpperCase('tr-TR'))}
             sx={{ width: 100 }}
           />
         </TableCell>

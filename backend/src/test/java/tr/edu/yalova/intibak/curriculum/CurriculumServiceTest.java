@@ -51,6 +51,16 @@ class CurriculumServiceTest {
     }
 
     @Test
+    void codeIsSavedInTurkishUpperCase() {
+        CurriculumService.CourseInput in = course(1, null, "3");
+        CurriculumService.CourseInput lower = new CurriculumService.CourseInput(in.semester(), in.groupName(),
+                " isg101 ", in.name(), in.compulsory(), in.language(), in.theoryHours(), in.practiceHours(),
+                in.credit(), in.ects(), in.content());
+
+        assertThat(CurriculumService.validate(List.of(lower), i -> "x").get(0).getCode()).isEqualTo("İSG101");
+    }
+
+    @Test
     void courseNeedsSemesterOrGroup() {
         assertThatThrownBy(() -> CurriculumService.validate(List.of(course(null, null, "3")), i -> "Excel 5. satır"))
                 .isInstanceOf(BadRequestException.class)
