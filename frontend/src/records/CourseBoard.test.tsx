@@ -54,6 +54,20 @@ describe('CourseBoard', () => {
     expect(screen.getAllByLabelText('İçeriği yok, isim benzerliği yok')).toHaveLength(1)
   })
 
+  it('negatif ya da hatalı kredi / AKTS kutusu anında kırmızı olur (FE-C-05)', async () => {
+    render(<Board initial={[source('Fizik I')]} courses={[]} />)
+    const credit = screen.getByLabelText('Kredi')
+    await userEvent.type(credit, '-3')
+    expect(credit).toHaveAttribute('aria-invalid', 'true')
+    expect(credit).toHaveAttribute('title', 'Negatif olamaz')
+    await userEvent.clear(credit)
+    await userEvent.type(credit, '3,5')
+    expect(credit).toHaveAttribute('aria-invalid', 'false')
+    const ects = screen.getByLabelText('AKTS')
+    await userEvent.type(ects, '1.25')
+    expect(ects).toHaveAttribute('aria-invalid', 'true')
+  })
+
   it('Yalova dersine tıklayınca içeriği açılır', async () => {
     render(<Board initial={[]} courses={[plan('FIZ101', 'Fizik I', 'Kuvvet ve hareket')]} />)
     expect(screen.queryByText('Kuvvet ve hareket')).not.toBeInTheDocument()

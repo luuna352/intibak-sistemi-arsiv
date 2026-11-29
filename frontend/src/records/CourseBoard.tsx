@@ -12,6 +12,7 @@ import Typography from '@mui/material/Typography'
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined'
 import ExpandLess from '@mui/icons-material/ExpandLess'
 import ExpandMore from '@mui/icons-material/ExpandMore'
+import { courseNumberError } from './courseNumber'
 import NoContentMark from './NoContentMark'
 import { NO_CONTENT_NO_NAME, courseKey, findSection, type DocumentSection, type EditMatch } from './records'
 import {
@@ -272,6 +273,8 @@ const SourceRow = memo(function SourceRow({ s, checked, rows, content, disabled,
     variant: 'standard' as const,
     onChange: (e: React.ChangeEvent<HTMLInputElement>) => onField(s.key, name, e.target.value),
   })
+  const creditError = courseNumberError(s.credit)
+  const ectsError = courseNumberError(s.ects)
   return (
     <Box sx={{ px: 0.5, borderBottom: 1, borderColor: 'divider' }}>
       <Box sx={{ display: 'grid', gridTemplateColumns: SOURCE_COLUMNS, gap: 0.5, alignItems: 'center' }}>
@@ -280,8 +283,11 @@ const SourceRow = memo(function SourceRow({ s, checked, rows, content, disabled,
         <TextField {...field('code')} slotProps={{ htmlInput: { 'aria-label': 'Kod' } }} />
         <TextField {...field('name')} slotProps={{ htmlInput: { 'aria-label': 'Ders adı' } }} />
         <TextField {...field('semester')} slotProps={{ htmlInput: { 'aria-label': 'Yarıyıl' } }} />
-        <TextField {...field('credit')} slotProps={{ htmlInput: { 'aria-label': 'Kredi' } }} />
-        <TextField {...field('ects')} slotProps={{ htmlInput: { 'aria-label': 'AKTS' } }} />
+        {/* Negatif, 999.9'dan büyük ya da iki ondalıklı sayı anında kırmızı; açıklama üzerine gelince görünür (satır dar). */}
+        <TextField {...field('credit')} error={!!creditError}
+          slotProps={{ htmlInput: { 'aria-label': 'Kredi', title: creditError ?? undefined } }} />
+        <TextField {...field('ects')} error={!!ectsError}
+          slotProps={{ htmlInput: { 'aria-label': 'AKTS', title: ectsError ?? undefined } }} />
         <TextField {...field('grade')} error={isBL(s.grade)} slotProps={{ htmlInput: { 'aria-label': 'Not' } }} />
         <TextField {...field('language')} select slotProps={{ htmlInput: { 'aria-label': 'Dil' } }}>
           <MenuItem value="TR">TR</MenuItem>
