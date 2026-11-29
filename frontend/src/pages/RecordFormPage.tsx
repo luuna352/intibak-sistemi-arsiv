@@ -112,8 +112,13 @@ const toForm = (d: Detail): Form => ({
 })
 
 // Anında uyarısı olan öğrenci bilgisi alanları ve hata özetinde yazılan adları.
-type InfoField = 'tcNo' | 'fullName' | 'registrationDate'
-const INFO_LABELS: Record<InfoField, string> = { tcNo: 'TC Kimlik No', fullName: 'Ad-Soyad', registrationDate: 'Kayıt tarihi' }
+type InfoField = 'tcNo' | 'fullName' | 'registrationDate' | 'transferType'
+const INFO_LABELS: Record<InfoField, string> = {
+  tcNo: 'TC Kimlik No',
+  fullName: 'Ad-Soyad',
+  registrationDate: 'Kayıt tarihi',
+  transferType: 'Geçiş türü',
+}
 
 // Yıl seçenekleri: aktif yılın 5 yıl öncesinden 1 yıl sonrasına; kaydın kendi yılı bu aralıkta değilse o da eklenir.
 function yearOptions(activeStartYear: number | undefined, current: string): number[] {
@@ -308,6 +313,7 @@ export default function RecordFormPage() {
     tcNo: tcError(form.tcNo),
     fullName: fullNameError(form.fullName),
     registrationDate: registrationDateError(form.registrationDate, today),
+    transferType: form.transferType === '' ? 'Geçiş türü seçilmeli' : null,
   }
   // Alan doluysa ya da kullanıcı bir kez girip çıktıysa uyarı görünür.
   const shownError = (field: InfoField) => (touched[field] || form[field] !== '' ? infoErrors[field] : null)
@@ -320,7 +326,7 @@ export default function RecordFormPage() {
     // Öğrenci bilgilerinde hata varsa hiçbir şey gönderilmez: alanlar kırmızı olur, üstte özet çıkar.
     const problems = (Object.keys(INFO_LABELS) as InfoField[]).filter((f) => infoErrors[f])
     if (problems.length > 0) {
-      setTouched({ tcNo: true, fullName: true, registrationDate: true })
+      setTouched({ tcNo: true, fullName: true, registrationDate: true, transferType: true })
       setMessage({
         type: 'error',
         text: `Öğrenci bilgilerinde hata var: ${problems.map((f) => `${INFO_LABELS[f]}: ${infoErrors[f]}`).join('; ')}.`,
@@ -394,15 +400,12 @@ export default function RecordFormPage() {
 
   return (
     <>
-      <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap', mb: 1 }}>
+      <Box sx={{ display: 'flex', gap: 2, alignItems: 'center', flexWrap: 'wrap', mb: 2 }}>
         <Typography variant="h5">{record ? 'İNTİBAK FORMU' : 'YENİ İNTİBAK FORMU'}</Typography>
         {record && <Chip label={record.statusLabel} color={statusColor[record.status]} />}
         <Box sx={{ flex: 1 }} />
         <Button onClick={() => navigate('/kayitlar')}>← Listeye dön</Button>
       </Box>
-      <Typography color="text.secondary" sx={{ mb: 2 }}>
-        Tüm alanlar elle düzenlenebilir (ileride transkript okuma hatalarına karşı).
-      </Typography>
 
       {message && (
         <Alert severity={message.type} sx={{ mb: 2 }} onClose={() => setMessage(null)}>
@@ -432,9 +435,9 @@ export default function RecordFormPage() {
           <TextField label="TC Kimlik No" value={form.tcNo} disabled={cancelled}
             onChange={(e) => setForm({ ...form, tcNo: e.target.value.replace(/\s/g, '') })} onBlur={touch('tcNo')}
             error={!!shownError('tcNo')} helperText={shownError('tcNo')}
-            slotProps={{ htmlInput: { inputMode: 'numeric' } }} required />
+            slotProps={{ htmlInput: { inputMode: 'numeric' } }} />
           <TextField label="Ad-Soyad" value={form.fullName} onChange={set('fullName')} onBlur={touch('fullName')}
-            error={!!shownError('fullName')} helperText={shownError('fullName')} disabled={cancelled} required />
+            error={!!shownError('fullName')} helperText={shownError('fullName')} disabled={cancelled} />
           <TextField label="Geldiği üniversite" value={form.university} onChange={set('university')} disabled={cancelled} />
           <TextField label="Fakülte / Bölüm" value={form.facultyDepartment} onChange={set('facultyDepartment')}
             disabled={cancelled} />
@@ -444,7 +447,9 @@ export default function RecordFormPage() {
             helperText={shownError('registrationDate')} disabled={cancelled}
             slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today } }} />
           <TextField select label="Geçiş türü" value={form.transferType} onChange={set('transferType')}
-            disabled={cancelled} required>
+            // Seçim kutusunda menü açılınca odak kaybolur; boş uyarısı sadece Kaydet'e basınca çıkar.
+            error={!!shownError('transferType')} helperText={shownError('transferType')}
+            disabled={cancelled}>
             {types.map((t) => (
               <MenuItem key={t.value} value={t.value}>
                 {t.label}
