@@ -43,9 +43,10 @@ class GradeTableServiceTest {
     @Test
     void validRowsPass() {
         List<GradeTableRow> rows = GradeTableService.validate(GradeSystem.SCORE, List.of(
-                range("90", "100", YalovaGrade.AA), range("85", "89", YalovaGrade.BA), letter("A1", YalovaGrade.AA)));
+                range("90", "100", YalovaGrade.AA), range("85", "89", YalovaGrade.BA), letter("A1", YalovaGrade.AA),
+                range("0", "84", YalovaGrade.FF)));
 
-        assertThat(rows).hasSize(3);
+        assertThat(rows).hasSize(4);
         assertThat(rows.get(1).getPosition()).isEqualTo(1);
     }
 
@@ -91,7 +92,8 @@ class GradeTableServiceTest {
     void rowsFollowTheTableSystemLikeEk1() {
         // 100'lük puan (PT1): aralık ya da özel not (DEVAMSIZ) olur, ikisi aynı satırda olmaz.
         assertThat(GradeTableService.validate(GradeSystem.SCORE, List.of(
-                range("90", "100", YalovaGrade.AA), letter("DEVAMSIZ", YalovaGrade.DZ)))).hasSize(2);
+                range("90", "100", YalovaGrade.AA), range("0", "89", YalovaGrade.FF), letter("DEVAMSIZ", YalovaGrade.DZ))))
+                .hasSize(3);
         assertThatThrownBy(() -> GradeTableService.validate(GradeSystem.SCORE, List.of(
                 new GradeTableService.RowInput("A", new BigDecimal("90"), new BigDecimal("100"), YalovaGrade.AA))))
                 .hasMessageContaining("ikisi birden");
@@ -111,6 +113,36 @@ class GradeTableServiceTest {
         assertThatThrownBy(() -> GradeTableService.validate(GradeSystem.LETTER, List.of(
                 new GradeTableService.RowInput("A1", new BigDecimal("4"), new BigDecimal("4"), YalovaGrade.AA))))
                 .hasMessageContaining("sayı girilmez");
+    }
+
+    // Test planı GT-02, GT-03, GT-05: 100'lük tabloda aralıklar tam sayıdır ve 0-100 arasını boşluksuz kapsar.
+    @Test
+    void scoreRangesMustCoverZeroToHundredWithoutGaps() {
+        assertThat(GradeTableService.validate(GradeSystem.SCORE, List.of(
+                range("85", "100", YalovaGrade.AA), range("80", "84", YalovaGrade.BA), range("0", "79", YalovaGrade.FF))))
+                .hasSize(3);
+        assertThatThrownBy(() -> GradeTableService.validate(GradeSystem.SCORE, List.of(
+                range("90", "100", YalovaGrade.AA), range("0", "88", YalovaGrade.FF))))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("89 puan hiçbir nota karşılık gelmiyor");
+        assertThatThrownBy(() -> GradeTableService.validate(GradeSystem.SCORE, List.of(range("40", "100", YalovaGrade.AA))))
+                .hasMessageContaining("0-39 arası puanlar hiçbir nota karşılık gelmiyor");
+        assertThatThrownBy(() -> GradeTableService.validate(GradeSystem.SCORE, List.of(range("0", "99", YalovaGrade.AA))))
+                .hasMessageContaining("100 puan hiçbir nota karşılık gelmiyor");
+        assertThatThrownBy(() -> GradeTableService.validate(GradeSystem.SCORE, List.of(letter("DEVAMSIZ", YalovaGrade.DZ))))
+                .hasMessageContaining("0-100 arası puanlar hiçbir nota karşılık gelmiyor");
+    }
+
+    @Test
+    void scoreRangesMustBeWholeNumbers() {
+        assertThatThrownBy(() -> GradeTableService.validate(GradeSystem.SCORE, List.of(
+                range("84.5", "100", YalovaGrade.AA), range("0", "84.4", YalovaGrade.FF))))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("1. satır")
+                .hasMessageContaining("tam sayı");
+        // Sondaki sıfırlar ondalık sayılmaz: 100.00 tam sayıdır.
+        assertThat(GradeTableService.validate(GradeSystem.SCORE, List.of(
+                range("90.00", "100.00", YalovaGrade.AA), range("0", "89", YalovaGrade.FF)))).hasSize(2);
     }
 
     @Test

@@ -104,7 +104,8 @@ public class GradeTableService {
      * - Karşı harf notu ya da puan aralığı (alt ve üst birlikte) olmalı; aralık 0-100 içinde ve alt <= üst.
      * - Aynı karşı harf notu iki kez yazılamaz; puan aralıkları üst üste binemez (bir puan iki farklı nota çevrilemez).
      * - Tablonun türüne göre (EK-1'deki sütunlar):
-     *   100'lük puan: satır ya aralık (90-100) ya da özel not (DEVAMSIZ), ikisi birden değil;
+     *   100'lük puan: satır ya aralık (90-100) ya da özel not (DEVAMSIZ), ikisi birden değil; aralıklar tam sayıdır
+     *   ve 0-100 arasını boşluksuz kapsar (her puan bir nota çevrilebilmeli);
      *   harf ve sayı: harf notu şart, sayı isteğe bağlı ve tek sayıdır (alt = üst, örn. 3.70);
      *   sadece harf: harf notu şart, sayı girilmez.
      */
@@ -134,6 +135,9 @@ public class GradeTableService {
                 throw new BadRequestException(prefix + "puan aralığı 0-100 arasında ve alt sınır üst sınırdan küçük olmalı.");
             }
             checkSystem(system, prefix, letter, min, max);
+            if (system == GradeSystem.SCORE && min != null && !(isWhole(min) && isWhole(max))) {
+                throw new BadRequestException(prefix + "puan aralığı tam sayı olmalı (örn. 85-89).");
+            }
             if (letter != null && letter.length() > 10) {
                 throw new BadRequestException(prefix + "harf notu en fazla 10 karakter olabilir.");
             }
@@ -144,7 +148,41 @@ public class GradeTableService {
             rows.add(new GradeTableRow(i, letter, min, max, in.targetLetter()));
         }
         checkOverlaps(rows);
+        if (system == GradeSystem.SCORE) {
+            checkCoverage(rows);
+        }
         return rows;
+    }
+
+    private static boolean isWhole(BigDecimal value) {
+        return value.stripTrailingZeros().scale() <= 0;
+    }
+
+    // 100'lük tablo: aralıklar (çakışma yok, tam sayı) sıralanınca 0'dan başlayıp 100'e kadar arada boşluk
+    // bırakmamalı. Örn. 90-100 ve 0-88 varsa 89 puan alan öğrencinin notu çevrilemezdi.
+    private static void checkCoverage(List<GradeTableRow> rows) {
+        List<GradeTableRow> ranged = rows.stream()
+                .filter(r -> r.getSourceMin() != null)
+                .sorted(Comparator.comparing(GradeTableRow::getSourceMin))
+                .toList();
+        BigDecimal next = MIN_SCORE;
+        for (GradeTableRow row : ranged) {
+            if (row.getSourceMin().compareTo(next) > 0) {
+                throw gap(next, row.getSourceMin().subtract(BigDecimal.ONE));
+            }
+            next = row.getSourceMax().add(BigDecimal.ONE);
+        }
+        if (next.compareTo(MAX_SCORE) <= 0) {
+            throw gap(next, MAX_SCORE);
+        }
+    }
+
+    private static BadRequestException gap(BigDecimal from, BigDecimal to) {
+        String what = from.compareTo(to) == 0
+                ? from.stripTrailingZeros().toPlainString() + " puan"
+                : from.stripTrailingZeros().toPlainString() + "-" + to.stripTrailingZeros().toPlainString() + " arası puanlar";
+        return new BadRequestException("Puan aralıkları 0-100 arasını eksiksiz kapsamalı: " + what
+                + " hiçbir nota karşılık gelmiyor.");
     }
 
     // Tablonun türüne göre satırda hangi sütunların dolu olabileceği (EK-1'deki tablolar gibi).
