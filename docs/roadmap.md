@@ -62,7 +62,7 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 | # | Ekran | Bu ekrandaki istekler | Test planı | Durum |
 |---|---|---|---|---|
 | 1.1 | Aktif Eğitim Yılı | 3 sütunlu tablo (Sınıf / Başlama yılı / Kullanılacak plan), dönem yazıları kalkar; yıl kutusunda anında uyarı; sunucuda tam sayı kontrolü; Enter ile kaydetme, düğme "Güncelle" | AY-01…19, YR-01…05, API-13, FE-C-21 | ✅ (AY-07 → 0.5; CC-04 → 4.3) |
-| 1.2 | Kullanıcılar | Görünen ad alanı; sağ üstte adın her zaman doğru görünmesi | KU-01…27, LEN-10, LEN-16, API-02, API-16, API-17, FE-C-03 | 🔶 test edildi, düzeltme onayı bekliyor |
+| 1.2 | Kullanıcılar | Görünen ad alanı; sağ üstte adın her zaman doğru görünmesi | KU-01…27, LEN-10, LEN-16, API-02, API-16, API-17, FE-C-03 | ✅ (KU-07, KU-09 → 0.5) |
 | 1.3 | Not Tabloları | BL, YT, M, YZ, BZ, DZ; 0-100 boşluksuz kapsama, çakışma yok, sadece tam sayı; "Değişiklikler kaybolacak" uyarısı | 4.9 (GT-01…10), LEN-11, LEN-12, FE-C-16, FE-C-17, AC-06, AC-07 | ⬜ |
 | 1.4 | Ders Planları | "Excel'den İçeri Aktar", "Excel'e aktar" kalkar; sabit başlık; kod büyük harf; sınıfa göre dönem; aynı plan ve dönemde aynı kod yok; "Grup" sadece seçmelide; içerik salt okunur; Teknik / Sosyal seçmeli | NUM-01…08, LEN-13…15, UP-20, UP-21, IT-10, FE-C-18…20 | ⬜ |
 | 1.5 | Kayıt Türleri (yeni sekme) | Yatay geçiş, DGS, YÖS gibi türler Ayarlar'dan eklenir ve düzenlenir; koddaki sabit liste kalkar | PL-11, Ç6 | ⬜ |
@@ -124,9 +124,11 @@ Bir adım biterken yapılmadan bırakılan ya da başka adıma taşınan işler.
 | A1 | Bozuk istekte (2026.5, `"abc"`, bozuk JSON, boş gövde) sunucu 400 dönüyor ama Türkçe mesaj vermiyor. Ekran bu değerleri göndermiyor | AY-07 (1.1) | 0.5'te bütün ekranlar için birlikte |
 | A2 | Aktif yıl ekranında kaydetmeden başka sayfaya geçince uyarı yok | AY-17 (1.1) | İstek listesinde yok, yapılmadı. 1.3'teki "Değişiklikler kaybolacak" uyarısı ortak yapılırsa buraya da eklenip eklenmeyeceğine karar verilir |
 | A3 | Aktif yıl değişirken aynı anda kayıt açılırsa kayıt hangi yılı alır | CC-04 (1.1) | 4.3 |
-| A4 | Pencere daraltılınca üst çubuktaki aktif yıl ve kullanıcı adı tamamen kayboluyor | 1.1 testi | 1.2 (ad) ve 4.1 (üst çubuk) |
+| A4 | Telefon genişliğinde sol menü açık kalıyor ve sayfayı daraltıyor. (Ad ve aktif yılın kaybolması 1.2'de düzeldi.) | 1.1 testi, KU-26 | 4.1 |
 | A5 | Girişsiz değiştirme isteği 401 yerine 403 alıyor (CSRF kontrolü önce çalışıyor). İstek yine reddediliyor | AY-08 (1.1) | Küçük; değiştirilmesi gerekip gerekmediğine karar verilir |
 | A6 | 2000–2100 yıl sınırı sadece aktif yılda denendi; plan yılında ve kaydın yılında denenmedi | YR-01…04 (1.1) | 1.4 (plan yılı), 2.1 (kayıt yılı) |
+| A7 | Görünen adda küçük sunucu ayrıntıları: içteki çift boşluk kalıyor; 200 sınırı kırpmadan önce sayılıyor (ekran kırparak gönderdiği için ekrandan olmuyor); ad yerine sayı gönderilirse metin olarak kaydediliyor | KU-02, KU-05, KU-08 (1.2) | İstek listesinde yok; gerekip gerekmediğine karar verilir |
+| A8 | Dar pencerede (~700 px) Kullanıcılar tablosu yatay kayıyor, "Şifreyi sıfırla" düğmesi sağda gizli kalıyor | KU-27 (1.2) | 4.1 ile birlikte bakılır |
 
 ## Açık sorular
 
@@ -137,5 +139,10 @@ Bir adım biterken yapılmadan bırakılan ya da başka adıma taşınan işler.
 | S3 | Sınıfı kullanıcı seçince krediye göre önerilen sınıf ne olsun: üstte gösterilip farklıysa uyarı mı? | 2.5, 3.4 |
 | S4 | Üniversite / fakülte / bölüm listesi nereden gelecek (elde bir liste mi, YÖK Atlas gibi kamuya açık bir kaynak mı)? | 1.6, 2.4 |
 | S5 | Test planındaki kaynak kitapların bölüm ve sayfa atıfları kitaplardan doğrulanacak | 5.1 |
-| S6 | İki rolün görünen adı aynı olabilir mi? Word imzalarında iki kişi aynı adla çıkabilir (KU-11) | 1.2 |
-| S7 | Şifre sıfırlanınca o hesabın açık oturumları kapansın mı? Şu an kapanmıyor; kişi kendi şifresini de sıfırlayabiliyor (KU-14) | 1.2 |
+
+### Cevaplanan sorular
+
+| # | Soru | Karar |
+|---|---|---|
+| S6 | İki rolün görünen adı aynı olabilir mi? (KU-11) | Olamaz. Büyük-küçük harf ve fazla boşluk farkı sayılmaz (1.2'de yapıldı) |
+| S7 | Şifre sıfırlanınca o hesabın açık oturumları kapansın mı? (KU-14) | Hayır, kapanmaz; kişi kendi şifresini de sıfırlayabilir. Şu anki davranış kalır |
