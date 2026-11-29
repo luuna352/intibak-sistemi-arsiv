@@ -397,6 +397,40 @@ veritabanında denendi. "İlk" sütunu ilk denemenin sonucu, "Son" sütunu düze
 > Not: Kutu artık `type="number"` değil, düz metin. Tarayıcının sayı kutusu 2026.5 ve 2e3'ü sessizce sayıya
 > çeviriyordu. Uzunluk sınırı da konmadı: 4 hane sınırı 2026.5'i sessizce 2026'ya keserdi, uyarı görünmezdi.
 
+**Kullanıcılar ekranı** (Ayarlar > Kullanıcılar ve sağ üstteki ad, yol haritası 1.2). Test sitesinde ve test
+veritabanında denendi; denemeden sonra adlar ve şifre durumları eski haline getirildi. "Son" sütunu düzeltmeler
+yapılınca doldurulur.
+
+| ID | Girdi / işlem | Beklenen | İlk | Son |
+|---|---|---|---|---|
+| KU-01 | API: boş, sadece boşluk, alan yok, `null` | 400 "Görünen ad boş olamaz." | ✅ | |
+| KU-02 | API: `"  Dr. Deneme  Bir  "` | Baş ve son boşluk kırpılır | ✅ kırpılıyor; içteki çift boşluk kalıyor | |
+| KU-03 | API: 1 karakter, Türkçe harf (ĞÜŞİÖÇ ğüşıöç), emoji | Kabul, aynen saklanır | ✅ | |
+| KU-04 | API: 200 / 201 / 10 000 karakter | Kabul / 400 / 400 | ✅ | |
+| KU-05 | API: 198 harf + baş ve sonda 2'şer boşluk | Kırpılınca 198, kabul | ⚠️ 400: sınır kırpmadan önce sayılıyor | |
+| KU-06 | API: `<b>…</b><script>…</script>`, `' OR 1=1 --` | Düz metin olarak saklanır | ✅ | |
+| KU-07 | API: rol `ADMIN`, rol `uye_2` (API-16) | 400 ve Türkçe mesaj | ❌ 400, mesaj yok (A1 → 0.5) | |
+| KU-08 | API: `{"displayName": 123}` | 400 | ⚠️ "123" olarak kaydediliyor | |
+| KU-09 | API: bozuk JSON | 400 ve Türkçe mesaj | ❌ 400, mesaj yok (A1 → 0.5) | |
+| KU-10 | API: CSRF token'sız, girişsiz | Reddedilir | ✅ 403 (A5) | |
+| KU-11 | API: iki role aynı ad ("Üye 1") | Karar: S6 | Kabul ediliyor | |
+| KU-12 | API: şifresi olmayan hesabı sıfırlama | 204, durum değişmez | ✅ | |
+| KU-13 | API: sıfırlamada rol `ADMIN` / CSRF'siz | 400 / 403 | ✅ | |
+| KU-14 | API: kendi şifresini sıfırlama (API-17) | Karar: S7 | Yapılabiliyor; açık oturum kapanmıyor; çıkıp girilince yazılan parola yeni şifre oluyor | |
+| KU-15 | Ekran: ad kutusunu boşaltmak, sadece boşluk yazmak | Anında kırmızı, altında "Görünen ad girilmeli" | ❌ uyarı yok | |
+| KU-16 | Ekran: adı değiştirip Enter | Kaydeder | ❌ hiçbir şey olmuyor | |
+| KU-17 | Ekran: düğmenin adı | "Güncelle" | ❌ "Görünen adları kaydet" | |
+| KU-18 | Ekran: Üye 1 geçerli, Üye 2 boşken kaydet | Hiçbiri kaydedilmez ya da hangisinin kaydedildiği açıkça söylenir; sağ üst doğru | ❌ Üye 1 sunucuda kaydedildi, sağ üst eski adı gösteriyor, mesaj sadece "Görünen ad boş olamaz." | |
+| KU-19 | Ekran: kendi adını değiştirip kaydet | Sağ üst anında yeni ad | ✅ | |
+| KU-20 | Başka oturumdan kendi adı değişince | Sağ üst ve tablo yenilemeden güncellenir | ❌ 35 sn sonra da, sekmeye dönünce de eski; sadece sayfa yenilenince | |
+| KU-21 | Ekran: 205 karakter yazmak | Kutu kırmızı, "en fazla 200 karakter" | ⚠️ 200'de sessizce duruyor | |
+| KU-22 | Ekran: HTML içeren ad kaydedilince | Düz metin görünür, script çalışmaz | ✅ | |
+| KU-23 | Ekran: değişiklik yokken kaydet | "Değişiklik yok." | ✅ | |
+| KU-24 | Ekran: şifre sıfırlamada İptal / Tamam | İstek gitmez / rozet "İlk girişte belirlenecek" | ✅ | |
+| KU-25 | Ekran: 200 karakterlik ad, sağ üst | Tek satır, gerekirse "…" ile kısalır | ⚠️ üst çubuk 4 satıra çıkıyor, "Aktif yıl" kırılıyor | |
+| KU-26 | Ekran: telefon genişliği (375 px) | Ad ve aktif yıl görünür | ❌ ikisi de gizli; sol menü açık kalıp sayfayı daraltıyor (A4) | |
+| KU-27 | Ekran: dar pencere (~700 px) | "Şifreyi sıfırla" görünür | ⚠️ tablo yatay kayıyor, düğme sağda gizli kalıyor | |
+
 **Tarih: kayıt tarihi** (`registrationDate`):
 
 | ID | Değer | Beklenen (istek) | Şu an | Durum |
