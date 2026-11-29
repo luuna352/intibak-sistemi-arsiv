@@ -1,5 +1,5 @@
 // GradeTablesPage testleri: 100'lük aralıkta anında uyarı, kapsama uyarısı ve kaydedilmemiş değişiklik sorusu
-// (FE-C-16, FE-C-17, AC-06, AC-07).
+// (FE-C-16, FE-C-17, AC-06, AC-07) ve Enter ile kaydetme.
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -51,7 +51,7 @@ describe('GradeTablesPage', () => {
     await userEvent.clear(box)
     await userEvent.type(box, '0-8a')
     expect(screen.getByText('Aralık tam sayı olmalı (örn. 85-89)')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Güncelle' })).toBeDisabled()
 
     await userEvent.clear(box)
     await userEvent.type(box, '0-88.5')
@@ -65,11 +65,11 @@ describe('GradeTablesPage', () => {
     await userEvent.clear(box)
     await userEvent.type(box, '0-88')
     expect(screen.getByText(/89 puan hiçbir nota karşılık gelmiyor/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: 'Güncelle' })).toBeDisabled()
 
     await userEvent.type(box, '{Backspace}9')
     expect(screen.queryByText(/hiçbir nota karşılık gelmiyor/)).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Kaydet' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: 'Güncelle' })).toBeEnabled()
   })
 
   it('kaydedilmemiş değişiklik varken başka tabloya geçmeden sorar (AC-07)', async () => {
@@ -86,6 +86,17 @@ describe('GradeTablesPage', () => {
     confirm.mockReturnValue(true)
     await chooseTable(/PT2/)
     expect(await screen.findByDisplayValue('A1')).toBeInTheDocument()
+  })
+
+  it('kutuda Enter tabloyu kaydeder; hatalıyken Enter göndermez', async () => {
+    const { puts } = renderPage()
+    const box = await screen.findByDisplayValue('0-89')
+    await userEvent.type(box, '{Enter}')
+    expect(puts()).toHaveLength(1)
+
+    await userEvent.clear(box)
+    await userEvent.type(box, '0-88{Enter}')
+    expect(puts()).toHaveLength(1)
   })
 
   it('değişiklik yoksa sormadan geçer', async () => {

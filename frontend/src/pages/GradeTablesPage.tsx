@@ -158,7 +158,7 @@ export default function GradeTablesPage() {
       // Yeni tablo boş gelir; doldurmaya başlamak için bir boş satır eklenir.
       show(created)
       setRows([emptyEditRow()])
-      setMessage({ type: 'success', text: `${created.code} açıldı. Satırları doldurup Kaydet'e basın.` })
+      setMessage({ type: 'success', text: `${created.code} açıldı. Satırları doldurup Güncelle'ye basın.` })
     } catch (e) {
       setMessage({ type: 'error', text: (e as Error).message })
     }
@@ -229,7 +229,16 @@ export default function GradeTablesPage() {
       )}
 
       {detail && (
-        <>
+        // Form: bir kutuda Enter'a basınca tablo kaydedilir (Güncelle ile aynı). Hatalı satır varken Güncelle kapalı
+        // olduğu için Enter de göndermez.
+        <Box
+          component="form"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault()
+            void save()
+          }}
+        >
           <TextField
             label={`${detail.code} adı`}
             size="small"
@@ -293,8 +302,8 @@ export default function GradeTablesPage() {
             <Button variant="outlined" onClick={() => setRows([...rows, emptyEditRow()])}>
               + Satır ekle
             </Button>
-            <Button variant="contained" onClick={save} disabled={hasErrors}>
-              Kaydet
+            <Button type="submit" variant="contained" disabled={hasErrors}>
+              Güncelle
             </Button>
           </Box>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
@@ -303,7 +312,7 @@ export default function GradeTablesPage() {
               detail.updatedAt &&
               ` · Son değiştiren: ${detail.updatedByName} · ${new Date(detail.updatedAt).toLocaleString('tr-TR')}`}
           </Typography>
-        </>
+        </Box>
       )}
 
       <Alert severity="warning" sx={{ mb: 1 }}>
