@@ -14,9 +14,9 @@ Yol haritasında 32 adım var.
 
 | Durum | Sayı | Adımlar |
 |---|---|---|
-| ✅ Bitti ve test sitesinde denendi | 8 | 0.1, 0.2, 1.1, 1.2, 1.7, 2.1, 2.2, 2.3 |
+| ✅ Bitti ve test sitesinde denendi | 9 | 0.1, 0.2, 1.1, 1.2, 1.7, 2.1, 2.2, 2.3, 2.6 |
 | 🔶 Yarım | 2 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, S10, sonraya) |
-| ⬜ Başlanmadı | 22 | 0.3, 0.4, 0.5, 1.5, 1.6, 2.4, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1–5.5 |
+| ⬜ Başlanmadı | 21 | 0.3, 0.4, 0.5, 1.5, 1.6, 2.4, 2.5, 3.1–3.6, 4.1–4.3, 5.1–5.5 |
 
 Çalışma şekli:
 - Her ekran test sitesinde (frontend 5176, backend 8081, test veritabanı `intibak_sistemi_test`) baştan sona denenir.
@@ -85,6 +85,20 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 - Kurallar belgesinde kural 2b "kaldırıldı" olarak işaretlendi.
 - Eski kayıtlardaki değerler veritabanında duruyor (A15).
 
+### 2.6 Kaydedilen notların korunması ve Word kilidi ✅
+- Kayıt tekrar kaydedilirken notu etkileyen bilgiler (not, kredi, not tablosu, eşleştirme, "sayıldı", geçiş türü)
+  değişmediyse saklanan notlar ve sınıf aynen kalır. Sadece adı düzeltmek notu değiştirmez.
+- Not tablosu sonradan değiştiyse formdaki bilgi kutusunda "Yeniden hesapla" düğmesi çıkar. Basınca yeni hesap ekranda
+  görünür; "Kaydet"e basılmadıkça kayıt değişmez.
+- Notu etkileyen bir bilgi değişirse bütün kayıt şu anki tablolarla yeniden hesaplanır (sadece o satır değil).
+- Word çıktısı alınan kayıt kilitlenir: alanlar, belge yükleme ve Kaydet düğmeleri kapanır, sunucu da değişikliği
+  reddeder.
+- "Düzenlemeyi Aç"a basınca "Bu kaydın Word çıktısı alınmıştır. Değişiklik yaparsanız yeni Word belgesi üretilmesi
+  gerekecektir" uyarısı çıkar. Onaylanınca kayıt "Değiştiriliyor" olur. Kimin ne zaman açtığı kaydedilir ve Word
+  çıktıları altında "Kilidi açanlar" listesinde görünür.
+- Yeni Word alınınca kayıt tekrar kilitlenir. Eski Word'ler arşivde kalır.
+- Veritabanına yeni tablo eklendi (V20, `intibak_unlock`). Ana veritabanına bu dal çalışan siteye alındığında eklenir.
+
 ### Testler
 - API ile ve ekranda denendi:
   - GT-01…19 (not tabloları),
@@ -107,7 +121,6 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 | 1.6 | Üniversite / fakülte / bölüm listesi | Sırası gelmedi; kaynak: açık kaynak, ör. YÖK Atlas (S4) |
 | 2.4 | Üniversite / fakülte / bölüm yazarak aranır | 1.6'ya bağlı |
 | 2.5 | Yıl ve plan seçimi kalkar, sınıf seçilir, plan otomatik gelir; seçilen sınıf öneriden farklıysa kırmızı uyarı (S3) | Sırası gelmedi |
-| 2.6 | Ad düzeltilince notun değişmesi: notu etkileyen değişiklik yoksa notlar kalır (S13); Word'ü alınmış kayıt kilitlenir, "Düzenlemeyi Aç" ile açılır (S14) | Sırası gelmedi |
 | 3.1–3.4 | Eşleştirme ekranının Word formu gibi karşılıklı satırlarla yeniden yapılması, otomatik tamamlama, onay tiki, üstte sabit kredi/sınıf paneli | Sırası gelmedi (en büyük iş) |
 | 3.5 | Kredi uyumu: karşı dersin kredisi yarısından azsa satır kırmızı (S1 geçici); engellenmez, karar komisyonda (S2) | Sırası gelmedi |
 | 3.6 | Eşleştirme kuralları ve not çevirme testleri | Sırası gelmedi |

@@ -720,8 +720,12 @@ Hedef: `MatchCalculator` ve `TcNo` için mutation score ≥ %85. `pitest-maven` 
 | IT-01 | Kayıt oluştur → aç | Bütün alanlar, ders listesi, satırlar, konular, not tablosu aynen geri gelir (round-trip) | | ⬜ |
 | IT-02 | **V19:** ders listesinin sırası değiştirilip kaydedilir | Eşleştirme satırındaki karşı ders hâlâ **aynı derse** bağlı (sıra kaymıyor) | R5 | ⬜ |
 | IT-03 | Listeden ders silinir | O dersi içeren satırlardan da çıkar | | ⬜ |
-| IT-04 | **V17:** kayıt kaydedilir → Ayarlar'da PT1 değiştirilir → kayıt açılır | Saklanan not ve sınıf **değişmez**; formda "tablo değişti" bilgisi. Açıldıktan sonra sadece ad düzeltilip kaydedilince not yeni tabloyla yeniden hesaplanıyor (roadmap 2.6, soru S13) | R8 | ⬜ |
+| IT-04 | **V17:** kayıt kaydedilir → Ayarlar'da PT1 değiştirilir → kayıt açılır → sadece ad düzeltilip kaydedilir | Saklanan not ve sınıf **değişmez**; formda "tablo değişti" bilgisi ve "Yeniden hesapla" düğmesi | R8 | ✅ `616bac6`, `73add22` test sitesinde: 95 puan AA kaydedildi, PT1'de 90-100 BA yapıldı; ad düzeltilip kaydedilince AA kaldı (API ve ekran); "Yeniden hesapla" ekranda BA gösterdi, Kaydet'e basılınca BA saklandı · `RecordServiceTest` |
 | IT-05 | IT-04'ten sonra Word | Word saklanan değerleri kullanır | R3, R8 | ⬜ |
+| IT-11 | Hesaba giren bilgi değişir (not 95 → 92) | Kayıt şu anki tabloyla yeniden hesaplanır | R8 | ✅ `616bac6` `RecordServiceTest.changingAGradeRecalculatesWithTheCurrentTable` |
+| IT-12 | Ad, kod, dil farkı; "4" / "4.0"; "ba" / "BA" | Hesaba giren bilgi sayılmaz (saklanan sonuç kalır); kredi, "sayıldı", PT, geçiş türü, öğrencinin not tablosu değişince sayılır | R8 | ✅ `616bac6` `onlyGradeCreditTableAndCountedChangeTheResultInputs` |
+| IT-13 | **S14:** Word alınır → kayıt açılır | Alanlar, belge yükleme, Kaydet düğmeleri kapalı; üstte "Düzenlemeyi Aç". Sunucu değişikliği ve belge yüklemeyi 400 ile reddeder | R8 | ✅ `3c75e7a`, `fcfa99d` test sitesinde (PUT 400 "kayıt kilitli") · `RecordServiceTest`, `RecordDocumentServiceTest` |
+| IT-14 | "Düzenlemeyi Aç" | Uyarı: "Bu kaydın Word çıktısı alınmıştır. Değişiklik yaparsanız yeni Word belgesi üretilmesi gerekecektir." Onaylanınca durum "Değiştiriliyor", alanlar açılır; açan ve zaman `intibak_unlock`'a yazılır ve Word çıktıları altında "Kilidi açanlar" listesinde görünür. Kilitli olmayan kayıtta 400 "Kayıt kilitli değil." | R8 | ✅ `3c75e7a`, `fcfa99d` test sitesinde |
 | IT-06 | Kaydetme sırasında bir satır hatalı (sayıldı + not yok) | **Hiçbir şey kaydedilmez** (transaction rollback): kayıt, liste, belge | | ⬜ |
 | IT-07 | Word iki kez alınır | Arşivde sürüm 1 ve 2 | | ⬜ |
 | IT-08 | Aynı TC'li iki kayıt | `same-student` ikisini de döner, iptal edilmiş olan da görünür mü? | ❓ | ⬜ |
