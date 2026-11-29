@@ -73,7 +73,13 @@ type Detail = RecordDetail & {
   gradeScale: ScaleView[]
   // V17: evaluation kaydetme anında saklanan sonuçtur; şu anki tablo/kurallarla hesap ondan farklıysa true.
   resultOutdated: boolean
+  // Word çıktısı alınmış kayıt kilitli; "Düzenlemeyi Aç" ile açılır. unlocks: kimin ne zaman açtığı (en yenisi üstte).
+  locked: boolean
+  unlocks: { unlockedByName: string; unlockedAt: string }[]
 }
+
+const UNLOCK_WARNING =
+  'Bu kaydın Word çıktısı alınmıştır. Değişiklik yaparsanız yeni Word belgesi üretilmesi gerekecektir.'
 
 // Komisyonun seçebileceği sınıf/dönemler: 1. sınıf (1. ve 2. dönem) ... 4. sınıf (7. ve 8. dönem). Değer "2-3" gibi.
 const PLACEMENTS = [1, 2, 3, 4].flatMap((c) => [c * 2 - 1, c * 2].map((s) => ({ value: `${c}-${s}`, classLevel: c, semester: s })))
@@ -409,7 +415,23 @@ export default function RecordFormPage() {
     }
   }
 
+  // "Düzenlemeyi Aç": uyarı onaylanınca kilit açılır; sunucu kimin ne zaman açtığını kaydeder.
+  async function unlock() {
+    if (!record) return
+    if (!window.confirm(UNLOCK_WARNING)) return
+    setMessage(null)
+    try {
+      setRecord(await api<Detail>(`/api/records/${record.id}/unlock`, { method: 'POST' }))
+      setMessage({ type: 'success', text: 'Düzenleme açıldı. Değişiklikten sonra yeni Word çıktısı alınmalı.' })
+    } catch (e) {
+      setMessage({ type: 'error', text: (e as Error).message })
+    }
+  }
+
   const cancelled = record?.status === 'IPTAL'
+  const locked = record?.locked ?? false
+  // İptal edilmiş ya da Word kilidindeki kayıtta alanlar değiştirilemez.
+  const readOnly = cancelled || locked
   const placement = evaluation?.placement
   const selectedPlan = plans.find((p) => String(p.id) === planId)
 
@@ -432,10 +454,20 @@ export default function RecordFormPage() {
           Bu kayıt iptal edilmiş. Değiştirmek için önce iptali geri alın.
         </Alert>
       )}
+      {locked && (
+        <Alert severity="warning" sx={{ mb: 2 }}
+          action={
+            <Button color="inherit" size="small" onClick={unlock}>
+              Düzenlemeyi Aç
+            </Button>
+          }>
+          Bu kaydın Word çıktısı alınmış; kayıt kilitli. Değiştirmek için "Düzenlemeyi Aç"a basın.
+        </Alert>
+      )}
       {outdated && (
         <Alert severity="info" sx={{ mb: 2 }}
           action={
-            <Button color="inherit" size="small" disabled={cancelled}
+            <Button color="inherit" size="small" disabled={readOnly}
               onClick={() => {
                 loaded.current = null
                 setRecalculated(true)
@@ -463,27 +495,27 @@ export default function RecordFormPage() {
         {/* İki sütunlu düzen; dar ekranda tek sütun. */}
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
           {/* Boşluklar silinir (yapıştırılan "100 000 001 46" da olur); 11 haneden uzun yazılırsa kesilmez, uyarı çıkar. */}
-          <TextField label="TC Kimlik No" value={form.tcNo} disabled={cancelled}
+          <TextField label="TC Kimlik No" value={form.tcNo} disabled={readOnly}
             onChange={(e) => setForm({ ...form, tcNo: e.target.value.replace(/\s/g, '') })} onBlur={touch('tcNo')}
             error={!!shownError('tcNo')} helperText={shownError('tcNo')}
             slotProps={{ htmlInput: { inputMode: 'numeric' } }} />
           <TextField label="Ad-Soyad" value={form.fullName} onChange={set('fullName')} onBlur={touch('fullName')}
-            error={!!shownError('fullName')} helperText={shownError('fullName')} disabled={cancelled} />
+            error={!!shownError('fullName')} helperText={shownError('fullName')} disabled={readOnly} />
           <TextField label="Geldiği üniversite" value={form.university} onChange={set('university')}
             onBlur={touch('university')} error={!!shownError('university')} helperText={shownError('university')}
-            disabled={cancelled} />
+            disabled={readOnly} />
           <TextField label="Fakülte / Bölüm" value={form.facultyDepartment} onChange={set('facultyDepartment')}
             onBlur={touch('facultyDepartment')} error={!!shownError('facultyDepartment')}
-            helperText={shownError('facultyDepartment')} disabled={cancelled} />
+            helperText={shownError('facultyDepartment')} disabled={readOnly} />
           {/* Takvimde 2010'dan öncesi ve bugünden sonrası seçilemez; elle yazılırsa kırmızı olur. */}
           <TextField label="Kayıt tarihi" type="date" value={form.registrationDate} onChange={set('registrationDate')}
             onBlur={touch('registrationDate')} error={!!shownError('registrationDate')}
-            helperText={shownError('registrationDate')} disabled={cancelled}
+            helperText={shownError('registrationDate')} disabled={readOnly}
             slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: MIN_REGISTRATION_DATE, max: today } }} />
           <TextField select label="Geçiş türü" value={form.transferType} onChange={set('transferType')}
             // Seçim kutusunda menü açılınca odak kaybolur; boş uyarısı sadece Kaydet'e basınca çıkar.
             error={!!shownError('transferType')} helperText={shownError('transferType')}
-            disabled={cancelled}>
+            disabled={readOnly}>
             {types.map((t) => (
               <MenuItem key={t.value} value={t.value}>
                 {t.label}
@@ -491,7 +523,7 @@ export default function RecordFormPage() {
             ))}
           </TextField>
           <TextField select label="Eğitim-öğretim yılı" value={yearValue} onChange={set('academicStartYear')}
-            disabled={cancelled} helperText="Word formunun başındaki yıl; yeni kayıtta aktif yıl gelir">
+            disabled={readOnly} helperText="Word formunun başındaki yıl; yeni kayıtta aktif yıl gelir">
             {yearOptions(activeYear?.startYear, yearValue).map((y) => (
               <MenuItem key={y} value={String(y)}>
                 {y}-{y + 1}
@@ -508,7 +540,7 @@ export default function RecordFormPage() {
           Belgeler
         </Typography>
         <RecordDocuments recordId={record?.id ?? null} pending={pendingDocs} onPendingChange={setPendingDocs}
-          onSections={setSections} disabled={cancelled} />
+          onSections={setSections} disabled={readOnly} />
       </Paper>
 
       <Paper sx={{ p: 2, mb: 2 }}>
@@ -516,7 +548,7 @@ export default function RecordFormPage() {
           Ders eşleştirme
         </Typography>
         <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mb: 2 }}>
-          <TextField select size="small" label="Not dönüşüm tablosu" value={gradeTableId} disabled={cancelled}
+          <TextField select size="small" label="Not dönüşüm tablosu" value={gradeTableId} disabled={readOnly}
             onChange={(e) => setGradeTableId(e.target.value)} sx={{ minWidth: 260 }}>
             {gradeTables.map((g) => (
               <MenuItem key={g.id} value={String(g.id)}>
@@ -524,7 +556,7 @@ export default function RecordFormPage() {
               </MenuItem>
             ))}
           </TextField>
-          <TextField select size="small" label="Yalova ders planı" value={planId} disabled={cancelled}
+          <TextField select size="small" label="Yalova ders planı" value={planId} disabled={readOnly}
             onChange={(e) => setPlanId(e.target.value)} sx={{ minWidth: 200 }}>
             {plans.map((p) => (
               <MenuItem key={p.id} value={String(p.id)}>
@@ -533,19 +565,19 @@ export default function RecordFormPage() {
             ))}
           </TextField>
         </Box>
-        <GradeScaleTable rows={scale} onChange={setScale} grades={grades} disabled={cancelled} />
+        <GradeScaleTable rows={scale} onChange={setScale} grades={grades} disabled={readOnly} />
         {plans.length === 0 && (
           <Alert severity="warning" sx={{ mb: 2 }}>
             Henüz ders planı yüklenmemiş. Ayarlar &gt; Ders planları'ndan yükleyin.
           </Alert>
         )}
         <CourseBoard sources={sources} onSourcesChange={setSources} matches={matches} onMatchesChange={setMatches}
-          planCourses={planCourses} sections={sections} disabled={cancelled} />
+          planCourses={planCourses} sections={sections} disabled={readOnly} />
         <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
           Eşleştirme satırları
         </Typography>
         <MatchTable matches={matches} onChange={setMatches} results={evaluation?.matches ?? NO_RESULTS} sources={matchSources}
-          planCourses={planCourses} sections={sections} disabled={cancelled} />
+          planCourses={planCourses} sections={sections} disabled={readOnly} />
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           Notlar seçilen PT tablosuyla Yalova notuna çevrilir (öğrencinin not tablosu girildiyse önce harfin üst puanı
           alınır). Puan iki aralığın arasında kalırsa ya da birleştirilen
@@ -570,7 +602,7 @@ export default function RecordFormPage() {
               {placement.reason}
             </Typography>
             {/* Sistem sadece önerir; komisyon farklı karar verebilir (kural 7-8). Boş seçim = öneri geçerli. */}
-            <TextField select size="small" label="Komisyon kararı" value={placementChoice} disabled={cancelled}
+            <TextField select size="small" label="Komisyon kararı" value={placementChoice} disabled={readOnly}
               onChange={(e) => setPlacementChoice(e.target.value)} sx={{ mt: 2, minWidth: 260 }}
               slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}>
               <MenuItem value="">Önerilen: {placement.classLevel}. sınıf ({placement.semester}. dönem)</MenuItem>
@@ -597,7 +629,7 @@ export default function RecordFormPage() {
               : ''}
             {suggested.planId === null ? ': bu yıl ve öncesine ait plan yok.' : '.'}
             {suggested.planId !== null && String(suggested.planId) !== planId && (
-              <Button size="small" sx={{ ml: 1 }} disabled={cancelled}
+              <Button size="small" sx={{ ml: 1 }} disabled={readOnly}
                 onClick={() => setPlanId(String(suggested.planId))}>
                 Bu planı kullan (seçili: {selectedPlan?.label ?? 'yok'})
               </Button>
@@ -611,16 +643,16 @@ export default function RecordFormPage() {
 
       <Paper sx={{ p: 2, mb: 1 }}>
         <FormControlLabel
-          control={<Checkbox checked={confirmed} disabled={cancelled} onChange={(e) => setConfirmed(e.target.checked)} />}
+          control={<Checkbox checked={confirmed} disabled={readOnly} onChange={(e) => setConfirmed(e.target.checked)} />}
           label="Kontrol ettim / Onaylıyorum (notlar ve dersler doğru aktarıldı)"
         />
         <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mt: 1 }}>
           {/* Onay kutusu işaretlenmeden kaydedilemez (backend de ayrıca kontrol eder). */}
-          <Button variant="contained" onClick={() => save()} disabled={cancelled || !confirmed}>
+          <Button variant="contained" onClick={() => save()} disabled={readOnly || !confirmed}>
             Kaydet
           </Button>
           {/* Word çıktısı da onay ister: önce kaydedilir, sonra resmi form (.docx) indirilir. */}
-          <Button variant="outlined" onClick={() => save(true)} disabled={cancelled || !confirmed}>
+          <Button variant="outlined" onClick={() => save(true)} disabled={readOnly || !confirmed}>
             Kaydet ve Word'e aktar
           </Button>
           {record && !cancelled && (
@@ -642,6 +674,18 @@ export default function RecordFormPage() {
           </Typography>
           <RecordExports recordId={record.id} refreshKey={exportsKey}
             changedSinceExport={record.status === 'DEGISTIRILIYOR'} />
+          {record.unlocks.length > 0 && (
+            <Box sx={{ mt: 1 }}>
+              <Typography variant="body2" sx={{ fontWeight: 500 }}>
+                Kilidi açanlar
+              </Typography>
+              {record.unlocks.map((u) => (
+                <Typography key={u.unlockedAt} variant="body2" color="text.secondary">
+                  {u.unlockedByName} · {new Date(u.unlockedAt).toLocaleString('tr-TR')}
+                </Typography>
+              ))}
+            </Box>
+          )}
         </Paper>
       )}
       {record && (
