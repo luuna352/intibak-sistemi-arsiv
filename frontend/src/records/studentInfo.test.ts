@@ -1,6 +1,6 @@
 // studentInfo.ts testleri: TC Kimlik No'nun resmi algoritması (TC-01…13) ve kayıt tarihinin bugünden ileri olmaması.
 import { describe, expect, it } from 'vitest'
-import { fullNameError, registrationDateError, tcError, todayInTurkey } from './studentInfo'
+import { fullNameError, registrationDateError, requiredTextError, tcError, todayInTurkey } from './studentInfo'
 
 describe('tcError', () => {
   it('kontrol haneleri tutan numarayı kabul eder', () => {
@@ -25,10 +25,13 @@ describe('tcError', () => {
 })
 
 describe('registrationDateError', () => {
-  it('bugün ve geçmiş kabul, yarın ve ileri tarih red; boş tarih uyarı vermez', () => {
+  it('bugün ve geçmiş kabul, yarın ve ileri tarih red; boş tarih ve 2010 öncesi red', () => {
     expect(registrationDateError('2026-11-29', '2026-11-29')).toBeNull()
     expect(registrationDateError('2026-09-15', '2026-11-29')).toBeNull()
-    expect(registrationDateError('', '2026-11-29')).toBeNull()
+    expect(registrationDateError('', '2026-11-29')).toBe('Kayıt tarihi girilmeli')
+    expect(registrationDateError('2010-01-01', '2026-11-29')).toBeNull()
+    expect(registrationDateError('2009-12-31', '2026-11-29')).toBe("Kayıt tarihi 2010'dan eski olamaz")
+    expect(registrationDateError('1900-01-01', '2026-11-29')).toBe("Kayıt tarihi 2010'dan eski olamaz")
     expect(registrationDateError('2026-11-30', '2026-11-29')).toBe('Kayıt tarihi bugünden ileri olamaz')
     expect(registrationDateError('2030-01-01', '2026-11-29')).toBe('Kayıt tarihi bugünden ileri olamaz')
   })
@@ -36,6 +39,15 @@ describe('registrationDateError', () => {
   it('bugün Türkiye saatine göredir (UTC 22:30 = Türkiye ertesi gün 01:30)', () => {
     expect(todayInTurkey(new Date('2026-11-20T22:30:00Z'))).toBe('2026-11-21')
     expect(todayInTurkey(new Date('2026-11-21T10:00:00Z'))).toBe('2026-11-21')
+  })
+})
+
+describe('requiredTextError', () => {
+  it('boş ya da sadece boşluk olanı reddeder, uzunluk sınırı', () => {
+    expect(requiredTextError('Ankara Üniversitesi', 'Geldiği üniversite', 200)).toBeNull()
+    expect(requiredTextError('  ', 'Geldiği üniversite', 200)).toBe('Geldiği üniversite girilmeli')
+    expect(requiredTextError('a'.repeat(300), 'Fakülte / Bölüm', 300)).toBeNull()
+    expect(requiredTextError('a'.repeat(301), 'Fakülte / Bölüm', 300)).toBe('En fazla 300 karakter olabilir')
   })
 })
 

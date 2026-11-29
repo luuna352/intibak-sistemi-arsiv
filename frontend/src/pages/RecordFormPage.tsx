@@ -39,7 +39,16 @@ import {
   type PlanCourse,
   type SourceCourseView,
 } from '../records/sourceCourses'
-import { fullNameError, registrationDateError, tcError, todayInTurkey } from '../records/studentInfo'
+import {
+  MAX_FACULTY_DEPARTMENT,
+  MAX_UNIVERSITY,
+  MIN_REGISTRATION_DATE,
+  fullNameError,
+  registrationDateError,
+  requiredTextError,
+  tcError,
+  todayInTurkey,
+} from '../records/studentInfo'
 import { useActiveYear } from '../settings/activeYear'
 
 type Option = { value: string; label: string }
@@ -110,10 +119,13 @@ const toForm = (d: Detail): Form => ({
 })
 
 // Anında uyarısı olan öğrenci bilgisi alanları ve hata özetinde yazılan adları.
-type InfoField = 'tcNo' | 'fullName' | 'registrationDate' | 'transferType'
+// Formdaki bütün alanlar zorunlu.
+type InfoField = 'tcNo' | 'fullName' | 'university' | 'facultyDepartment' | 'registrationDate' | 'transferType'
 const INFO_LABELS: Record<InfoField, string> = {
   tcNo: 'TC Kimlik No',
   fullName: 'Ad-Soyad',
+  university: 'Geldiği üniversite',
+  facultyDepartment: 'Fakülte / Bölüm',
   registrationDate: 'Kayıt tarihi',
   transferType: 'Geçiş türü',
 }
@@ -306,6 +318,8 @@ export default function RecordFormPage() {
   const infoErrors: Record<InfoField, string | null> = {
     tcNo: tcError(form.tcNo),
     fullName: fullNameError(form.fullName),
+    university: requiredTextError(form.university, 'Geldiği üniversite', MAX_UNIVERSITY),
+    facultyDepartment: requiredTextError(form.facultyDepartment, 'Fakülte / Bölüm', MAX_FACULTY_DEPARTMENT),
     registrationDate: registrationDateError(form.registrationDate, today),
     transferType: form.transferType === '' ? 'Geçiş türü seçilmeli' : null,
   }
@@ -320,7 +334,7 @@ export default function RecordFormPage() {
     // Öğrenci bilgilerinde hata varsa hiçbir şey gönderilmez: alanlar kırmızı olur, üstte özet çıkar.
     const problems = (Object.keys(INFO_LABELS) as InfoField[]).filter((f) => infoErrors[f])
     if (problems.length > 0) {
-      setTouched({ tcNo: true, fullName: true, registrationDate: true, transferType: true })
+      setTouched(Object.fromEntries(Object.keys(INFO_LABELS).map((f) => [f, true])))
       setMessage({
         type: 'error',
         text: `Öğrenci bilgilerinde hata var: ${problems.map((f) => `${INFO_LABELS[f]}: ${infoErrors[f]}`).join('; ')}.`,
@@ -432,14 +446,17 @@ export default function RecordFormPage() {
             slotProps={{ htmlInput: { inputMode: 'numeric' } }} />
           <TextField label="Ad-Soyad" value={form.fullName} onChange={set('fullName')} onBlur={touch('fullName')}
             error={!!shownError('fullName')} helperText={shownError('fullName')} disabled={cancelled} />
-          <TextField label="Geldiği üniversite" value={form.university} onChange={set('university')} disabled={cancelled} />
-          <TextField label="Fakülte / Bölüm" value={form.facultyDepartment} onChange={set('facultyDepartment')}
+          <TextField label="Geldiği üniversite" value={form.university} onChange={set('university')}
+            onBlur={touch('university')} error={!!shownError('university')} helperText={shownError('university')}
             disabled={cancelled} />
-          {/* Takvimde bugünden sonrası seçilemez; elle yazılırsa kırmızı olur. */}
+          <TextField label="Fakülte / Bölüm" value={form.facultyDepartment} onChange={set('facultyDepartment')}
+            onBlur={touch('facultyDepartment')} error={!!shownError('facultyDepartment')}
+            helperText={shownError('facultyDepartment')} disabled={cancelled} />
+          {/* Takvimde 2010'dan öncesi ve bugünden sonrası seçilemez; elle yazılırsa kırmızı olur. */}
           <TextField label="Kayıt tarihi" type="date" value={form.registrationDate} onChange={set('registrationDate')}
             onBlur={touch('registrationDate')} error={!!shownError('registrationDate')}
             helperText={shownError('registrationDate')} disabled={cancelled}
-            slotProps={{ inputLabel: { shrink: true }, htmlInput: { max: today } }} />
+            slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: MIN_REGISTRATION_DATE, max: today } }} />
           <TextField select label="Geçiş türü" value={form.transferType} onChange={set('transferType')}
             // Seçim kutusunda menü açılınca odak kaybolur; boş uyarısı sadece Kaydet'e basınca çıkar.
             error={!!shownError('transferType')} helperText={shownError('transferType')}

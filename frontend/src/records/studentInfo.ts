@@ -23,12 +23,29 @@ export function todayInTurkey(now: Date = new Date()): string {
   return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(now)
 }
 
-/** Kayıt tarihi bugünden ileri olamaz; boş tarih uyarı vermez. Tarihler "yyyy-aa-gg" metni, sırası metinle aynı. */
+/** En eski kayıt tarihi (sunucudaki sınırla aynı). */
+export const MIN_REGISTRATION_DATE = '2010-01-01'
+
+/**
+ * Kayıt tarihi zorunlu; 2010'dan eski ve bugünden ileri olamaz. Tarihler "yyyy-aa-gg" metni, sırası metinle aynı.
+ */
 export function registrationDateError(date: string, today: string): string | null {
-  return date !== '' && date > today ? 'Kayıt tarihi bugünden ileri olamaz' : null
+  if (date === '') return 'Kayıt tarihi girilmeli'
+  if (date < MIN_REGISTRATION_DATE) return "Kayıt tarihi 2010'dan eski olamaz"
+  if (date > today) return 'Kayıt tarihi bugünden ileri olamaz'
+  return null
 }
 
 export const MAX_FULL_NAME = 200
+export const MAX_UNIVERSITY = 200
+export const MAX_FACULTY_DEPARTMENT = 300
+
+/** Zorunlu metin alanı (üniversite, fakülte / bölüm): boş olamaz, uzunluk sınırı sunucuyla aynı. */
+export function requiredTextError(value: string, label: string, max: number): string | null {
+  if (value.trim() === '') return `${label} girilmeli`
+  if (value.trim().length > max) return `En fazla ${max} karakter olabilir`
+  return null
+}
 
 export function fullNameError(name: string): string | null {
   if (name.trim() === '') return 'Ad-soyad girilmeli'
