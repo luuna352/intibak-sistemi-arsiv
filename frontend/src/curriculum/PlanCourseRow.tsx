@@ -11,7 +11,10 @@ import DeleteOutlined from '@mui/icons-material/DeleteOutlined'
 import KeyboardArrowDown from '@mui/icons-material/KeyboardArrowDown'
 import KeyboardArrowRight from '@mui/icons-material/KeyboardArrowRight'
 
+import { courseNumberError } from '../records/courseNumber'
 import { topicCount, topicsOf, type EditRow } from './planRow'
+
+const NUMBER_LABELS = { theory: 'T', practice: 'U', credit: 'Kredi', ects: 'AKTS' } as const
 
 // Konular satırı tablodaki bütün sütunları kaplar (ok + 11 sütun + silme).
 const COLUMN_COUNT = 13
@@ -111,9 +114,12 @@ function PlanCourseRow({ row: r, semesters, open, onChange, onToggle, onDelete }
         </TableCell>
         {(['theory', 'practice', 'credit', 'ects'] as const).map((field) => (
           <TableCell key={field}>
+            {/* Negatif, 999.9'dan büyük ya da iki ondalıklı sayı anında kırmızı; açıklama üzerine gelince görünür. */}
             <TextField
               size="small"
               value={r[field]}
+              error={!!courseNumberError(r[field])}
+              slotProps={{ htmlInput: { 'aria-label': NUMBER_LABELS[field], title: courseNumberError(r[field]) ?? undefined } }}
               onChange={(e) => onChange(r.key, field, e.target.value)}
               sx={{ width: 64 }}
             />

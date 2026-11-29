@@ -54,6 +54,14 @@ describe('PlanCourseRow', () => {
     expect(screen.queryByRole('button', { name: 'Ekle' })).not.toBeInTheDocument()
   })
 
+  it('negatif ya da iki ondalıklı sayı anında kırmızı olur', async () => {
+    render(<Harness />)
+    const [theory] = screen.getAllByRole('textbox').filter((t) => t.getAttribute('aria-label') === 'T')
+    await userEvent.type(theory, '-1')
+    expect(theory).toHaveAttribute('aria-invalid', 'true')
+    expect(theory).toHaveAttribute('title', 'Negatif olamaz')
+  })
+
   it('havuz sekmesinde sadece "Havuz" seçilebilir', async () => {
     render(<Harness semesters={['']} />)
     await userEvent.click(screen.getAllByRole('combobox')[0])
