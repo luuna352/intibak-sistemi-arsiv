@@ -10,7 +10,7 @@ projelerden gelen başka bir şey onaylanmadan uygulanmaz; onlar en alttaki "Uyg
 |---|---|---|
 | 1 | **Dil:** Yalova dersi İngilizce, karşı ders Türkçe | Sistem "sayılmaz" önerir (içeriğe bakılmaz); komisyon yine de sayabilir (kural 8) |
 | 2 | **Dil:** karşı ders İngilizce, Yalova dersi Türkçe | Red değil; sonraki kurallara geçilir (adlar farklı dilde olduğu için genelde 5. kurala gider) |
-| 2b | **Hazırlık:** karşı ders İngilizceyse öğrenci İngilizce hazırlığı geçmiş (ya da sınavla muaf) olmalı **veya** geldiği bölüm en az %30 İngilizce olmalı. İkisi de yoksa | Sistem o İngilizce ders için "sayılmaz" önerir. Hazırlık ve bölüm dili bilgisi girilmemişse de öyle önerir ve bilgi ister; komisyon yine de sayabilir (karar: 23 Kasım) |
+| ~~2b~~ | ~~**Hazırlık:** karşı ders İngilizceyse hazırlık ya da %30 İngilizce bölüm şartı~~ | **Kaldırıldı (28 Kasım değişiklik istekleri):** formda "İngilizce hazırlık" ve "Bölümün eğitim dili" sorulmuyor, hesapta bu şart aranmıyor. Eski kayıtlardaki değerler veritabanında duruyor, kolonlar sonra kaldırılacak |
 | 3 | **Türk Dili ve tarih (Atatürk İlkeleri ve İnkılap Tarihi) dersleri** | Doğrudan kabul |
 | 4 | **Ders adları aynı** | Doğrudan kabul |
 | 5 | **Ders adları farklı** | İki dersin içeriği yan yana karşılaştırılır. Sistem örtüşme yüzdesini gösterir; **kabul kararını komisyon verir** (sabit bir eşik yok) |
@@ -135,7 +135,7 @@ Kararlar:
 
 Bunlar toplantı notlarından (23 Kasım) ya da Senato Esasları'ndan geliyor; **şu an uygulanmıyor**.
 
-1. ~~Hazırlık şartı~~: onaylandı, kesin kural 2b oldu.
+1. ~~Hazırlık şartı~~: önce kesin kural 2b oldu, 28 Kasım değişiklik istekleriyle kaldırıldı.
 2. ~~İçerik bulunamazsa ders sayılmaz~~: Yalova tarafı için kesin kural 5b oldu (öneri "sayılmaz",
    karar yine komisyonda). Karşı dersin içeriği bulunamazsa şu an sadece bilgi yazılır.
 3. **Sabit eşik (Senato Esasları 5/h: %75):** karar: sabit eşik yok, komisyon karar verir.

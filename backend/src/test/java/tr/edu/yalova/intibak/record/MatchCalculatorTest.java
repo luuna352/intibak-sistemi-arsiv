@@ -7,8 +7,6 @@ import java.util.List;
 
 import org.junit.jupiter.api.Test;
 
-import static tr.edu.yalova.intibak.record.DepartmentLanguage.TR;
-import static tr.edu.yalova.intibak.record.PrepStatus.PASSED;
 
 import tr.edu.yalova.intibak.curriculum.CourseLanguage;
 import tr.edu.yalova.intibak.grade.GradeTableRow;
@@ -75,13 +73,13 @@ class MatchCalculatorTest {
         MatchCalculator.MatchIn bb = new MatchCalculator.MatchIn(true, List.of(incoming("BB", "4", CourseLanguage.TR)),
                 List.of(yalova("4", CourseLanguage.TR)));
         // 80 -> 75-84 aralığı (BB). Tabloda doğrudan "BB" satırı da var ama iki adımlı çeviri önce gelir.
-        assertThat(MatchCalculator.evaluate(bb, ROWS, scale, PASSED, TR).grade()).isEqualTo(YalovaGrade.BB);
+        assertThat(MatchCalculator.evaluate(bb, ROWS, scale).grade()).isEqualTo(YalovaGrade.BB);
         // DD 50-55 -> 55: PT tablosunda 50-74 arası boşluk; öğrenci lehine üstteki aralık (BB).
         MatchCalculator.MatchIn dd = new MatchCalculator.MatchIn(true, List.of(incoming("DD", "4", CourseLanguage.TR)),
                 List.of(yalova("4", CourseLanguage.TR)));
-        assertThat(MatchCalculator.evaluate(dd, ROWS, scale, PASSED, TR).grade()).isEqualTo(YalovaGrade.BB);
+        assertThat(MatchCalculator.evaluate(dd, ROWS, scale).grade()).isEqualTo(YalovaGrade.BB);
         // Tablo yoksa bugünkü gibi: "DD" harfi PT tablosunda aranır, yok -> eksik bilgi.
-        assertThat(MatchCalculator.evaluate(dd, ROWS, List.of(), PASSED, TR).problems()).hasSize(1);
+        assertThat(MatchCalculator.evaluate(dd, ROWS, List.of()).problems()).hasSize(1);
     }
 
     @Test
@@ -92,7 +90,7 @@ class MatchCalculatorTest {
                 List.of(yalova("4", CourseLanguage.TR)));
         List<MatchCalculator.ScaleRow> scale = List.of(
                 new MatchCalculator.ScaleRow("BB", null, new BigDecimal("80")));
-        assertThat(MatchCalculator.evaluate(bb, lettersOnly, scale, PASSED, TR).problems())
+        assertThat(MatchCalculator.evaluate(bb, lettersOnly, scale).problems())
                 .singleElement().asString().contains("80 puan", "PT1");
     }
 
@@ -107,14 +105,14 @@ class MatchCalculatorTest {
         // AA (4.0, 3 kredi) + BB (3.0, 3 kredi) = 3.5 -> BA.
         MatchCalculator.MatchResult equal = MatchCalculator.evaluate(new MatchCalculator.MatchIn(true,
                 List.of(incoming("92", "3", CourseLanguage.TR), incoming("BB", "3", CourseLanguage.TR)),
-                List.of(yalova("5", CourseLanguage.TR))), ROWS, PASSED, TR);
+                List.of(yalova("5", CourseLanguage.TR))), ROWS);
         assertThat(equal.grade()).isEqualTo(YalovaGrade.BA);
         assertThat(equal.incomingGrades()).containsExactly(YalovaGrade.AA, YalovaGrade.BB);
 
         // BB (3.0) + CB (2.5), eşit kredi = 2.75: BB ile CB arasında, öğrenci lehine BB.
         MatchCalculator.MatchResult between = MatchCalculator.evaluate(new MatchCalculator.MatchIn(true,
                 List.of(incoming("BB", "2", CourseLanguage.TR), incoming("CB", "2", CourseLanguage.TR)),
-                List.of(yalova("4", CourseLanguage.TR))), ROWS, PASSED, TR);
+                List.of(yalova("4", CourseLanguage.TR))), ROWS);
         assertThat(between.grade()).isEqualTo(YalovaGrade.BB);
     }
 
@@ -122,21 +120,21 @@ class MatchCalculatorTest {
     void rulesOnlySuggestButMissingDataBlocks() {
         // Kural uyarıları (dil farkı, başarısız not): sistem "sayılmaz" önerir, eksik bilgi değildir.
         MatchCalculator.MatchResult language = MatchCalculator.evaluate(new MatchCalculator.MatchIn(true,
-                List.of(incoming("92", "4", CourseLanguage.TR)), List.of(yalova("4", CourseLanguage.EN))), ROWS, PASSED, TR);
+                List.of(incoming("92", "4", CourseLanguage.TR)), List.of(yalova("4", CourseLanguage.EN))), ROWS);
         assertThat(language.warnings()).anyMatch(p -> p.contains("Eğitim dili farklı"));
         assertThat(language.problems()).isEmpty();
         assertThat(language.suggestCounted()).isFalse();
 
         MatchCalculator.MatchResult failing = MatchCalculator.evaluate(new MatchCalculator.MatchIn(true,
-                List.of(incoming("30", "4", CourseLanguage.TR)), List.of(yalova("4", CourseLanguage.TR))), ROWS, PASSED, TR);
+                List.of(incoming("30", "4", CourseLanguage.TR)), List.of(yalova("4", CourseLanguage.TR))), ROWS);
         assertThat(failing.warnings()).anyMatch(p -> p.contains("Başarısız"));
 
         MatchCalculator.MatchResult noTable = MatchCalculator.evaluate(new MatchCalculator.MatchIn(true,
-                List.of(incoming("92", "4", CourseLanguage.TR)), List.of(yalova("4", CourseLanguage.TR))), null, PASSED, TR);
+                List.of(incoming("92", "4", CourseLanguage.TR)), List.of(yalova("4", CourseLanguage.TR))), null);
         assertThat(noTable.problems()).anyMatch(p -> p.contains("PT"));
 
         MatchCalculator.MatchResult noGrade = MatchCalculator.evaluate(new MatchCalculator.MatchIn(true,
-                List.of(incoming("", "4", CourseLanguage.TR)), List.of(yalova("4", CourseLanguage.TR))), ROWS, PASSED, TR);
+                List.of(incoming("", "4", CourseLanguage.TR)), List.of(yalova("4", CourseLanguage.TR))), ROWS);
         assertThat(noGrade.problems()).anyMatch(p -> p.contains("not girilmedi"));
 
         // Komisyon dil uyarılı satırı (4) bilerek saydı: krediye girer. Eksik bilgili satır (5) girmez,
@@ -149,34 +147,8 @@ class MatchCalculatorTest {
                 new MatchCalculator.MatchIn(false, List.of(incoming("92", "4", CourseLanguage.TR)),
                         List.of(yalova("3", CourseLanguage.TR))),
                 new MatchCalculator.MatchIn(true, List.of(incoming("XY", "4", CourseLanguage.TR)),
-                        List.of(yalova("5", CourseLanguage.TR)))), ROWS, TransferType.YATAY, PASSED, TR);
+                        List.of(yalova("5", CourseLanguage.TR)))), ROWS, TransferType.YATAY);
         assertThat(evaluation.placement().countedCredit()).isEqualByComparingTo("10");
-    }
-
-    @Test
-    void englishCourseNeedsPreparationOrEnglishDepartment() {
-        // Kural 2b: hazırlığı geçmiş ya da bölümü en az %30 İngilizce ise şart tutar.
-        assertThat(MatchCalculator.englishCondition(PASSED, TR)).isNull();
-        assertThat(MatchCalculator.englishCondition(PrepStatus.NOT_TAKEN, DepartmentLanguage.EN30)).isNull();
-        assertThat(MatchCalculator.englishCondition(PrepStatus.UNKNOWN, DepartmentLanguage.EN100)).isNull();
-        // İkisi de yok: sayılmaz önerisi; bilgi eksikse bilgi istenir.
-        assertThat(MatchCalculator.englishCondition(PrepStatus.NOT_TAKEN, TR)).contains("hazırlığı geçmemiş");
-        assertThat(MatchCalculator.englishCondition(PrepStatus.UNKNOWN, TR)).contains("girilmeli");
-        assertThat(MatchCalculator.englishCondition(PrepStatus.NOT_TAKEN, DepartmentLanguage.UNKNOWN))
-                .contains("girilmeli");
-
-        // Sadece karşı ders İngilizceyse aranır; Türkçe karşı derste uyarı yok.
-        MatchCalculator.MatchIn english = new MatchCalculator.MatchIn(true,
-                List.of(incoming("92", "4", CourseLanguage.EN)), List.of(yalova("4", CourseLanguage.TR)));
-        MatchCalculator.MatchIn turkish = new MatchCalculator.MatchIn(true,
-                List.of(incoming("92", "4", CourseLanguage.TR)), List.of(yalova("4", CourseLanguage.TR)));
-        assertThat(MatchCalculator.evaluate(english, ROWS, PrepStatus.NOT_TAKEN, TR).warnings())
-                .anyMatch(w -> w.contains("Hazırlık şartı"));
-        // (Bu satırların adları farklı ve içerik yok; kural 5b uyarısı ayrı, burada sadece hazırlık şartına bakılır.)
-        assertThat(MatchCalculator.evaluate(english, ROWS, PASSED, TR).warnings())
-                .noneMatch(w -> w.contains("Hazırlık şartı"));
-        assertThat(MatchCalculator.evaluate(turkish, ROWS, PrepStatus.NOT_TAKEN, TR).warnings())
-                .noneMatch(w -> w.contains("Hazırlık şartı"));
     }
 
     private static MatchCalculator.CourseIn named(String name) {
@@ -224,7 +196,7 @@ class MatchCalculatorTest {
                 List.of(yalovaWithTopics));
 
         // 2 / 3 = %66.7 -> 67. Yüzde öneriyi değiştirmez (eşik yok, kararı komisyon verir).
-        MatchCalculator.MatchResult result = MatchCalculator.evaluate(match, ROWS, PASSED, TR);
+        MatchCalculator.MatchResult result = MatchCalculator.evaluate(match, ROWS);
         assertThat(result.contentPercent()).isEqualTo(67);
         assertThat(result.basis()).isEqualTo(MatchBasis.CONTENT);
         assertThat(result.suggestCounted()).isTrue();
@@ -237,7 +209,7 @@ class MatchCalculatorTest {
     void differentNameWithoutYalovaContentIsNotSuggested() {
         // Kural 5b: ad farklı ve Yalova dersinin içeriği yok -> karşılaştırma yapılamaz, "sayılmaz" önerilir.
         MatchCalculator.MatchResult result = MatchCalculator.evaluate(new MatchCalculator.MatchIn(true,
-                List.of(named("Data Structures")), List.of(named("Veri Yapıları"))), ROWS, PASSED, TR);
+                List.of(named("Data Structures")), List.of(named("Veri Yapıları"))), ROWS);
         assertThat(result.basis()).isEqualTo(MatchBasis.CONTENT);
         assertThat(result.warnings()).containsExactly(
                 "Veri Yapıları: içeriği yok, isim benzerliği yok; içerik karşılaştırması yapılamaz.");
@@ -247,7 +219,7 @@ class MatchCalculatorTest {
 
         // Adı aynıysa içerik aranmaz: içeriği olmayan seçmeli ders de doğrudan kabul.
         MatchCalculator.MatchResult sameName = MatchCalculator.evaluate(new MatchCalculator.MatchIn(true,
-                List.of(named("Oyun Programlama")), List.of(named("Oyun Programlama"))), ROWS, PASSED, TR);
+                List.of(named("Oyun Programlama")), List.of(named("Oyun Programlama"))), ROWS);
         assertThat(sameName.warnings()).isEmpty();
         assertThat(sameName.suggestCounted()).isTrue();
     }

@@ -92,22 +92,18 @@ final class MatchCalculator {
     record Evaluation(List<MatchResult> matches, Placement placement) {
     }
 
-    /**
-     * rows: seçilen PT tablosunun satırları; tablo seçilmediyse null. prep ve department: öğrencinin İngilizce
-     * hazırlık durumu ve geldiği bölümün dili (kural 2b).
-     */
-    static Evaluation evaluate(List<MatchIn> matches, List<GradeTableRow> rows, TransferType transferType,
-            PrepStatus prep, DepartmentLanguage department) {
-        return evaluate(matches, rows, List.of(), transferType, prep, department);
+    /** rows: seçilen PT tablosunun satırları; tablo seçilmediyse null. */
+    static Evaluation evaluate(List<MatchIn> matches, List<GradeTableRow> rows, TransferType transferType) {
+        return evaluate(matches, rows, List.of(), transferType);
     }
 
     /** scale: öğrencinin üniversitesinin not tablosu (boşsa not doğrudan PT tablosunda aranır). */
     static Evaluation evaluate(List<MatchIn> matches, List<GradeTableRow> rows, List<ScaleRow> scale,
-            TransferType transferType, PrepStatus prep, DepartmentLanguage department) {
+            TransferType transferType) {
         List<MatchResult> results = new ArrayList<>();
         BigDecimal countedCredit = BigDecimal.ZERO;
         for (MatchIn match : matches) {
-            MatchResult result = evaluate(match, rows, scale, prep, department);
+            MatchResult result = evaluate(match, rows, scale);
             results.add(result);
             // Eksik bilgili satır "sayıldı" işaretli olsa bile toplama girmez (kaydetmede de engellenir). Kural
             // uyarısı olan satır ise komisyon "sayıldı" dediyse toplama girer.
@@ -118,13 +114,11 @@ final class MatchCalculator {
         return new Evaluation(results, place(countedCredit, transferType));
     }
 
-    static MatchResult evaluate(MatchIn match, List<GradeTableRow> rows, PrepStatus prep,
-            DepartmentLanguage department) {
-        return evaluate(match, rows, List.of(), prep, department);
+    static MatchResult evaluate(MatchIn match, List<GradeTableRow> rows) {
+        return evaluate(match, rows, List.of());
     }
 
-    static MatchResult evaluate(MatchIn match, List<GradeTableRow> rows, List<ScaleRow> scale, PrepStatus prep,
-            DepartmentLanguage department) {
+    static MatchResult evaluate(MatchIn match, List<GradeTableRow> rows, List<ScaleRow> scale) {
         List<String> problems = new ArrayList<>();
         if (match.incoming().isEmpty()) {
             problems.add("Karşı kurum dersi girilmedi.");
@@ -167,12 +161,6 @@ final class MatchCalculator {
         boolean incomingTurkish = match.incoming().stream().anyMatch(c -> c.language() != CourseLanguage.EN);
         if (yalovaEnglish && incomingTurkish) {
             warnings.add("Eğitim dili farklı: İngilizce Yalova dersi Türkçe dersle sayılmaz.");
-        }
-        // Kural 2b: karşı ders İngilizceyse hazırlık şartı aranır.
-        boolean incomingEnglish = match.incoming().stream().anyMatch(c -> c.language() == CourseLanguage.EN);
-        String english = incomingEnglish ? englishCondition(prep, department) : null;
-        if (english != null) {
-            warnings.add(english);
         }
         // Kural 5b: ad farklı olduğu için içerik karşılaştırmasına düşen satırda Yalova dersinin içeriği yoksa
         // karşılaştırma yapılamaz; sistem eşleştirmeyi önermez (komisyon yine de sayabilir, kural 8).
@@ -242,23 +230,6 @@ final class MatchCalculator {
         String last = words[words.length - 1];
         words[words.length - 1] = ROMAN.getOrDefault(last, last);
         return String.join(" ", words);
-    }
-
-    /**
-     * Kural 2b: İngilizce karşı ders, öğrenci hazırlığı geçmişse (ya da sınavla muafsa) veya geldiği bölüm en az %30
-     * İngilizceyse sayılabilir. Şart tutuyorsa null; tutmuyorsa ya da bilgi eksikse uyarı metni döner.
-     */
-    static String englishCondition(PrepStatus prep, DepartmentLanguage department) {
-        if (prep == PrepStatus.PASSED || (department != null && department.isEnglish())) {
-            return null;
-        }
-        if (prep == null || prep == PrepStatus.UNKNOWN || department == null
-                || department == DepartmentLanguage.UNKNOWN) {
-            return "Hazırlık şartı: İngilizce ders için öğrenci bilgilerinde \"İngilizce hazırlık\" ve \"Bölümün"
-                    + " eğitim dili\" girilmeli; bilgi yokken ders sayılmaz önerilir.";
-        }
-        return "Hazırlık şartı: öğrenci İngilizce hazırlığı geçmemiş ve geldiği bölüm %30 İngilizce değil; İngilizce"
-                + " ders sayılmaz.";
     }
 
     /**

@@ -270,7 +270,7 @@ public class RecordService {
         List<Lenient> lenient = matches.stream().map(m -> lenient(m, sources)).toList();
         return evaluation(lenient.stream().map(Lenient::in).toList(), lenient.stream().map(Lenient::links).toList(),
                 rowsOf(input == null ? null : input.gradeTableId()), lenientScale(input),
-                input == null ? null : input.transferType(), prepOf(input), departmentOf(input));
+                input == null ? null : input.transferType());
     }
 
     @Transactional
@@ -435,7 +435,7 @@ public class RecordService {
         // "Sayıldı" işaretli satırda eksik bilgi olmamalı (örn. not girilmemiş ya da tabloda yok: hesap yapılamaz).
         // Dil farkı, başarısız not gibi kural uyarıları kaydı engellemez; komisyon bilerek sayabilir (kural 8).
         MatchCalculator.Evaluation result = MatchCalculator.evaluate(ins, rowsOf(in.gradeTableId()),
-                toCalcScale(scale), info.transferType(), info.prepStatus(), info.departmentLanguage());
+                toCalcScale(scale), info.transferType());
         for (int i = 0; i < ins.size(); i++) {
             MatchCalculator.MatchResult r = result.matches().get(i);
             if (ins.get(i).counted() && !r.problems().isEmpty()) {
@@ -686,8 +686,8 @@ public class RecordService {
     // Hesap sonucunu ekrana gidecek biçime çevirir (her karşı dersin yanına Yalova karşılığı eklenir).
     // links: her satırın karşı derslerinin listeye bağlantısı (ins ile aynı sırada).
     private static Evaluation evaluation(List<MatchCalculator.MatchIn> ins, List<List<Link>> links,
-            List<GradeTableRow> rows, List<MatchCalculator.ScaleRow> scale, TransferType transferType, PrepStatus prep, DepartmentLanguage department) {
-        MatchCalculator.Evaluation result = MatchCalculator.evaluate(ins, rows, scale, transferType, prep, department);
+            List<GradeTableRow> rows, List<MatchCalculator.ScaleRow> scale, TransferType transferType) {
+        MatchCalculator.Evaluation result = MatchCalculator.evaluate(ins, rows, scale, transferType);
         List<MatchView> views = new ArrayList<>();
         for (int i = 0; i < ins.size(); i++) {
             MatchCalculator.MatchIn in = ins.get(i);
@@ -743,7 +743,7 @@ public class RecordService {
                 .toList();
         // Şu anki tablo ve kurallarla hesap: uyarılar ve öneriler buradan gelir.
         Evaluation live = evaluation(ins, links, rowsOf(r.getGradeTableId()), toCalcScale(r.getGradeScale()),
-                r.getTransferType(), r.getPrepStatus(), r.getDepartmentLanguage());
+                r.getTransferType());
         // Notlar, krediler ve yerleşim önerisi kaydetme anında saklanan değerlerdir (V17'den önceki kayıtta yoktur).
         Evaluation evaluation = stored(r, live);
         List<SourceCourseView> sources = r.getSourceCourses().stream()
