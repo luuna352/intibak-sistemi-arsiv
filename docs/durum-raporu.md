@@ -1,0 +1,161 @@
+# Durum raporu: 28 Kasım istekleri
+
+Son güncelleme: 29 Kasım 2026. Dal: `feature/requirements-update`.
+
+Bu dosya tek yerde özetler: ne yapıldı, ne kaldı, hangi sorular cevap bekliyor ve hangi küçük işler sonraya
+bırakıldı. Ayrıntılar başka belgelerde:
+- `docs/roadmap.md`: adımlar ve durumları,
+- `docs/testing/test-plan.md`: her testin sonucu ve commit'i,
+- `docs/change-requests-2026-11-28.md`: isteklerin kendisi.
+
+## Özet
+
+Yol haritasında 32 adım var.
+
+| Durum | Sayı | Adımlar |
+|---|---|---|
+| ✅ Bitti ve test sitesinde denendi | 6 | 0.1, 0.2, 1.1, 1.2, 1.7, 2.2 |
+| 🔶 Yarım (kalan kısmı bir soruyu bekliyor) | 3 | 1.3, 1.4, 2.1 |
+| ⬜ Başlanmadı, soru bekliyor | 5 | 1.5 (S11), 1.6 (S4), 2.4 (S4), 2.5 (S3), 3.5 (S1, S2) |
+| ⬜ Başlanmadı, soru beklemiyor | 18 | 0.3, 0.4, 0.5, 2.3, 2.6, 3.1–3.4, 3.6, 4.1–4.3, 5.1–5.5 |
+
+Çalışma şekli:
+- Her ekran test sitesinde (frontend 5176, backend 8081, test veritabanı `intibak_sistemi_test`) baştan sona denenir.
+- Her düzeltme ayrı commit olur.
+- Denemeden sonra test veritabanı eski haline getirilir.
+- Çalışan site (5173) ve ana veritabanı değiştirilmedi.
+
+## Yapılanlar
+
+### 1.1 Aktif Eğitim Yılı ✅
+- Tablo 3 sütun: Sınıf / Öğrencilerin başlama yılı / Kullanılacak plan. Dönem yazıları kalktı.
+- Yıl kutusu yazarken uyarır: boş, tam sayı değil, 2000–2100 dışı.
+- Sunucu da sadece tam sayı kabul eder.
+- Enter ile kaydeder, düğmenin adı "Güncelle".
+
+### 1.2 Kullanıcılar ✅
+- Görünen ad yazarken uyarır: boş, 200 karakterden uzun, başka rolde aynı ad.
+- Hatalı bir ad varken hiçbiri kaydedilmez.
+- İki rol aynı adı alamaz (S6). Sunucu da kontrol eder.
+- Sağ üstteki ad sayfa yenilenmeden güncellenir.
+- Ad ve aktif yıl dar ekranda da okunur.
+- Enter ile kaydeder, düğmenin adı "Güncelle".
+
+### 1.3 Not Tabloları 🔶
+- 100'lük tabloda aralıklar sadece tam sayı olabilir (`85-89`). Ondalık ve harfli yazım anında kırmızı olur.
+- Aralıklar 0–100'ü boşluksuz ve çakışmadan kapsamalı. Boşta kalan puan tablonun altında yazar ("85 puan hiçbir
+  nota karşılık gelmiyor") ve tablo kaydedilmez. Sunucu da aynı kontrolü yapar.
+- Kaydedilmemiş değişiklik varken başka tabloya geçmeden önce "Değişiklikler kaybolacak, emin misiniz?" diye
+  sorulur. Sayfa yenilenirken ve kapatılırken de sorulur.
+- Enter ile kaydeder, düğmenin adı "Güncelle".
+- **Kalan:** BL, YT, M, YZ, BZ notları (S8).
+
+### 1.4 Ders Planları 🔶
+- Düğmenin adı "Excel'den İçeri Aktar" oldu. "Excel'e aktar" düğmesi kalktı.
+- Aşağı kaydırınca sütun başlıkları üstte sabit kalır.
+- Ders kodu yazılırken büyük harfe çevrilir (`isg` → `İSG`). Sunucu da büyük harfle kaydeder.
+- Her sınıf sekmesinde sadece o sınıfın dönemleri seçilebilir (1. sınıf: 1 ve 2). Havuz sekmesinde sadece "Havuz".
+- Ders içeriği bu ekranda düzenlenmez, sadece gösterilir. İçerik belgesinden yükleme duruyor.
+- T, U, Kredi, AKTS kutuları negatif, 999.9'dan büyük ya da iki ondalıklı sayıda anında kırmızı olur.
+- Enter ile kaydeder, düğmenin adı "Güncelle".
+- **Kalan:**
+  - aynı plan ve dönemde aynı kod (S9),
+  - "Grup" sütunu sadece seçmelide (S10),
+  - Teknik / Sosyal seçmeli ayrımı (S10).
+
+### 1.7 Ayarlarda kaydetme ✅
+Kullanıcılar, Aktif yıl, Not tabloları ve Ders planları ekranlarında Enter kaydeder ve düğmenin adı "Güncelle".
+
+### 2.1 Öğrenci formu: anında uyarılar 🔶
+- TC Kimlik No yazarken resmi algoritmayla kontrol edilir (`99999999999` anında kırmızı). Boşluklar silinir.
+- Kayıt tarihi bugünden ileri olamaz. Takvimde ileri gün seçilemez, elle yazılırsa kırmızı olur. Sunucu da
+  reddeder. "Bugün" Türkiye saatine göredir.
+- Boş TC, ad-soyad ya da geçiş türüyle Kaydet'e basılırsa hiçbir şey gönderilmez. Alanlar kırmızı olur, üstte
+  hataların özeti çıkar.
+- Ders satırlarında kredi ve AKTS negatif ya da hatalıysa anında kırmızı olur.
+- **Kalan:**
+  - kayıt tarihinin alt sınırı ve boş bırakılıp bırakılamayacağı (S12),
+  - LEN-01…03 test sitesinde denenmedi.
+
+### 2.2 Yıldızlar ve geçici yazılar ✅
+Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
+
+### Testler
+- API ile ve ekranda denendi:
+  - GT-01…19 (not tabloları),
+  - DP-01…12 (ders planları),
+  - NUM-01…08, LEN-11…14,
+  - TC-01…13, DT-01…03, FE-C-04…08, FE-C-16…19.
+- Yeni birim testleri:
+  - Excel'de kredi hücresine yazı (UP-21),
+  - 1000 satır sınırı (LEN-15).
+- Backend testlerinin ve frontend testlerinin hepsi geçiyor.
+
+## Yapılmayanlar
+
+| Adım | İş | Neden |
+|---|---|---|
+| 0.3 | Testcontainers ile veritabanı ve migration testleri | Sırası gelmedi |
+| 0.4 | GitHub Actions CI | Sırası gelmedi |
+| 0.5 | Bütün ekranlar için ortak uyarı yapısı; bozuk JSON ve tarih için Türkçe hata mesajı | Sırası gelmedi |
+| 1.5 | Kayıt türleri Ayarlar'dan eklenir | S11 |
+| 1.6 | Üniversite / fakülte / bölüm listesi | S4 |
+| 2.3 | "İngilizce hazırlık" ve "bölümün eğitim dili" alanları kalkar, kural 2b kalkar | Sıradaki iş |
+| 2.4 | Üniversite / fakülte / bölüm yazarak aranır | 1.6'ya bağlı (S4) |
+| 2.5 | Yıl ve plan seçimi kalkar, sınıf seçilir, plan otomatik gelir | S3 |
+| 2.6 | Sadece ad düzeltilip kaydedilince notun değişmesi hatası | Sırası gelmedi |
+| 3.1–3.4 | Eşleştirme ekranının Word formu gibi karşılıklı satırlarla yeniden yapılması, otomatik tamamlama, onay tiki, üstte sabit kredi/sınıf paneli | Sırası gelmedi (en büyük iş) |
+| 3.5 | AKTS / kredi uyumu kırmızı | S1, S2 |
+| 3.6 | Eşleştirme kuralları ve not çevirme testleri | Sırası gelmedi |
+| 4.1–4.3 | Sol üst menü, yenilemeden güncelleme, aynı anda düzenleme / oturum / çift tıklama | Sırası gelmedi |
+| 5.1–5.5 | Test raporu, veritabanına bağlanma belgesi, tez bölümü, sunum rehberi, Word ve E2E testleri | Sırası gelmedi |
+
+## Cevap bekleyen sorular
+
+| # | Soru | Beklettiği adım |
+|---|---|---|
+| S1 | Kredi oranı Senato Esasları 5/g'deki %65 mi? Yıllık derste kredi ×2 mi? Kredi yoksa 5/h'ye göre AKTS %75 mi? | 3.5 |
+| S2 | Uymayan eşleşme tamamen engellensin mi, yoksa kırmızı uyarıyla komisyon yine sayabilsin mi? | 3.5 |
+| S3 | Sınıfı kullanıcı seçince krediye göre önerilen sınıf üstte gösterilip farklıysa uyarı mı verilsin? | 2.5, 3.4 |
+| S4 | Üniversite / fakülte / bölüm listesi nereden gelecek (elde bir liste mi, YÖK Atlas gibi açık bir kaynak mı)? | 1.6, 2.4 |
+| S5 | Test planındaki kaynak kitapların bölüm ve sayfa atıfları kitaplardan doğrulanacak | 5.1 |
+| S8 | BL, YT, M, YZ, BZ notları hesapta nasıl davranacak: hangisi geçer, hangisi kalır; 4'lük ortalamaya girer mi; çoğa-bir birleştirmede ne olur; Word'de nasıl yazılır? | 1.3 |
+| S9 | Aynı plan ve dönemde aynı kod yasaklanırsa mevcut plan kaydedilemez: BSM4XX yer tutucuları aynı dönemde birkaç kez var; BSM492 ve STJ401 iki İME grubunda da var. Öneri: XX'li kodlar sayılmasın, tekrar aynı dönem ve aynı grup içinde yasak olsun. Uygun mu? | 1.4 |
+| S10 | "Grup" sadece seçmelide kalırsa 8. dönemdeki "İME'ye gidenler / gitmeyenler" ayrımı nerede tutulacak? Teknik / Sosyal ayrımında bugünkü havuzlar ("5-6. yarıyıl teknik seçmeli", "7-8. yarıyıl teknik seçmeli", "sosyal seçmeli", "üniversite seçmeli") nasıl eşlenecek? | 1.4 |
+| S11 | Ayarlar'dan eklenen yeni kayıt türü sınıf/dönem önerisinde nasıl davranacak: krediye göre mi, sabit sınıf/dönem mi? | 1.5 |
+| S12 | Kayıt tarihinin alt sınırı ne olsun (bugün 1900 kabul ediliyor)? Kayıt tarihi boş bırakılabilir mi? | 2.1 |
+
+Cevaplananlar:
+- **S6:** İki rol aynı adı alamaz.
+- **S7:** Şifre sıfırlanınca açık oturumlar kapanmaz.
+
+## Açık kalanlar (küçük işler, sonraya bırakıldı)
+
+| # | Konu | Ne olacak |
+|---|---|---|
+| A1 | Bozuk istekte (ör. `"abc"`, bozuk JSON) sunucu 400 veriyor ama mesaj Türkçe değil. Ekran bu değerleri göndermiyor | 0.5 |
+| A2 | Aktif yıl ekranında kaydetmeden başka sayfaya geçince uyarı yok | İstekte yok; ortak uyarı yapılırsa eklenir |
+| A3 | Aktif yıl değişirken aynı anda kayıt açılırsa hangi yılı alır | 4.3 |
+| A4 | Telefon genişliğinde sol menü açık kalıp sayfayı daraltıyor | 4.1 |
+| A5 | Girişsiz değiştirme isteği 401 yerine 403 alıyor (yine reddediliyor) | Karar verilir |
+| A6 | 2000–2100 yıl sınırı plan yılında ve kayıt yılında denenmedi | 1.4 / 2.1 |
+| A7 | Görünen adda küçük sunucu ayrıntıları (içteki çift boşluk vb.) | İstekte yok |
+| A8 | Dar pencerede Kullanıcılar tablosu yatay kayıyor | 4.1 |
+| A9 | Not tablosunda değişiklik varken sol menüden başka sayfaya geçince sorulmuyor | 0.5 ortak uyarıyla |
+| A10 | 100'lük tabloda aynı kutu hem aralık hem özel not (DEVAMSIZ) için; rakamsız yazı özel not sayılıyor | Ayrı kutu istenirse yapılır |
+| A11 | Ders planı için "Excel ve PDF tek düğmeden" yapılmadı: PDF plan okuyucu yok | PDF plan örneği gelince |
+| A12 | "Excel'e aktar" düğmesi kalktı ama sunucudaki adresi duruyor | Sonra silinir |
+| A13 | Ders kodunun ortasında harf düzeltilince imleç sona atlıyor | Küçük |
+| A14 | UP-21, LEN-15, IT-10 test sitesinde dosya yüklenerek denenmedi (birim testleri var) | 0.3 |
+
+## Sıradaki işler
+
+Sırayla:
+1. 2.3 (hazırlık ve bölüm dili alanları, kural 2b).
+2. 2.6 (ad düzeltilince notun değişmesi).
+3. 3.1–3.4 ve 3.6 (eşleştirme ekranı).
+4. 4.x (genel arayüz).
+5. 0.3–0.5 (altyapı).
+6. 5.x (sunum ve tez).
+
+Sorular cevaplandıkça bekleyen adımlar araya alınır.
