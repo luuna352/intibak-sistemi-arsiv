@@ -403,8 +403,10 @@ export default function PlansPage() {
             ))}
           </Tabs>
 
-          <Paper sx={{ overflowX: 'auto', mb: 2 }}>
-            <Table size="small">
+          {/* Uzun listede aşağı kaydırınca sütun başlıkları (Kod, Ders adı, Kredi, AKTS ...) üstte sabit kalır:
+              kaydırma tablonun kendi kutusunda olur. */}
+          <Paper sx={{ overflow: 'auto', maxHeight: '70vh', mb: 2 }}>
+            <Table size="small" stickyHeader>
               <TableHead>
                 <TableRow>
                   <TableCell padding="checkbox" />
