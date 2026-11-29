@@ -341,11 +341,78 @@ class RecordServiceTest {
         assertThat(reopened.evaluation().placement().classLevel()).isEqualTo(1);
         assertThat(reopened.resultOutdated()).isTrue();
 
-        // Yeniden kaydedince şu anki tabloyla hesaplanıp saklanır, uyarı kalkar.
-        RecordService.Detail resaved = service.update(1L, new RecordService.Input(VALID_TC, "Ayşe",
-                TransferType.YATAY, "Ankara Üniversitesi", "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15), null, null, 1L, null, List.of(match), null, null, true), "Üye 2");
-        assertThat(resaved.evaluation().matches().get(0).grade()).isEqualTo(YalovaGrade.BA);
-        assertThat(resaved.resultOutdated()).isFalse();
+        // Sadece ad düzeltilip kaydedilince (S13) not, kredi ve sınıf saklandığı gibi kalır; uyarı da kalır.
+        RecordService.Detail renamed = service.update(1L, resave("Ayşe Yılmaz", match, null), "Üye 2");
+        assertThat(renamed.fullName()).isEqualTo("Ayşe Yılmaz");
+        assertThat(renamed.evaluation().matches().get(0).grade()).isEqualTo(YalovaGrade.AA);
+        assertThat(renamed.evaluation().matches().get(0).incoming().get(0).convertedGrade()).isEqualTo(YalovaGrade.AA);
+        assertThat(saved[0].getMatches().get(0).getYalovaGrade()).isEqualTo(YalovaGrade.AA);
+        assertThat(renamed.resultOutdated()).isTrue();
+
+        // "Yeniden hesapla" ile şu anki tabloyla hesaplanıp saklanır, uyarı kalkar.
+        RecordService.Detail recalculated = service.update(1L, resave("Ayşe Yılmaz", match, true), "Üye 2");
+        assertThat(recalculated.evaluation().matches().get(0).grade()).isEqualTo(YalovaGrade.BA);
+        assertThat(recalculated.resultOutdated()).isFalse();
+    }
+
+    @Test
+    void changingAGradeRecalculatesWithTheCurrentTable() {
+        GradeTable pt = new GradeTable("PT1", "100'lük", GradeSystem.SCORE, "x", NOW);
+        pt.replace("100'lük", List.of(new GradeTableRow(0, null, new BigDecimal("90"), new BigDecimal("100"),
+                YalovaGrade.AA)), "x", NOW);
+        when(gradeTables.existsById(1L)).thenReturn(true);
+        when(gradeTables.findById(1L)).thenReturn(Optional.of(pt));
+        IntibakRecord[] saved = new IntibakRecord[1];
+        when(repository.save(any())).thenAnswer(inv -> saved[0] = inv.getArgument(0));
+        when(repository.findById(1L)).thenAnswer(inv -> Optional.of(saved[0]));
+        service.create(resave("Ayşe", fizik("95"), null), "Üye 1");
+
+        pt.replace("100'lük", List.of(new GradeTableRow(0, null, new BigDecimal("90"), new BigDecimal("100"),
+                YalovaGrade.BA)), "x", NOW);
+        // Not 95 → 92 düzeltildi: hesaba giren bilgi değişti, şu anki tabloyla hesaplanır.
+        RecordService.Detail changed = service.update(1L, resave("Ayşe", fizik("92"), null), "Üye 2");
+        assertThat(changed.evaluation().matches().get(0).grade()).isEqualTo(YalovaGrade.BA);
+        assertThat(changed.resultOutdated()).isFalse();
+    }
+
+    @Test
+    void onlyGradeCreditTableAndCountedChangeTheResultInputs() {
+        MatchCalculator.MatchIn a = new MatchCalculator.MatchIn(true,
+                List.of(new MatchCalculator.CourseIn("FIZ101", "Fizik", new BigDecimal("4"), null, CourseLanguage.TR, "95")),
+                List.of(new MatchCalculator.CourseIn("BSM103", "Fizik", new BigDecimal("4"), null, CourseLanguage.TR, null)));
+        // Ad, kod, dil farkı ve "4" ile "4.0", "ba" ile "BA" aynı sayılır.
+        MatchCalculator.MatchIn renamed = new MatchCalculator.MatchIn(true,
+                List.of(new MatchCalculator.CourseIn("PHY", "Physics", new BigDecimal("4.0"), null, CourseLanguage.EN, " 95 ")),
+                List.of(new MatchCalculator.CourseIn("BSM104", "Fizik I", new BigDecimal("4"), null, CourseLanguage.TR, null)));
+        MatchCalculator.MatchIn otherCredit = new MatchCalculator.MatchIn(true,
+                List.of(new MatchCalculator.CourseIn("FIZ101", "Fizik", new BigDecimal("3"), null, CourseLanguage.TR, "95")),
+                a.yalova());
+        MatchCalculator.MatchIn notCounted = new MatchCalculator.MatchIn(false, a.incoming(), a.yalova());
+        List<MatchCalculator.ScaleRow> scale = List.of(new MatchCalculator.ScaleRow("ba", null, new BigDecimal("85")));
+
+        List<String> base = RecordService.resultInputs(1L, scale, TransferType.YATAY, List.of(a));
+        assertThat(RecordService.resultInputs(1L,
+                List.of(new MatchCalculator.ScaleRow("BA", null, new BigDecimal("85.0"))), TransferType.YATAY,
+                List.of(renamed))).isEqualTo(base);
+        assertThat(RecordService.resultInputs(1L, scale, TransferType.YATAY, List.of(otherCredit))).isNotEqualTo(base);
+        assertThat(RecordService.resultInputs(1L, scale, TransferType.YATAY, List.of(notCounted))).isNotEqualTo(base);
+        assertThat(RecordService.resultInputs(2L, scale, TransferType.YATAY, List.of(a))).isNotEqualTo(base);
+        assertThat(RecordService.resultInputs(1L, scale, TransferType.DGS, List.of(a))).isNotEqualTo(base);
+        assertThat(RecordService.resultInputs(1L, List.of(), TransferType.YATAY, List.of(a))).isNotEqualTo(base);
+    }
+
+    private static RecordService.MatchInput fizik(String grade) {
+        return new RecordService.MatchInput(true,
+                List.of(new RecordService.CourseInput(null, "Fizik", new BigDecimal("4"), null, CourseLanguage.TR,
+                        grade, null)),
+                List.of(new RecordService.CourseInput("BSM103", "Fizik", new BigDecimal("4"), null, CourseLanguage.TR,
+                        null, null)));
+    }
+
+    private static RecordService.Input resave(String name, RecordService.MatchInput match, Boolean recalculate) {
+        return new RecordService.Input(VALID_TC, name, TransferType.YATAY, "Ankara Üniversitesi",
+                "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15), null, null, 1L, null, List.of(match), null, null,
+                true, null, null, null, recalculate);
     }
 
     @Test

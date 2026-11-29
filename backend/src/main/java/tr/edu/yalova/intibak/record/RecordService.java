@@ -109,7 +109,8 @@ public class RecordService {
      * Kayıt detayı. evaluation: kaydetme anında saklanan sonuç (Yalova notları, krediler, yerleşim önerisi; V17).
      * Kurallardan gelen uyarılar ve öneriler (problems, warnings, suggestCounted, basis, contentPercent) açılışta
      * yeniden hesaplanır. resultOutdated: şu anki not tablosu ve kurallarla hesap, saklanan sonuçtan farklı çıkıyor
-     * (ör. Ayarlar'da tablo düzeltildi); kayıt yeniden kaydedilince yeni değerler yazılır.
+     * (ör. Ayarlar'da tablo düzeltildi). Kayıt sadece "Yeniden hesapla" ile ya da hesaba giren bir bilgi (not, kredi,
+     * tablo, eşleştirme) değişince yeni tablolarla hesaplanıp saklanır; ad düzeltmek gibi değişiklikler sonucu bozmaz.
      */
     public record Detail(Long id, String tcNo, String fullName, TransferType transferType, String transferTypeLabel,
             String university, String facultyDepartment, LocalDate registrationDate, PrepStatus prepStatus,
@@ -170,12 +171,26 @@ public class RecordService {
      * sınıf/dönem kararı; ikisi de boşsa sistemin önerisi geçerlidir. sourceCourses: öğrencinin ders listesi.
      * academicStartYear: kaydın eğitim-öğretim yılının ilk yılı; boşsa yeni kayıtta aktif yıl, değiştirmede kaydın
      * mevcut yılı kalır. gradeScale: öğrencinin üniversitesinin not tablosu (boşsa not doğrudan PT tablosunda aranır).
+     * recalculate: kayıt şu anki not tablolarıyla yeniden hesaplanıp öyle saklansın (formdaki "Yeniden hesapla" ya da
+     * ekranda canlı hesap görünüyorsa). Gelmezse hesaba giren bilgiler değişmedikçe kayıttaki sonuç korunur.
      */
     public record Input(String tcNo, String fullName, TransferType transferType, String university,
             String facultyDepartment, LocalDate registrationDate, PrepStatus prepStatus,
             DepartmentLanguage departmentLanguage, Long gradeTableId, Long planId, List<MatchInput> matches,
             Integer placementClassLevel, Integer placementSemester, Boolean confirmed,
-            List<SourceCourseInput> sourceCourses, Integer academicStartYear, List<ScaleInput> gradeScale) {
+            List<SourceCourseInput> sourceCourses, Integer academicStartYear, List<ScaleInput> gradeScale,
+            Boolean recalculate) {
+
+        /** "Yeniden hesapla" olmadan (testlerde kısa yol). */
+        public Input(String tcNo, String fullName, TransferType transferType, String university,
+                String facultyDepartment, LocalDate registrationDate, PrepStatus prepStatus,
+                DepartmentLanguage departmentLanguage, Long gradeTableId, Long planId, List<MatchInput> matches,
+                Integer placementClassLevel, Integer placementSemester, Boolean confirmed,
+                List<SourceCourseInput> sourceCourses, Integer academicStartYear, List<ScaleInput> gradeScale) {
+            this(tcNo, fullName, transferType, university, facultyDepartment, registrationDate, prepStatus,
+                    departmentLanguage, gradeTableId, planId, matches, placementClassLevel, placementSemester,
+                    confirmed, sourceCourses, academicStartYear, gradeScale, null);
+        }
 
         /** Not tablosu olmadan (testlerde kısa yol). */
         public Input(String tcNo, String fullName, TransferType transferType, String university,
@@ -432,6 +447,26 @@ public class RecordService {
                     toCalc(courses, MatchSide.YALOVA)));
         }
 
+        // Kayıttaki sonuç korunur (S13): değiştirilen kayıtta hesaba giren bilgilerin hiçbiri değişmediyse (ör. sadece
+        // öğrencinin adı düzeltildi) saklanan notlar, krediler ve sınıf önerisi aynen kalır; not tablosu o arada
+        // değişmiş olsa bile. Şu anki tablolarla hesap ancak "Yeniden hesapla" ile ya da hesaba giren bir bilgi
+        // değişince yapılır.
+        if (existing != null && existing.getStoredPlacement() != null && !Boolean.TRUE.equals(in.recalculate())
+                && resultInputs(existing.getGradeTableId(), toCalcScale(existing.getGradeScale()),
+                        existing.getTransferType(), calcInputs(existing))
+                        .equals(resultInputs(in.gradeTableId(), toCalcScale(scale), info.transferType(), ins))) {
+            List<IntibakMatch> old = existing.getMatches();
+            for (int i = 0; i < matches.size(); i++) {
+                matches.get(i).storeResult(old.get(i).getYalovaGrade(), old.get(i).getYalovaCredit());
+                List<IntibakMatchCourse> oldIncoming = old.get(i).coursesOn(MatchSide.INCOMING);
+                List<IntibakMatchCourse> incoming = matches.get(i).coursesOn(MatchSide.INCOMING);
+                for (int j = 0; j < incoming.size(); j++) {
+                    incoming.get(j).storeConvertedGrade(oldIncoming.get(j).getConvertedGrade());
+                }
+            }
+            return new Prepared(info, matches, sourceEntities, scale, existing.getStoredPlacement());
+        }
+
         // "Sayıldı" işaretli satırda eksik bilgi olmamalı (örn. not girilmemiş ya da tabloda yok: hesap yapılamaz).
         // Dil farkı, başarısız not gibi kural uyarıları kaydı engellemez; komisyon bilerek sayabilir (kural 8).
         MatchCalculator.Evaluation result = MatchCalculator.evaluate(ins, rowsOf(in.gradeTableId()),
@@ -483,6 +518,48 @@ public class RecordService {
             result.add(new IntibakGradeScale(result.size(), letter, row.minScore(), row.maxScore()));
         }
         return result;
+    }
+
+    // Kaydın eşleştirme satırları hesaba giren biçimde.
+    private static List<MatchCalculator.MatchIn> calcInputs(IntibakRecord r) {
+        return r.getMatches().stream()
+                .map(m -> new MatchCalculator.MatchIn(m.isCounted(), toCalc(m.getCourses(), MatchSide.INCOMING),
+                        toCalc(m.getCourses(), MatchSide.YALOVA)))
+                .toList();
+    }
+
+    /**
+     * Saklanan sonucu (Yalova notu, kredi, not çevirileri, sınıf önerisi) değiştirebilen bilgiler: PT tablosu, öğrencinin
+     * not tablosu, geçiş türü, her satırın "sayıldı" işareti, karşı derslerin notu ve kredisi, Yalova derslerinin
+     * kredisi. Ders adı, kodu, dili ve içeriği sonucu değiştirmez (sadece uyarı ve önerileri etkiler).
+     */
+    static List<String> resultInputs(Long gradeTableId, List<MatchCalculator.ScaleRow> scale, TransferType transferType,
+            List<MatchCalculator.MatchIn> ins) {
+        List<String> key = new ArrayList<>();
+        key.add("PT " + gradeTableId);
+        key.add("tür " + transferType);
+        for (MatchCalculator.ScaleRow r : scale) {
+            key.add("ölçek " + upper(r.letter()) + " " + number(r.min()) + " " + number(r.max()));
+        }
+        for (MatchCalculator.MatchIn m : ins) {
+            key.add("satır " + m.counted());
+            for (MatchCalculator.CourseIn c : m.incoming()) {
+                key.add("karşı " + upper(c.grade()) + " " + number(c.credit()));
+            }
+            for (MatchCalculator.CourseIn c : m.yalova()) {
+                key.add("yalova " + number(c.credit()));
+            }
+        }
+        return key;
+    }
+
+    private static String upper(String text) {
+        return text == null ? "" : text.trim().toUpperCase(Locale.forLanguageTag("tr"));
+    }
+
+    // 4 ile 4.0 aynı sayı.
+    private static String number(BigDecimal value) {
+        return value == null ? "" : value.stripTrailingZeros().toPlainString();
     }
 
     private static List<MatchCalculator.ScaleRow> toCalcScale(List<IntibakGradeScale> scale) {
@@ -750,10 +827,7 @@ public class RecordService {
     }
 
     private Detail toDetail(IntibakRecord r) {
-        List<MatchCalculator.MatchIn> ins = r.getMatches().stream()
-                .map(m -> new MatchCalculator.MatchIn(m.isCounted(), toCalc(m.getCourses(), MatchSide.INCOMING),
-                        toCalc(m.getCourses(), MatchSide.YALOVA)))
-                .toList();
+        List<MatchCalculator.MatchIn> ins = calcInputs(r);
         List<List<Link>> links = r.getMatches().stream()
                 .map(m -> m.coursesOn(MatchSide.INCOMING).stream()
                         .map(c -> new Link(indexOf(r.getSourceCourses(), c.getSourceCourse()), c.getSemester()))
