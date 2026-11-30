@@ -96,7 +96,7 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 | # | İş | Test planı | Durum |
 |---|---|---|---|
 | 4.1 | Sol üstteki "İntibak Sistemi" yazısının ve menü düğmesinin ne yaptığı netleşir | FE-C-25…27 | ✅ `dad528b` "İntibak Sistemi" ana sayfaya (İntibak Kayıtları) götürür; ☰ düğmesinin üzerinde "Menüyü gizle / göster" yazar, geniş ekranda tercih hatırlanır; 900 px altında menü kapalı başlar, sayfanın üstünde açılır ve sayfa seçilince kapanır (A4 kapandı); Kullanıcılar tablosu 700 px'te sığıyor (A8 kapandı). Sitede görünen geçici / test yazısı kalmamıştı |
-| 4.2 | Sayfa yenilemeden güncelleme: bir yerde yapılan değişiklik başka yerde yenilemeden görünür | FE-C-09 | ⬜ |
+| 4.2 | Sayfa yenilemeden güncelleme: bir yerde yapılan değişiklik başka yerde yenilemeden görünür | FE-C-09, FE-C-28…30 | ✅ `d1c3f3e` Ortak kanca (`useAutoRefresh`): 30 saniyede bir ve sekmeye / pencereye dönünce yeniden okur. Kayıt listesi ve durum sayıları, Kayıt Türleri, Not Tabloları, Ders Planları ve formdaki açılır listeler (tür, not tablosu, plan). Not tablosunda ve planda kaydedilmemiş değişiklik varken sadece liste yenilenir, ekrandaki tablo değişmez. Aynı sekmede yapılan değişiklikler zaten anında görünüyordu (FE-C-09, kullanıcı adı, aktif yıl). Açık bir kaydın başka biri tarafından değiştirilmesi 4.3'te |
 | 4.3 | İki kullanıcının aynı kaydı aynı anda değiştirmesi (değişiklik kaybı), aynı anda iki Word çıktısı, oturum süresinin dolması, sunucunun kapalı olması, çift tıklama | CC-01, CC-03, CC-04, E2E-07, E2E-08 | ⬜ |
 
 ### 5. Sunum ve tez

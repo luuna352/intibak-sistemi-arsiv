@@ -899,6 +899,9 @@ Element'ler `getByRole`, `getByLabelText` ile bulunur (`getByTestId` son çare).
 | FE-C-25 | Üst çubuk | "İntibak Sistemi" yazısı ana sayfaya (İntibak Kayıtları) götürür | 4.1 | ✅ `dad528b` Layout.test; test sitesinde |
 | FE-C-26 | Sol menü | ☰ geniş ekranda menüyü gizler / gösterir, tercih sayfa yenilenince de kalır | 4.1 | ✅ `dad528b` Layout.test |
 | FE-C-27 | Sol menü | 900 px altında menü kapalı başlar, sayfanın üstünde açılır, sayfa seçilince kapanır (A4); Kullanıcılar tablosu 700 px'te yana kaymaz (A8) | 4.1 | ✅ `dad528b` Layout.test; test sitesinde 375 px ve 700 px (taşma 51 → 0 px) |
+| FE-C-28 | Bütün listeler | Başka bir üyenin eklediği / sildiği kayıt türü, açık sayfada yenilemeden görünür (pencereye dönünce hemen, yoksa en geç 30 sn) | 4.2 | ✅ `d1c3f3e` test sitesinde: eklenen tür pencereye dönünce geldi, silinen tür 13 sn sonra kendiliğinden gitti · `autoRefresh.test.tsx` |
+| FE-C-29 | Not tablosu / plan | Kaydedilmemiş değişiklik varken yenileme ekrandaki tabloyu değiştirmez, sadece listeyi yeniler | 4.2 | ✅ `d1c3f3e` `GradeTablesPage.test`; test sitesinde "91-100" yazılıyken pencereye dönüldü, yazılan kaldı, sadece liste istendi |
+| FE-C-30 | Not tablosu | Kaydedilmemiş değişiklik yokken başka üyenin değiştirdiği tablo yenilemeden görünür | 4.2 | ✅ `d1c3f3e` `GradeTablesPage.test` |
 | FE-C-24 | MatchBoard | Aynı Yalova dersi ikinci bir derse seçilince iki ders tek satırda birleşir (çoğa-bir); "Satırdan ayır" ayırır; kayıt yeniden açılınca birleşik satır yerinde | 3.1 | ✅ `71cf44b` MatchBoard.test; test sitesinde Programming I + Programming Lab → BSM151, ayrılıp yeniden birleşti, kaydedildi |
 
 ### 9.3 API mock'u

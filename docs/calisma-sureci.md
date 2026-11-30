@@ -22,13 +22,13 @@ Son güncelleme: 1 Aralık 2026.
 6. `git log --oneline -20` (dal: `feature/requirements-update`).
 
 ### Şu anki durum (1 Aralık 2026)
-- **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `dad528b`). Asıl site
+- **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `d1c3f3e`). Asıl site
   ile birleştirilmedi.
-- **Bitti:** 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor).
-- **Testler:** backend 204, frontend 147 test geçiyor; lint ve tip kontrolü temiz.
+- **Bitti:** 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1, 4.2. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor).
+- **Testler:** backend 204, frontend 152 test geçiyor; lint ve tip kontrolü temiz.
 - **Veritabanı:** Flyway V1–V22. Test veritabanında V22'ye kadar uygulandı. Asıl veritabanı V19'da duruyor; V20, V21,
   V22 dal birleştirilince eklenir.
-- **Sıradaki iş:** 4.2 (sayfa yenilemeden güncelleme), sonra 4.3. Kullanıcı 1 Aralık'ta "sorun çıkmadığı sürece tüm adımları devam ettir" dedi:
+- **Sıradaki iş:** 4.3 (aynı anda düzenleme, oturum süresi, sunucu kapalı, çift tıklama). Kullanıcı 1 Aralık'ta "sorun çıkmadığı sürece tüm adımları devam ettir" dedi:
   adımlar onay beklemeden sırayla yapılır; karar gerektiren bir şey çıkarsa atlanıp not edilir ve sorulur.
 - **Test veritabanının ders planları:** 1 Aralık'ta asıl sitedeki üç plan (2021, 2022, 2025; içerikleri ve BSM800
   dahil) test veritabanına kopyalandı, asıl siteyle birebir aynı (plan numaraları da aynı: 4, 5, 6). Kopyadan önceki
@@ -202,6 +202,10 @@ Asıl veritabanında sadece okuma yapılır (karşılaştırma için `select`). 
   sayfanın üstünde açılıyor (`dad528b`). Telefonda sayfanın daralması (A4) ve Kullanıcılar tablosunun 700 px'te
   kayması (A8) kapandı.
 
+### 1 Aralık: Sayfa yenilemeden güncelleme (adım 4.2)
+- Başka bir üyenin değişikliği açık sayfalara yenilemeden geliyor (`d1c3f3e`): kayıt listesi, kayıt türleri, not
+  tabloları, ders planları, formdaki açılır listeler. Kaydedilmemiş değişiklik varken ekrandaki tablo bozulmuyor.
+
 ---
 
 ## 5. Kararlar ve gerekçeleri
@@ -322,3 +326,15 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   başladı, açıldı, "Ders Planları" seçilince kapandı; 700 px'te Kullanıcılar tablosundaki 51 px taşma, ad kutusunun
   en küçük genişliği dar ekranda küçültülerek 0'a indi. 3 yeni ekran testi (`Layout.test.tsx`). Frontend testleri 147.
   Sırada 4.2.
+- **1 Aralık 2026:** 4.2 yenilemeden güncelleme (`d1c3f3e`). Aynı sekmede yapılan değişiklikler zaten anında görünüyordu;
+  eksik olan, başka bir üyenin (ya da başka sekmenin) değişikliğiydi. Kullanıcı adı ve aktif yıldaki yöntem (30 sn'de
+  bir ve sekmeye dönünce yeniden okuma) ortak bir kancaya (`useAutoRefresh`) alındı ve kayıt listesine, kayıt
+  türlerine, not tablolarına, ders planlarına ve formdaki açılır listelere eklendi. Karar: not tablosunda ve planda
+  kaydedilmemiş değişiklik varken sadece liste yenilenir, ekrandaki tablo değişmez (cevap gelince de yeniden bakılır).
+  Veri aynıysa ekran yeniden çizilmez. Test sitesinde: API ile eklenen "Deneme 4.2" türü pencereye dönünce listede
+  çıktı, silinince 13 sn sonra kendiliğinden gitti (tür silindi, iz kalmadı); not tablosunda "91-100" yazılıyken
+  pencereye dönülünce yazılan kaldı, sadece liste istendi, değişiklik kaydedilmedi. 5 yeni test; frontend 152.
+  Not: tarayıcı panelindeki oturum kapatıldı; ama test veritabanında Üye 2'nin şifresi sonradan yeniden konmuş ve
+  sunucu kayıt listesini okumaya devam ediyordu (başka bir pencerede test sitesi açık görünüyor). O şifreye
+  dokunulmadı. Commit mesajına otomatik eklenen ortak yazar satırı kurala aykırı olduğu için reddedildi; satırsız
+  commit atıldı. Sırada 4.3.

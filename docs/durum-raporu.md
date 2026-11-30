@@ -14,9 +14,9 @@ Yol haritasında 32 adım var.
 
 | Durum | Sayı | Adımlar |
 |---|---|---|
-| ✅ Bitti ve test sitesinde denendi | 18 | 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1 |
+| ✅ Bitti ve test sitesinde denendi | 19 | 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1, 4.2 |
 | 🔶 Yarım | 2 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, sonraya) |
-| ⬜ Başlanmadı | 12 | 0.3, 0.4, 0.5, 1.6, 2.4, 4.2, 4.3, 5.1–5.5 |
+| ⬜ Başlanmadı | 11 | 0.3, 0.4, 0.5, 1.6, 2.4, 4.3, 5.1–5.5 |
 
 Çalışma şekli:
 - Her ekran test sitesinde (frontend 5176, backend 8081, test veritabanı `intibak_sistemi_test`) baştan sona denenir.
@@ -196,6 +196,12 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
   artık daralmıyor (A4 kapandı). Kullanıcılar tablosu 700 px'te yana kaymıyor (A8 kapandı).
 - Ders planı tablosu içerikler doluyken de 1366 px'e sığıyor (`54c8710`).
 
+### 4.2 Sayfa yenilemeden güncelleme ✅
+- Başka bir üyenin yaptığı değişiklik açık sayfalara kendiliğinden gelir: sekmeye / pencereye dönünce hemen, yoksa
+  en geç 30 saniyede. Kayıt listesi ve sayılar, Kayıt Türleri, Not Tabloları, Ders Planları ve formdaki açılır
+  listeler.
+- Not tablosunda ya da planda kaydedilmemiş bir değişiklik varken ekrandaki tablo değişmez; yazılan silinmez.
+
 ### Testler
 - API ile ve ekranda denendi:
   - GT-01…19 (not tabloları),
@@ -216,7 +222,7 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 | 0.5 | Bütün ekranlar için ortak uyarı yapısı; bozuk JSON ve tarih için Türkçe hata mesajı | Sırası gelmedi |
 | 1.6 | Üniversite / fakülte / bölüm listesi | Sırası gelmedi; kaynak: açık kaynak, ör. YÖK Atlas (S4) |
 | 2.4 | Üniversite / fakülte / bölüm yazarak aranır | 1.6'ya bağlı |
-| 4.2–4.3 | Yenilemeden güncelleme, aynı anda düzenleme / oturum / çift tıklama | Sıradaki iş |
+| 4.3 | Aynı anda düzenleme, aynı anda iki Word çıktısı, oturum süresi, sunucu kapalı, çift tıklama | Sıradaki iş |
 | 5.1–5.5 | Test raporu, veritabanına bağlanma belgesi, tez bölümü, sunum rehberi, Word ve E2E testleri | Sırası gelmedi |
 
 ## Cevap bekleyen sorular
@@ -271,7 +277,7 @@ Cevaplananlar:
 ## Sıradaki işler
 
 Sırayla:
-1. 4.2–4.3 (genel arayüz).
+1. 4.3 (aynı anda düzenleme, oturum, çift tıklama).
 2. 4.x (genel arayüz).
 3. 0.3–0.5 (altyapı).
 4. 5.x (sunum ve tez).
