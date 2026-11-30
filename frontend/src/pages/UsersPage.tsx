@@ -147,8 +147,9 @@ export default function UsersPage() {
                   <TextField
                     size="small"
                     fullWidth
-                    // Dar ekranda kutu sıkışıp okunmaz hale gelmesin; gerekirse tablo yatay kayar.
-                    sx={{ minWidth: 240 }}
+                    // Kutu sıkışıp okunmaz hale gelmesin; ama 700 px'lik pencerede tablo yana kaymasın (A8). Telefonda
+                    // tablo kendi içinde yana kayar.
+                    sx={{ minWidth: { xs: 140, sm: 170, md: 240 } }}
                     value={names[u.role] ?? ''}
                     onChange={(e) => setNames({ ...names, [u.role]: e.target.value })}
                     // Uzunluk sınırı kutuya konmaz: 200'ü geçen ad sessizce kesilmesin, uyarı görünsün.
