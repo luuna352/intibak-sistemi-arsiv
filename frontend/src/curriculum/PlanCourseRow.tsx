@@ -105,7 +105,7 @@ function PlanCourseRow({ row: r, semesters, showGroup, open, onChange, onToggle,
             size="small"
             value={r.name}
             onChange={(e) => onChange(r.key, 'name', e.target.value)}
-            sx={{ minWidth: 172 }}
+            sx={{ minWidth: 164 }}
             fullWidth
           />
         </TableCell>
