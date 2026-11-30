@@ -879,7 +879,7 @@ Element'ler `getByRole`, `getByLabelText` ile bulunur (`getByTestId` son çare).
 | FE-C-06 | Form | Tarih seçicide bugünden sonrası seçilemez (`max` = bugün) | DT-02 | ✅ `7348395` |
 | FE-C-07 | Form | Zorunlu alan yıldızları yok | İstek 1 | ✅ `9713705`; bütün alanlar zorunlu: boş TC, ad-soyad, üniversite, fakülte / bölüm, kayıt tarihi ya da geçiş türü Kaydet'te kırmızı olur, üstte özet çıkar (`a095487`); sunucu da reddeder (`d7af6c0`) |
 | FE-C-08 | Form | "Kontrol ettim / Onaylıyorum" işaretlenmeden "Kaydet" pasif ya da uyarı | | ✅ düğmeler pasif, sunucu da reddediyor |
-| FE-C-09 | Form | Ders eklenip çıkarılınca toplam kredi ve sınıf **sayfa yenilemeden** güncellenir | İstek 1 ve 4 | ⬜ |
+| FE-C-09 | Form | Ders eklenip çıkarılınca toplam kredi ve sınıf **sayfa yenilemeden** güncellenir | İstek 1 ve 4 | ✅ `0ed3407` test sitesinde: BSM151 (4 kredi) satırında "Sayılır" tiki işaretlenince üstteki panelde kredi 0 → 4 oldu, sayfa yenilenmedi. Birim testi: `PlacementPanel.test.tsx` |
 | FE-C-10 | Form | Yazarken her tuşta istek atılmaz (debounce); son yazılanın sonucu görünür (eski cevap yenisini ezmez) | `a81a292` "responsive while typing" düzeltmesinin regression testi | ⬜ |
 | FE-C-11 | MatchBoard | Otomatik eşleştirme **sadece düğmeyle** çalışır, yazarken çalışmaz | ✅ `71cf44b` MatchBoard.test |
 | FE-C-12 | MatchBoard | Komisyonun sildiği satır "Otomatik eşleştir"e tekrar basmadan geri gelmez | ⬜ |
@@ -1064,6 +1064,10 @@ komisyon) birlikte yazılır. Biçim: **Given / When / Then**.
 - *Given* 3 sayılan dersli bir kayıt, toplam 28 kredi, öneri 1. sınıf
 - *When* 3 kredilik bir ders daha eşleştirilip sayılır
 - *Then* sayfanın **üstündeki** panelde toplam 31 olur ve öneri "2. sınıf / 3. dönem"e döner, sayfa yenilenmez
+- **Sonuç:** 🔶 `0ed3407`. Panel formun en üstünde ve sayfa kaydırılınca da görünüyor; değerler sunucudan geliyor ve
+  her değişiklikte yenileniyor (kredi 0 → 4 denendi). Sınıf seçimi 2. sınıf yapılınca panel kırmızı oldu, "Önerilen
+  sınıfı seç" 1. sınıfa döndürdü. 28 → 31 kredi sınırı (PL-03) test veritabanında yeterli kredili ders eşleştirilerek
+  henüz denenmedi; sınır testleri 3.6'da
 
 **AC-05: Yalova dersi seçme (autocomplete)**
 - *Given* eşleştirme satırı açık

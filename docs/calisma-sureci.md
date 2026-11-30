@@ -22,13 +22,13 @@ Son güncelleme: 1 Aralık 2026.
 6. `git log --oneline -20` (dal: `feature/requirements-update`).
 
 ### Şu anki durum (1 Aralık 2026)
-- **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `66e8428`). Asıl site
+- **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `0ed3407`). Asıl site
   ile birleştirilmedi.
-- **Bitti:** 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1, 3.2, 3.3. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor).
-- **Testler:** backend 122, frontend 137 test geçiyor; lint ve tip kontrolü temiz.
+- **Bitti:** 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1, 3.2, 3.3, 3.4. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor).
+- **Testler:** backend 122, frontend 141 test geçiyor; lint ve tip kontrolü temiz.
 - **Veritabanı:** Flyway V1–V22. Test veritabanında V22'ye kadar uygulandı. Asıl veritabanı V19'da duruyor; V20, V21,
   V22 dal birleştirilince eklenir.
-- **Sıradaki iş:** 3.4 (üstte sabit kredi / sınıf paneli). Sonra 3.5, 3.6.
+- **Sıradaki iş:** 3.5 (kredi kontrolü: gelen kredi Yalova kredisinin yarısından azsa satır kırmızı). Sonra 3.6.
 - **Onay bekleyen öneri:** Asıl sitedeki üç planı (içerikleriyle) test veritabanına kopyalamak. Test veritabanında
   2022-2023 planı yok, hiçbir dersin içeriği yok ve asıl sitede elle eklenmiş BSM800 eksik. Onay gelmeden yapılmaz.
 - **En büyük açık soru:** S15 (sınıf hesabı Senato Esasları 6/b'ye uyuyor mu). Cevap gelene kadar sistem 30/60 kredi
@@ -42,7 +42,7 @@ Son güncelleme: 1 Aralık 2026.
   adla arama. Test planında AC-05.
 - **3.3 onay tiki:** (Yapıldı.) "Sayıldı mı?" yerine küçük bir tik. Varsayılan işaretli; komisyon dokunana kadar sistemin
   "sayılmaz" önerisini izler, dokunduktan sonra sistem değiştirmez (FE-C-14).
-- **3.4 üstte sabit panel:** Toplam kredi, önerilen sınıf ve gerekçesi; değerler sunucudan gelir, 30/60 ekranda yazılı
+- **3.4 üstte sabit panel:** (Yapıldı.) Toplam kredi, önerilen sınıf ve gerekçesi; değerler sunucudan gelir, 30/60 ekranda yazılı
   olmaz.
 - **3.5 kredi kontrolü:** Gelen derslerin toplam kredisi, eşleştiği Yalova derslerinin toplam kredisinin yarısından
   azsa satır kırmızı olur (S1'in geçici kuralı). Bir tarafta kredi yoksa AKTS'ye bakılır; ikisi de yoksa kontrol
@@ -177,6 +177,11 @@ Asıl veritabanında sadece okuma yapılır (karşılaştırma için `select`). 
 - "Sayıldı" kutusu yerine "Sayılır" sütununda küçük yeşil tik. Kutunun "öneriyi izleme" davranışı zaten vardı; bu
   adımda görünüş değişti, yazılar "Sayılır tiki" diye düzeltildi ve davranış testlerle sabitlendi (`66e8428`).
 
+### 1 Aralık: Kredi ve sınıf paneli (adım 3.4)
+- Formun en üstünde, kaydırınca da görünen panel: sayılan kredi, önerilen sınıf ve gerekçesi, seçilen sınıf
+  (`0ed3407`). Alttaki "Yerleşim" bölümü panele taşındı; ekranda sabit yazılı "<30 / 30-60 / >60" metni
+  kaldırıldı, gerekçe sunucudan geliyor.
+
 ---
 
 ## 5. Kararlar ve gerekçeleri
@@ -256,3 +261,11 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   "Sayıldı" geçen yazılar düzeltildi, iki test eklendi. Test sitesinde yeni formda denendi, kayıt açılmadı: Türk
   Dili 1 → TDB101, not 40 (FD) → tik boşaldı; 85 → tik geri geldi; tike tıklayıp not 90 yapılınca tik boş kaldı
   (komisyonun kararı korundu). Frontend testleri 137. Sırada 3.4.
+- **1 Aralık 2026:** 3.4 kredi ve sınıf paneli (`0ed3407`). Sınıf önerisinin zaten sunucuda hesaplandığı ve gerekçe
+  metniyle geldiği görüldü; panel sadece bunu gösteriyor. Sayfanın altında ekrana sabit yazılmış "<30 / 30-60 / >60"
+  metni vardı; kayıt türü kuralları Ayarlar'dan geldiği (1.5) ve S15 cevabıyla sınırlar değişebileceği için
+  kaldırıldı. Test sitesinde yeni formda denendi, kayıt açılmadı: panel kaydırınca üstte kaldı; Algoritmalar →
+  BSM151 (4 kredi, İngilizce olduğu için sistem "sayılmaz" dedi), tik işaretlenince kredi 0 → 4 oldu, sayfa
+  yenilenmedi; sınıf 2. sınıf seçilince panel kırmızı oldu, "Önerilen sınıfı seç" 1. sınıfa döndürdü. Telefon
+  genişliğinde sol menü açık kaldığı için sayfa daralıyor; bu bilinen A4 (4.1'de). 28 → 31 kredi sınırı (AC-04
+  tam hali) 3.6'daki sınır testlerine kaldı. Frontend testleri 141. Sırada 3.5.

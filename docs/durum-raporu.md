@@ -14,9 +14,9 @@ Yol haritasında 32 adım var.
 
 | Durum | Sayı | Adımlar |
 |---|---|---|
-| ✅ Bitti ve test sitesinde denendi | 14 | 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1, 3.2, 3.3 |
+| ✅ Bitti ve test sitesinde denendi | 15 | 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1, 3.2, 3.3, 3.4 |
 | 🔶 Yarım | 2 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, sonraya) |
-| ⬜ Başlanmadı | 16 | 0.3, 0.4, 0.5, 1.6, 2.4, 3.4–3.6, 4.1–4.3, 5.1–5.5 |
+| ⬜ Başlanmadı | 15 | 0.3, 0.4, 0.5, 1.6, 2.4, 3.5, 3.6, 4.1–4.3, 5.1–5.5 |
 
 Çalışma şekli:
 - Her ekran test sitesinde (frontend 5176, backend 8081, test veritabanı `intibak_sistemi_test`) baştan sona denenir.
@@ -167,12 +167,20 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
   boşalır, uyarı kalkınca yeniden işaretlenir.
 - Komisyon tike tıkladıktan sonra sistem onu değiştirmez. Kaydedilmiş kayıt açıldığında da kayıttaki karar kalır.
 
+### 3.4 Kredi ve sınıf paneli ✅
+- Formun en üstünde, sayfa aşağı kaydırılınca da görünen bir panel: sayılan kredi, önerilen sınıf, seçilen sınıf ve
+  önerinin gerekçesi.
+- Ders eşleştirildikçe ya da "Sayılır" tiki değiştikçe sayfa yenilenmeden güncellenir.
+- Seçilen sınıf öneriden farklıysa panel kırmızı olur ve "Önerilen sınıfı seç" düğmesi çıkar. Kayıt engellenmez.
+- Sayılar ve gerekçe sunucudan gelir; sınıf sınırları (30, 60) ekranda ayrıca yazılmaz. Sınır kuralı değişirse
+  (S15) sadece sunucu değişir. Sayfanın altındaki eski "Yerleşim" bölümü bu panele taşındı.
+
 ### Testler
 - API ile ve ekranda denendi:
   - GT-01…19 (not tabloları),
   - DP-01…13 (ders planları),
   - NUM-01…08, LEN-11…14,
-  - TC-01…13, DT-01…03, FE-C-04…08, FE-C-11, FE-C-13, FE-C-14, FE-C-16…19, FE-C-24, AC-05.
+  - TC-01…13, DT-01…03, FE-C-04…08, FE-C-09, FE-C-11, FE-C-13, FE-C-14, FE-C-16…19, FE-C-24, AC-05.
 - Yeni birim testleri:
   - Excel'de kredi hücresine yazı (UP-21),
   - 1000 satır sınırı (LEN-15).
@@ -187,8 +195,7 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 | 0.5 | Bütün ekranlar için ortak uyarı yapısı; bozuk JSON ve tarih için Türkçe hata mesajı | Sırası gelmedi |
 | 1.6 | Üniversite / fakülte / bölüm listesi | Sırası gelmedi; kaynak: açık kaynak, ör. YÖK Atlas (S4) |
 | 2.4 | Üniversite / fakülte / bölüm yazarak aranır | 1.6'ya bağlı |
-| 3.4 | Üstte sabit kredi/sınıf paneli | Sıradaki iş |
-| 3.5 | Kredi uyumu: karşı dersin kredisi yarısından azsa satır kırmızı (S1 geçici); engellenmez, karar komisyonda (S2) | Sırası gelmedi |
+| 3.5 | Kredi uyumu: karşı dersin kredisi yarısından azsa satır kırmızı (S1 geçici); engellenmez, karar komisyonda (S2) | Sıradaki iş |
 | 3.6 | Eşleştirme kuralları ve not çevirme testleri | Sırası gelmedi |
 | 4.1–4.3 | Sol üst menü, yenilemeden güncelleme, aynı anda düzenleme / oturum / çift tıklama | Sırası gelmedi |
 | 5.1–5.5 | Test raporu, veritabanına bağlanma belgesi, tez bölümü, sunum rehberi, Word ve E2E testleri | Sırası gelmedi |
@@ -247,7 +254,7 @@ Cevaplananlar:
 ## Sıradaki işler
 
 Sırayla:
-1. 3.4 ve 3.6 (eşleştirme ekranı).
+1. 3.5 ve 3.6 (eşleştirme ekranı).
 2. 4.x (genel arayüz).
 3. 0.3–0.5 (altyapı).
 4. 5.x (sunum ve tez).
