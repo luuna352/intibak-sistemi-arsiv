@@ -612,18 +612,24 @@ class RecordServiceTest {
     void commissionCanOverrideSuggestedPlacement() {
         when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
         RecordService.Input decided = new RecordService.Input(VALID_TC, "Ayşe", YATAY_ID, "Ankara Üniversitesi", "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15),
-                null, null, null, null, List.of(), 2, 4, true);
+                null, null, null, null, List.of(), 2, 3, true);
 
-        // Sistem 0 krediyle 1. sınıf önerir; komisyonun 2. sınıf 4. dönem kararı ayrıca saklanır.
+        // Sistem 0 krediyle 1. sınıf önerir; komisyonun 2. sınıf 3. dönem kararı ayrıca saklanır.
         RecordService.Detail saved = service.create(decided, "Üye 1");
         assertThat(saved.evaluation().placement().classLevel()).isEqualTo(1);
         assertThat(saved.placementClassLevel()).isEqualTo(2);
-        assertThat(saved.placementSemester()).isEqualTo(4);
+        assertThat(saved.placementSemester()).isEqualTo(3);
 
-        // Boş bırakmak = öneriyi kullan; tek başına ya da sınıfa uymayan dönem reddedilir.
+        // Boş bırakmak = öneriyi kullan. Formdaki üç seçenek (1/1, 2/3, 3/5) kabul; 4. sınıf, çift dönem, tek başına
+        // sınıf ya da dönem reddedilir (test planı PL-12…16).
         RecordService.checkPlacement(null, null);
-        assertThatThrownBy(() -> RecordService.checkPlacement(2, null)).hasMessageContaining("Sınıf/dönem");
-        assertThatThrownBy(() -> RecordService.checkPlacement(2, 5)).hasMessageContaining("Sınıf/dönem");
-        assertThatThrownBy(() -> RecordService.checkPlacement(5, 9)).hasMessageContaining("Sınıf/dönem");
+        for (int level = 1; level <= 3; level++) {
+            RecordService.checkPlacement(level, level * 2 - 1);
+        }
+        for (Integer[] wrong : new Integer[][] { { 4, 7 }, { 4, 8 }, { 1, 2 }, { 2, 4 }, { 3, 6 }, { 0, 1 }, { 5, 9 },
+                { 2, 5 }, { 2, null }, { null, 3 } }) {
+            assertThatThrownBy(() -> RecordService.checkPlacement(wrong[0], wrong[1]))
+                    .isInstanceOf(BadRequestException.class).hasMessage(RecordService.PLACEMENT_MESSAGE);
+        }
     }
 }

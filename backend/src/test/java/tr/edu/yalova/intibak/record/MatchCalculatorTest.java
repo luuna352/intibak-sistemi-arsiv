@@ -245,10 +245,10 @@ class MatchCalculatorTest {
     /** S11: sınıf kuralı Ayarlar'daki türden gelir; yeni bir sabit sınıflı tür kendi sınıf/dönemine yerleşir. */
     @Test
     void fixedTypeFromSettingsPlacesAtItsOwnClass() {
-        TransferType second = new TransferType("Özel geçiş", ClassRule.FIXED, 2, 4, "Üye 1", java.time.Instant.EPOCH);
+        TransferType second = new TransferType("Özel geçiş", ClassRule.FIXED, 2, 3, "Üye 1", java.time.Instant.EPOCH);
         MatchCalculator.Placement p = MatchCalculator.place(new BigDecimal("90"), second);
         assertThat(p.classLevel()).isEqualTo(2);
-        assertThat(p.semester()).isEqualTo(4);
+        assertThat(p.semester()).isEqualTo(3);
 
         TransferType byCredit = new TransferType("Af", ClassRule.BY_CREDIT, null, null, "Üye 1", java.time.Instant.EPOCH);
         assertThat(MatchCalculator.place(new BigDecimal("90"), byCredit).classLevel()).isEqualTo(3);

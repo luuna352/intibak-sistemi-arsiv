@@ -112,13 +112,22 @@ public class TransferTypeService {
         if (in.classRule() == ClassRule.BY_CREDIT) {
             return new Valid(name, ClassRule.BY_CREDIT, null, null);
         }
-        // Formdaki sınıf seçenekleriyle aynı (2.5): 1. sınıf 1. dönem, 2. sınıf 3. dönem, 3. sınıf 5. dönem.
         Integer level = in.fixedClassLevel();
         Integer semester = in.fixedSemester();
-        if (level == null || semester == null || level < 1 || level > MAX_FIXED_CLASS || semester != level * 2 - 1) {
+        if (!isClassChoice(level, semester)) {
             throw new BadRequestException(FIXED_CLASS_MESSAGE);
         }
         return new Valid(name, ClassRule.FIXED, level, semester);
+    }
+
+    /**
+     * Formdaki sınıf seçeneklerinden biri mi (2.5): 1. sınıf 1. dönem, 2. sınıf 3. dönem, 3. sınıf 5. dönem. Yatay Geçiş
+     * Yönergesi'ne göre lisansın son iki yarıyılına (4. sınıf) geçiş yapılamaz. Kayıt türünün sabit sınıfı ve kayıttaki
+     * sınıf kararı aynı kuralla kontrol edilir.
+     */
+    public static boolean isClassChoice(Integer level, Integer semester) {
+        return level != null && semester != null && level >= 1 && level <= MAX_FIXED_CLASS
+                && semester == level * 2 - 1;
     }
 
     private void checkUniqueName(String name, Long exceptId) {

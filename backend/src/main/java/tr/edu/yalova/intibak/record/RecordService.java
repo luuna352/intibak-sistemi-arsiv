@@ -28,6 +28,7 @@ import tr.edu.yalova.intibak.grade.YalovaGrade;
 import tr.edu.yalova.intibak.setting.ActiveYearService;
 import tr.edu.yalova.intibak.transfer.TransferType;
 import tr.edu.yalova.intibak.transfer.TransferTypeRepository;
+import tr.edu.yalova.intibak.transfer.TransferTypeService;
 
 /**
  * İntibak kayıtları: listeleme/arama, kayıt açma, değiştirme, iptal ve iptali geri alma; formdaki ders eşleştirme
@@ -763,14 +764,16 @@ public class RecordService {
      * sınıfın iki döneminden biri (2. sınıf: 3 ya da 4). Veritabanındaki CHECK kuralıyla aynı; burada anlaşılır bir
      * mesaj vermek için tekrar kontrol edilir.
      */
+    static final String PLACEMENT_MESSAGE = "Sınıf/dönem kararı 1. sınıf 1. dönem, 2. sınıf 3. dönem ya da 3. sınıf"
+            + " 5. dönem olmalı.";
+
+    /** Komisyonun sınıf kararı: boş (sistemin önerisi) ya da formdaki üç seçenekten biri; 4. sınıf yok. */
     static void checkPlacement(Integer classLevel, Integer semester) {
         if (classLevel == null && semester == null) {
             return;
         }
-        if (classLevel == null || semester == null || classLevel < 1 || classLevel > 4
-                || (semester != classLevel * 2 - 1 && semester != classLevel * 2)) {
-            throw new BadRequestException("Sınıf/dönem kararı geçersiz: sınıf 1-4 olmalı, dönem o sınıfın dönemlerinden"
-                    + " biri olmalı (örn. 2. sınıf: 3 ya da 4. dönem).");
+        if (!TransferTypeService.isClassChoice(classLevel, semester)) {
+            throw new BadRequestException(PLACEMENT_MESSAGE);
         }
     }
 
