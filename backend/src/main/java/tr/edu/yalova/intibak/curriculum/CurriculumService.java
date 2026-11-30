@@ -51,21 +51,24 @@ public class CurriculumService {
 
     /**
      * Bir ders. Ekrandan gelirken de aynı alanlar kullanılır (CourseInput). content: dersin içeriği, her satır bir
-     * konu (boşsa girilmemiş).
+     * konu (boşsa girilmemiş). electiveType: havuz dersinin türü (Teknik / Sosyal), yarıyıl dersinde null.
      */
     public record Course(Integer semester, String groupName, String code, String name, boolean compulsory,
             CourseLanguage language, BigDecimal theoryHours, BigDecimal practiceHours, BigDecimal credit,
-            BigDecimal ects, String content) {
+            BigDecimal ects, String content, ElectiveType electiveType) {
     }
 
     public record Detail(Long id, int startYear, String label, String sourceFileName, String createdByName,
             Instant createdAt, String updatedByName, Instant updatedAt, List<Course> courses) {
     }
 
-    /** Ekrandan ya da Excel'den gelen ders; eksik alan olabilir, bu yüzden kutulu tipler (Boolean, null olabilir). */
+    /**
+     * Ekrandan ya da Excel'den gelen ders; eksik alan olabilir, bu yüzden kutulu tipler (Boolean, null olabilir).
+     * electiveType boşsa (Excel) havuz dersinin türü grup adından okunur (ElectiveType.of).
+     */
     public record CourseInput(Integer semester, String groupName, String code, String name, Boolean compulsory,
             CourseLanguage language, BigDecimal theoryHours, BigDecimal practiceHours, BigDecimal credit,
-            BigDecimal ects, String content) {
+            BigDecimal ects, String content, ElectiveType electiveType) {
     }
 
     /**
@@ -189,6 +192,8 @@ public class CurriculumService {
      * - Ders adı, Z/S, dil, kredi ve AKTS zorunlu; kod ve T/U saatleri boş olabilir.
      * - Ders kodu büyük harfle kaydedilir (Türkçe kuralıyla: isg101 -> İSG101); ekranda ve Excel'de küçük yazılsa da.
      * - Yarıyıl 1-8 arası ya da boş; yarıyılı boş olan ders bir seçmeli havuzuna (grup) ait olmalı.
+     * - Havuz dersinin türü (Teknik / Sosyal) ekrandan gelir; gelmezse (Excel) grup adından okunur. Yarıyıl dersinin
+     *   türü olmaz.
      * - Sayılar negatif olamaz, en fazla 999.9 ve virgülden sonra en fazla 1 hane (3.5 kredi gibi).
      */
     static List<PlanCourse> validate(List<CourseInput> inputs, IntFunction<String> labelOf) {
@@ -237,6 +242,7 @@ public class CurriculumService {
             PlanCourse course = new PlanCourse(i, in.semester(), group, code, name, in.compulsory(), in.language(),
                     in.theoryHours(), in.practiceHours(), in.credit(), in.ects());
             course.setContent(content);
+            course.setElectiveType(in.electiveType());
             courses.add(course);
         }
         return courses;
@@ -318,7 +324,7 @@ public class CurriculumService {
         List<Course> courses = p.getCourses().stream()
                 .map(c -> new Course(c.getSemester(), c.getGroupName(), c.getCode(), c.getName(), c.isCompulsory(),
                         c.getLanguage(), c.getTheoryHours(), c.getPracticeHours(), c.getCredit(), c.getEcts(),
-                        c.getContent()))
+                        c.getContent(), c.getElectiveType()))
                 .toList();
         return new Detail(p.getId(), p.getStartYear(), label(p.getStartYear()), p.getSourceFileName(),
                 p.getCreatedByName(), p.getCreatedAt(), p.getUpdatedByName(), p.getUpdatedAt(), courses);

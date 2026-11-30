@@ -62,6 +62,11 @@ public class PlanCourse {
     @Column(nullable = false, precision = 4, scale = 1)
     private BigDecimal ects;
 
+    // Seçmeli havuzu dersinin türü (V22): Teknik ya da Sosyal. Yarıyıl derslerinde boş.
+    @Enumerated(EnumType.STRING)
+    @Column(name = "elective_type", length = 6)
+    private ElectiveType electiveType;
+
     // Dersin içeriği, her satır bir konu (V11). Boşsa içerik girilmemiştir.
     @Column(columnDefinition = "TEXT")
     private String content;
@@ -83,6 +88,19 @@ public class PlanCourse {
         this.practiceHours = practiceHours;
         this.credit = credit;
         this.ects = ects;
+        // Varsayılan tür grup adından gelir (Excel'de tür sütunu yok); ekranda seçilen tür setElectiveType ile verilir.
+        this.electiveType = ElectiveType.of(semester, groupName);
+    }
+
+    /** Havuz dersinin ekranda seçilen türü. Yarıyıl dersinin türü olmaz; verilse de boş kalır. */
+    public void setElectiveType(ElectiveType electiveType) {
+        if (semester == null && electiveType != null) {
+            this.electiveType = electiveType;
+        }
+    }
+
+    public ElectiveType getElectiveType() {
+        return electiveType;
     }
 
     /** İçerik kurucuya değil buraya verilir: Excel'de içerik sütunu yok, içerik ayrıca girilir. */

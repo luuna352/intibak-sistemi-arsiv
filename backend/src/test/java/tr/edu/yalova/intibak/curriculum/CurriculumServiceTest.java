@@ -36,7 +36,35 @@ class CurriculumServiceTest {
     private static CurriculumService.CourseInput course(Integer semester, String group, String credit) {
         return new CurriculumService.CourseInput(semester, group, "BSM101", "Ders", true, CourseLanguage.TR,
                 new BigDecimal("3"), BigDecimal.ZERO, credit == null ? null : new BigDecimal(credit),
-                new BigDecimal("5"), null);
+                new BigDecimal("5"), null, null);
+    }
+
+    private static CurriculumService.CourseInput withType(CurriculumService.CourseInput in, ElectiveType type) {
+        return new CurriculumService.CourseInput(in.semester(), in.groupName(), in.code(), in.name(), in.compulsory(),
+                in.language(), in.theoryHours(), in.practiceHours(), in.credit(), in.ects(), in.content(), type);
+    }
+
+    @Test
+    void electivePoolTypeComesFromGroupNameWhenNotGiven() {
+        List<PlanCourse> courses = CurriculumService.validate(List.of(
+                course(null, "5-6. yarıyıl teknik seçmeli", "3"),
+                course(null, "7-8. Yarıyıl TEKNİK Seçmeli", "3"),
+                course(null, "sosyal seçmeli", "3"),
+                course(null, "üniversite seçmeli", "3"),
+                course(1, null, "3")), i -> "x");
+
+        assertThat(courses).extracting(PlanCourse::getElectiveType).containsExactly(ElectiveType.TEKNIK,
+                ElectiveType.TEKNIK, ElectiveType.SOSYAL, ElectiveType.SOSYAL, null);
+    }
+
+    @Test
+    void electiveTypeChosenOnScreenWinsButSemesterCourseHasNone() {
+        List<PlanCourse> courses = CurriculumService.validate(List.of(
+                withType(course(null, "5-6. yarıyıl teknik seçmeli", "3"), ElectiveType.SOSYAL),
+                withType(course(7, "İME'ye gidenler", "3"), ElectiveType.TEKNIK)), i -> "x");
+
+        assertThat(courses.get(0).getElectiveType()).isEqualTo(ElectiveType.SOSYAL);
+        assertThat(courses.get(1).getElectiveType()).isNull();
     }
 
     @Test
@@ -55,7 +83,7 @@ class CurriculumServiceTest {
         CurriculumService.CourseInput in = course(1, null, "3");
         CurriculumService.CourseInput lower = new CurriculumService.CourseInput(in.semester(), in.groupName(),
                 " isg101 ", in.name(), in.compulsory(), in.language(), in.theoryHours(), in.practiceHours(),
-                in.credit(), in.ects(), in.content());
+                in.credit(), in.ects(), in.content(), null);
 
         assertThat(CurriculumService.validate(List.of(lower), i -> "x").get(0).getCode()).isEqualTo("İSG101");
     }

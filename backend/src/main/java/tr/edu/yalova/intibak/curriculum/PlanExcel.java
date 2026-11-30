@@ -76,6 +76,8 @@ final class PlanExcel {
                         number(cells.get(8), where + "Kredi"),
                         number(cells.get(9), where + "AKTS"),
                         // Excel'de içerik sütunu yok; yüklerken eski plandaki içerik korunur (CurriculumService).
+                        null,
+                        // Excel'de seçmeli türü sütunu da yok; havuz dersinin türü grup adından okunur.
                         null));
                 excelRows.add(r + 1);
             }
