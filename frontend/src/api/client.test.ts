@@ -1,7 +1,7 @@
 // api() testleri: CSRF header'ı, JSON gövde ve backend hata mesajının okunması. fetch sahte (vi.fn) olduğu için
 // backend çalışmadan test edilir.
 import { describe, expect, it, vi } from 'vitest'
-import { api, ApiError, fileNameOf } from './client'
+import { api, ApiError, fileNameOf, OFFLINE_MESSAGE, SESSION_LOST_EVENT, SESSION_LOST_MESSAGE } from './client'
 
 function fakeFetch(status: number, body?: unknown) {
   const fetch = vi.fn().mockResolvedValue(
@@ -15,6 +15,29 @@ function fakeFetch(status: number, body?: unknown) {
 }
 
 describe('api', () => {
+  it('sunucuya ulaşılamazsa ne yapılacağını söyleyen Türkçe mesaj verir (4.3)', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+    await expect(api('/api/x')).rejects.toMatchObject({ status: 0, message: OFFLINE_MESSAGE })
+    fakeFetch(502)
+    await expect(api('/api/x')).rejects.toMatchObject({ message: OFFLINE_MESSAGE })
+  })
+
+  it('giriş dışındaki istek 401 alırsa oturum düştü olayı yayılır (4.3)', async () => {
+    const lost = vi.fn()
+    window.addEventListener(SESSION_LOST_EVENT, lost)
+    fakeFetch(401)
+    await expect(api('/api/records/1', { method: 'PUT', body: {} })).rejects.toMatchObject({
+      status: 401,
+      message: SESSION_LOST_MESSAGE,
+    })
+    expect(lost).toHaveBeenCalledTimes(1)
+    // Yanlış şifre (giriş isteği) oturum düşmesi değildir: sunucunun mesajı gösterilir.
+    fakeFetch(401, { detail: 'Şifre hatalı.' })
+    await expect(api('/api/auth/login', { method: 'POST', body: {} })).rejects.toThrow('Şifre hatalı.')
+    expect(lost).toHaveBeenCalledTimes(1)
+    window.removeEventListener(SESSION_LOST_EVENT, lost)
+  })
+
   it('GET isteğinde CSRF header\'ı göndermez, JSON cevabı döner', async () => {
     const fetch = fakeFetch(200, { ok: 1 })
     document.cookie = 'XSRF-TOKEN=abc'

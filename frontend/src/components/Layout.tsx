@@ -19,6 +19,7 @@ import ExpandLess from '@mui/icons-material/ExpandLess'
 import ExpandMore from '@mui/icons-material/ExpandMore'
 import MenuIcon from '@mui/icons-material/Menu'
 import { useAuth } from '../auth/auth'
+import SessionLostDialog from './SessionLostDialog'
 import { useActiveYear } from '../settings/activeYear'
 
 // Ayarlar menüsünün alt sayfaları (mockup'taki sıra).
@@ -186,6 +187,7 @@ export default function Layout({ children }: { children: ReactNode }) {
           )}
           {children}
         </Box>
+        <SessionLostDialog />
       </Box>
     </Box>
   )

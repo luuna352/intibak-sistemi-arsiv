@@ -23,6 +23,11 @@ export type AuthState = {
   logout: () => Promise<void>
   // Görünen ad değişince üst çubuktaki adı tazelemek için.
   refreshMe: () => Promise<void>
+  // 4.3: giriş varken oturum düştü (sunucu yeniden başladı ya da süre doldu). Sayfa yerinde kalır, üstünde yeniden giriş
+  // penceresi açılır.
+  sessionLost: boolean
+  // Yeniden giriş penceresinden vazgeçip giriş ekranına dönmek (sunucuya istek atmaz).
+  leave: () => void
 }
 
 export const AuthContext = createContext<AuthState | null>(null)

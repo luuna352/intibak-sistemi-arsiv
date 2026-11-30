@@ -1,6 +1,7 @@
 // AuthProvider testleri: başka bir oturumda değişen görünen ad, sağ üstte sayfa yenilenmeden görünür (KU-20).
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { SESSION_LOST_EVENT } from '../api/client'
 import { AuthProvider, ME_REFRESH_MS } from './AuthProvider'
 import { useAuth, type User } from './auth'
 
@@ -16,6 +17,12 @@ function fakeBackend() {
   })
   vi.stubGlobal('fetch', fetch)
   return fetch
+}
+
+// Oturum durumu: ad ve oturumun düşüp düşmediği (4.3).
+function Session() {
+  const { user, sessionLost } = useAuth()
+  return <span>{`${user?.displayName ?? 'giriş yok'} | ${sessionLost ? 'oturum düştü' : 'oturum açık'}`}</span>
 }
 
 // Üst çubuk gibi giriş yapan kişinin adını gösteren bileşen.
@@ -68,5 +75,32 @@ describe('AuthProvider', () => {
     await act(() => vi.advanceTimersByTimeAsync(ME_REFRESH_MS * 3))
     expect(fetch.mock.calls.length).toBe(calls)
     expect(screen.getByText('giriş yok')).toBeInTheDocument()
+  })
+
+  it('giriş varken oturum düşerse kullanıcı atılmaz, yeniden giriş penceresi için işaretlenir (E2E-08)', async () => {
+    vi.useFakeTimers()
+    current = me('Üye 1')
+    fakeBackend()
+    render(<AuthProvider><Session /></AuthProvider>)
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(screen.getByText('Üye 1 | oturum açık')).toBeInTheDocument()
+
+    // Sunucu yeniden başladı: /api/auth/me 401 döner. Sayfa (ve formdaki bilgiler) yerinde kalır.
+    current = null
+    await act(() => vi.advanceTimersByTimeAsync(ME_REFRESH_MS))
+    expect(screen.getByText('Üye 1 | oturum düştü')).toBeInTheDocument()
+  })
+
+  it('başka bir istek 401 alınca da oturum düştü sayılır; giriş yokken sayılmaz', async () => {
+    vi.useFakeTimers()
+    current = me('Üye 1')
+    fakeBackend()
+    render(<AuthProvider><Session /></AuthProvider>)
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    await act(async () => {
+      window.dispatchEvent(new Event(SESSION_LOST_EVENT))
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(screen.getByText('Üye 1 | oturum düştü')).toBeInTheDocument()
   })
 })

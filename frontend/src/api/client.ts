@@ -18,6 +18,32 @@ function csrfToken(): string | undefined {
   return cookie ? decodeURIComponent(cookie.substring('XSRF-TOKEN='.length)) : undefined
 }
 
+/**
+ * 4.3: oturum düştüğünde (sunucu yeniden başlatıldı ya da oturum süresi doldu) yayılan olay. AuthProvider yakalar ve
+ * sayfanın üstünde yeniden giriş penceresi açar; ekrandaki bilgiler silinmez.
+ */
+export const SESSION_LOST_EVENT = 'intibak:session-lost'
+
+export const OFFLINE_MESSAGE =
+  'Sunucuya ulaşılamıyor. Bağlantınızı ya da sunucunun açık olduğunu kontrol edip tekrar deneyin; ekrandaki bilgiler' +
+  ' silinmedi.'
+
+export const SESSION_LOST_MESSAGE =
+  'Oturumunuz kapanmış, işlem yapılmadı. Yeniden giriş yapınca tekrar deneyin; ekrandaki bilgiler silinmedi.'
+
+// Sunucu kapalıysa fetch hata fırlatır (ya da araya giren sunucu 502/503/504 döner): Türkçe, ne yapılacağını söyleyen
+// bir mesaja çevrilir.
+async function send(path: string, init: RequestInit): Promise<Response> {
+  let res: Response
+  try {
+    res = await fetch(path, init)
+  } catch {
+    throw new ApiError(0, OFFLINE_MESSAGE)
+  }
+  if (res.status === 502 || res.status === 503 || res.status === 504) throw new ApiError(res.status, OFFLINE_MESSAGE)
+  return res
+}
+
 type Options = { method?: 'GET' | 'POST' | 'PUT' | 'DELETE'; body?: unknown }
 
 export async function api<T>(path: string, options: Options = {}): Promise<T> {
@@ -32,21 +58,26 @@ export async function api<T>(path: string, options: Options = {}): Promise<T> {
   }
 
   // credentials: 'same-origin' -> session cookie'si (JSESSIONID) her istekle gönderilir.
-  const res = await fetch(path, {
+  const res = await send(path, {
     method,
     headers,
     body: options.body === undefined ? undefined : isForm ? (options.body as FormData) : JSON.stringify(options.body),
     credentials: 'same-origin',
   })
 
-  if (!res.ok) throw await errorOf(res)
+  if (!res.ok) throw await errorOf(path, res)
   // 204 No Content: gövde yok.
   if (res.status === 204) return undefined as T
   return (await res.json()) as T
 }
 
 // Backend hataları ProblemDetail JSON'u döner: { "detail": "Şifre hatalı." ... }. Gövde JSON değilse genel mesaj.
-async function errorOf(res: Response): Promise<ApiError> {
+// Giriş işlemleri dışındaki bir istek 401 alırsa oturum düşmüştür: yeniden giriş penceresi açılsın diye olay yayılır.
+async function errorOf(path: string, res: Response): Promise<ApiError> {
+  if (res.status === 401 && !path.startsWith('/api/auth/')) {
+    window.dispatchEvent(new Event(SESSION_LOST_EVENT))
+    return new ApiError(401, SESSION_LOST_MESSAGE)
+  }
   let message = `İstek başarısız (HTTP ${res.status})`
   try {
     const problem = (await res.json()) as { detail?: string }
@@ -77,8 +108,8 @@ export async function downloadPost(path: string, fallbackName: string): Promise<
   const headers: Record<string, string> = {}
   const token = csrfToken()
   if (token) headers['X-XSRF-TOKEN'] = token
-  const res = await fetch(path, { method: 'POST', headers, credentials: 'same-origin' })
-  if (!res.ok) throw await errorOf(res)
+  const res = await send(path, { method: 'POST', headers, credentials: 'same-origin' })
+  if (!res.ok) throw await errorOf(path, res)
   const url = URL.createObjectURL(await res.blob())
   // Görünmeyen bir bağlantı oluşturulup tıklanır: tarayıcı dosyayı indirir.
   const link = document.createElement('a')
