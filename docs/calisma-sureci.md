@@ -29,8 +29,11 @@ Son güncelleme: 1 Aralık 2026.
 - **Veritabanı:** Flyway V1–V22. Test veritabanında V22'ye kadar uygulandı. Asıl veritabanı V19'da duruyor; V20, V21,
   V22 dal birleştirilince eklenir.
 - **Sıradaki iş:** 3.5 (kredi kontrolü: gelen kredi Yalova kredisinin yarısından azsa satır kırmızı). Sonra 3.6.
-- **Onay bekleyen öneri:** Asıl sitedeki üç planı (içerikleriyle) test veritabanına kopyalamak. Test veritabanında
-  2022-2023 planı yok, hiçbir dersin içeriği yok ve asıl sitede elle eklenmiş BSM800 eksik. Onay gelmeden yapılmaz.
+- **Test veritabanının ders planları:** 1 Aralık'ta asıl sitedeki üç plan (2021, 2022, 2025; içerikleri ve BSM800
+  dahil) test veritabanına kopyalandı, asıl siteyle birebir aynı (plan numaraları da aynı: 4, 5, 6). Kopyadan önceki
+  test veritabanının yedeği alındı.
+- **Onay bekleyen soru:** İçerikler dolunca 1366 px'te Teknik / Sosyal seçmeliler sekmelerinde tablo 4 px taşıyor
+  (yana kaydırma çubuğu çıkıyor). Düzeltilsin mi?
 - **En büyük açık soru:** S15 (sınıf hesabı Senato Esasları 6/b'ye uyuyor mu). Cevap gelene kadar sistem 30/60 kredi
   kuralıyla önerir. 3.4'teki panel sınırları koddan yazmaz, sunucunun verdiği sayıları gösterir; böylece S15'in cevabı
   sadece sunucudaki hesabı değiştirir.
@@ -78,6 +81,10 @@ Asıl site istekler bitene kadar olduğu gibi kalır. Bütün değişiklikler ay
 - İki klasör, git'in "worktree" özelliğiyle aynı deponun iki ayrı kopyasıdır; her biri kendi dalındadır.
 - İki veritabanı aynı Docker PostgreSQL sunucusunun (`intibak-sistemi-postgres-1`, port 5433) içindedir ama
   birbirinden ayrıdır.
+- Test veritabanındaki ders planları asıl siteden kopyalandı (1 Aralık 2026). Asıl veritabanı salt okunur bir
+  oturumla okundu (`set default_transaction_read_only = on` ve `\copy (select ...) to`); test veritabanına tek
+  işlemde yazıldı (hata olursa hiçbir şey değişmez). V22'nin `elective_type` sütunu asılda olmadığı için V22'deki
+  kuralla dolduruldu.
 - Test sunucusunu `.claude\test-backend.cmd` başlatır: `SERVER_PORT=8081` ve test veritabanının adresini verir,
   veritabanı şifresini asıl klasördeki `.env`'den okur. Test ekranı `API_TARGET=http://localhost:8081` ile
   çalışır (`vite.config.ts` bu değişkene bakar). İkisinin tanımı `.claude\launch.json`'da. `.claude` klasörü git'e
@@ -224,12 +231,14 @@ Kararların tam listesi `docs/roadmap.md` "Cevaplanan sorular"dadır. Burada ger
 | Test kaydı kaydedilemedi (400, "notu seçilen tabloda yok") | Test sitesi | Hata değil: deneme notları harfti, seçili tablo 100'lüktü; notlar sayıya çevrilerek denendi |
 | 3.2'de yazılan metin her harfte siliniyor, liste hiç açılmıyordu | Otomatik testler (5 test düştü) | Eşleşmemiş satırın seçili dersleri her çizimde yeni boş dizi (`[]`) olarak veriliyordu; MUI bunu "değer değişti" sayıp metni siliyordu. Sabit bir boş dizi kullanıldı (`7015be4`) |
 | Kodu yazıp Enter'a basınca ders seçilmiyordu | Test sitesinde elle deneme | Listede hiçbir satır işaretli gelmiyordu; ilk uyan ders işaretli geliyor (`autoHighlight`) |
+| Planları test veritabanına kopyalama ilk denemede durdu ("identity column") | Kopyalama komutu | Plan numaraları veritabanınca verilen sütunlar; numaraları aynen almak için `OVERRIDING SYSTEM VALUE` eklendi. İlk deneme tek işlem olduğu için geri alındı, test veritabanı değişmedi |
+| İçerikler dolunca seçmeli sekmelerinde tablo 4 px taşıyor | Kopyadan sonra 1366 px'te ölçüm | Yıl sekmelerinde taşma yok. Düzeltme onay bekliyor |
 
 ---
 
 ## 7. Açık kalanlar ve sonraki işler
 
-- **Sıradaki adımlar:** 3.2–3.6, sonra 4.x (genel arayüz), 0.3–0.5 (altyapı), 5.x (sunum ve tez).
+- **Sıradaki adımlar:** 3.5, 3.6, sonra 4.x (genel arayüz), 0.3–0.5 (altyapı), 5.x (sunum ve tez).
 - **Cevap bekleyen sorular:** S1 (kredi oranı), S8 (BL, YT, M, YZ, BZ notları), S9 (aynı planda aynı kod), S15 (sınıf
   hesabı), S5 (kitap atıfları).
 - **Küçük işler:** `docs/roadmap.md` "Açık kalanlar" (A1–A16).
@@ -269,3 +278,11 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   yenilenmedi; sınıf 2. sınıf seçilince panel kırmızı oldu, "Önerilen sınıfı seç" 1. sınıfa döndürdü. Telefon
   genişliğinde sol menü açık kaldığı için sayfa daralıyor; bu bilinen A4 (4.1'de). 28 → 31 kredi sınırı (AC-04
   tam hali) 3.6'daki sınır testlerine kaldı. Frontend testleri 141. Sırada 3.5.
+- **1 Aralık 2026:** Asıl sitedeki üç ders planı test veritabanına kopyalandı (kod değişmedi). Önce iki
+  veritabanının tabloları karşılaştırıldı: tek fark V22'nin `elective_type` sütunu; test veritabanında kayıt yoktu.
+  Kopyadan önce bütün test veritabanı yedeklendi (`pg_dump`, oturumun geçici klasöründe
+  `test-db-before-plan-copy.dump`). Asıl veritabanı salt okunur okundu. Sonuç: iki veritabanında üç planın ders
+  sayıları (152 / 155 / 159), içerikli ders sayıları (85 / 87 / 80) ve bütün satırların özeti (md5) aynı; BSM800
+  geldi; seçmeli türleri 2021 44 teknik / 48 sosyal, 2022 47 / 48, 2025 48 / 48. Test sitesinde Ders Planları'nda
+  2025-2026 (159 ders) içerikleriyle görünüyor; 3. ve 4. sınıf için 2022-2023 planı kullanılıyor. 1366 px'te seçmeli
+  sekmelerinde 4 px taşma görüldü (onay bekliyor). Sırada 3.5.
