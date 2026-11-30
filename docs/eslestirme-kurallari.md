@@ -15,7 +15,7 @@ projelerden gelen başka bir şey onaylanmadan uygulanmaz; onlar en alttaki "Uyg
 | 4 | **Ders adları aynı** | Doğrudan kabul |
 | 5 | **Ders adları farklı** | İki dersin içeriği yan yana karşılaştırılır. Sistem örtüşme yüzdesini gösterir; **kabul kararını komisyon verir** (sabit bir eşik yok) |
 | 5b | **Ad farklı ve Yalova dersinin içeriği yok** (çoğu seçmeli dersin içeriği yok) | İçerik karşılaştırması yapılamaz: sistem eşleştirmez / "sayılmaz" önerir, dersin yanında kırmızı ünlem ve "İçeriği yok, isim benzerliği yok" uyarısı çıkar. Adı aynıysa içerik aranmaz, kural 4 geçerlidir. Komisyon konuları elle yazıp karşılaştırabilir ya da yine de sayabilir (kural 8) (karar: 23 Kasım) |
-| 6 | **Kredi kuralı** | Şimdilik uygulanmaz |
+| 6 | **Kredi uyumu (geçici kural, S1):** satırdaki karşı derslerin toplam kredisi, Yalova derslerinin toplam kredisinin yarısından az | Satır kırmızı olur ve "Kredi uyumsuz" uyarısı çıkar. Bir tarafta kredisi girilmemiş ders varsa AKTS'ye bakılır; AKTS'si de eksikse kontrol yapılmaz. Kaydı engellemez ve "sayılır" önerisini değiştirmez, karar komisyonundur (S2). Hesap sunucuda (`MatchCalculator.creditCheck`). Oran S1 cevaplanınca değişebilir (Senato Esasları 5/g %65, 5/h AKTS %75) |
 | 7 | **Yerleşim:** sayılan kredi 30'dan az 1. sınıf; 30-60 (ikisi dahil) 2. sınıf 3. dönem; 60'tan fazla 3. sınıf 5. dönem; DGS her zaman 5. dönem | Sistem **önerir**, komisyon sınıfı ve dönemi değiştirebilir (karar: 23 Kasım). **Açık soru S15:** Senato Esasları 6/b zorunlu derslerin AKTS'sine ve plana göre hesaplıyor (`roadmap.md`). 4. sınıf yok (6/a) |
 | 8 | **Esneklik:** sistem öneri ve kolaylık içindir, işi hızlandırır | Derslerle ilgili her sonuç (sayıldı mı, not, yerleşim) komisyon tarafından değiştirilebilir; kesin kurallar sadece öneriyi belirler, değiştirmeyi engellemez (karar: 23 Kasım) |
 
@@ -139,7 +139,8 @@ Bunlar toplantı notlarından (23 Kasım) ya da Senato Esasları'ndan geliyor; *
 2. ~~İçerik bulunamazsa ders sayılmaz~~: Yalova tarafı için kesin kural 5b oldu (öneri "sayılmaz",
    karar yine komisyonda). Karşı dersin içeriği bulunamazsa şu an sadece bilgi yazılır.
 3. **Sabit eşik (Senato Esasları 5/h: %75):** karar: sabit eşik yok, komisyon karar verir.
-4. **Kredi kuralı (Senato Esasları 5/g, 5/j):** sonra.
+4. **Kredi kuralı (Senato Esasları 5/g, 5/j):** geçici hali kural 6 oldu (yarısının altı kırmızı); kesin oran S1'in
+   cevabını bekliyor.
 5. **Girilen notlara göre PT tablosu önerisi:** 87 → PT1, A- → PT2, B1 → PT3.
 6. ~~Sadece sayılan dersler Word formuna yazılır~~: karar verildi (şablonun başlığı "KARŞILIK SAYILACAK DERSLER");
    ayrıntı `docs/word-cikti/sablon-rehberi.md` bölüm 6.

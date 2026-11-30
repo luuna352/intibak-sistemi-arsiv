@@ -88,7 +88,7 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 | 3.2 | Yalova dersi otomatik tamamlamayla seçilir | AC-05 | ✅ `7015be4` kutu boşken liste açılmaz; kodun başı (`BSM3`) ya da ad yazılınca uyan dersler çıkar, önce kodu uyanlar; boşluk, tire, büyük-küçük ve Türkçe harf farkı sayılmaz; ilk uyan ders işaretli gelir, Enter seçer |
 | 3.3 | "Sayıldı mı?" yerine onay tiki; elle girişte işaretli gelir | FE-C-14 | ✅ `66e8428` "Sayılır" sütununda küçük yeşil tik; yeni satırda işaretli gelir, komisyon dokunana kadar sistemin önerisini izler, dokununca komisyonun kararı kalır |
 | 3.4 | Toplam kredi ve sınıf en üstte sabit panelde, anında güncellenir | PL-01…08, PL-17…21, FE-C-09, AC-04 | ✅ `0ed3407` formun en üstünde, kaydırınca da görünen panel: sayılan kredi, önerilen sınıf ve gerekçesi, seçilen sınıf; öneriden farklıysa kırmızı ve "Önerilen sınıfı seç". Değerler ve gerekçe sunucudan gelir; ekrandaki sabit "<30 / 30-60 / >60" yazısı kaldırıldı. Alttaki "Yerleşim" bölümü panele taşındı. PL-01…08 ve PL-17…21 sınırları 3.6'da test edilecek |
-| 3.5 | AKTS / kredi kontrolü: karşı dersin kredisi Yalova dersininkinin yarısından azsa satır kırmızı olur (S1, geçici kural). Kırmızı satır engellenmez, uyarı verilir, karar komisyonda (S2) | DT-E7 | ⬜ |
+| 3.5 | AKTS / kredi kontrolü: karşı dersin kredisi Yalova dersininkinin yarısından azsa satır kırmızı olur (S1, geçici kural). Kırmızı satır engellenmez, uyarı verilir, karar komisyonda (S2) | DT-E7 | ✅ `371996e` hesap sunucuda (kural 6); çoğa-bir satırda krediler toplanır; bir tarafta kredi eksikse AKTS, o da eksikse kontrol yok; öneriyi ve kaydı etkilemez |
 | 3.6 | Eşleştirme kuralları ve not çevirme testleri | 4.3, 4.4, 4.6, 4.7, 4.8, 5.3 | ⬜ |
 
 ### 4. Genel arayüz

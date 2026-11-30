@@ -14,9 +14,9 @@ Yol haritasında 32 adım var.
 
 | Durum | Sayı | Adımlar |
 |---|---|---|
-| ✅ Bitti ve test sitesinde denendi | 15 | 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1, 3.2, 3.3, 3.4 |
+| ✅ Bitti ve test sitesinde denendi | 16 | 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1, 3.2, 3.3, 3.4, 3.5 |
 | 🔶 Yarım | 2 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, sonraya) |
-| ⬜ Başlanmadı | 15 | 0.3, 0.4, 0.5, 1.6, 2.4, 3.5, 3.6, 4.1–4.3, 5.1–5.5 |
+| ⬜ Başlanmadı | 14 | 0.3, 0.4, 0.5, 1.6, 2.4, 3.6, 4.1–4.3, 5.1–5.5 |
 
 Çalışma şekli:
 - Her ekran test sitesinde (frontend 5176, backend 8081, test veritabanı `intibak_sistemi_test`) baştan sona denenir.
@@ -175,12 +175,18 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 - Sayılar ve gerekçe sunucudan gelir; sınıf sınırları (30, 60) ekranda ayrıca yazılmaz. Sınır kuralı değişirse
   (S15) sadece sunucu değişir. Sayfanın altındaki eski "Yerleşim" bölümü bu panele taşındı.
 
+### 3.5 Kredi uyumu ✅
+- Satırdaki öğrenci derslerinin toplam kredisi, Yalova derslerinin toplam kredisinin yarısından azsa satır kırmızı olur
+  ve "Kredi uyumsuz" yazar (S1'in geçici kuralı, kural 6).
+- Bir tarafta kredisi girilmemiş ders varsa AKTS'ye bakılır; o da eksikse kontrol yapılmaz.
+- Kırmızı satır kaydı engellemez ve "Sayılır" tikini değiştirmez; karar komisyonundur (S2). Hesap sunucuda yapılır.
+
 ### Testler
 - API ile ve ekranda denendi:
   - GT-01…19 (not tabloları),
   - DP-01…13 (ders planları),
   - NUM-01…08, LEN-11…14,
-  - TC-01…13, DT-01…03, FE-C-04…08, FE-C-09, FE-C-11, FE-C-13, FE-C-14, FE-C-16…19, FE-C-24, AC-05.
+  - TC-01…13, DT-01…03, FE-C-04…08, FE-C-09, FE-C-11, FE-C-13, FE-C-14, FE-C-16…19, FE-C-24, AC-05, DT-E7.
 - Yeni birim testleri:
   - Excel'de kredi hücresine yazı (UP-21),
   - 1000 satır sınırı (LEN-15).
@@ -195,8 +201,7 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 | 0.5 | Bütün ekranlar için ortak uyarı yapısı; bozuk JSON ve tarih için Türkçe hata mesajı | Sırası gelmedi |
 | 1.6 | Üniversite / fakülte / bölüm listesi | Sırası gelmedi; kaynak: açık kaynak, ör. YÖK Atlas (S4) |
 | 2.4 | Üniversite / fakülte / bölüm yazarak aranır | 1.6'ya bağlı |
-| 3.5 | Kredi uyumu: karşı dersin kredisi yarısından azsa satır kırmızı (S1 geçici); engellenmez, karar komisyonda (S2) | Sıradaki iş |
-| 3.6 | Eşleştirme kuralları ve not çevirme testleri | Sırası gelmedi |
+| 3.6 | Eşleştirme kuralları ve not çevirme testleri | Sıradaki iş |
 | 4.1–4.3 | Sol üst menü, yenilemeden güncelleme, aynı anda düzenleme / oturum / çift tıklama | Sırası gelmedi |
 | 5.1–5.5 | Test raporu, veritabanına bağlanma belgesi, tez bölümü, sunum rehberi, Word ve E2E testleri | Sırası gelmedi |
 
@@ -254,7 +259,7 @@ Cevaplananlar:
 ## Sıradaki işler
 
 Sırayla:
-1. 3.5 ve 3.6 (eşleştirme ekranı).
+1. 3.6 (eşleştirme kuralları ve not çevirme testleri).
 2. 4.x (genel arayüz).
 3. 0.3–0.5 (altyapı).
 4. 5.x (sunum ve tez).

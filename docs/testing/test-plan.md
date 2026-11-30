@@ -493,7 +493,7 @@ Ek durumlar (EG):
 | DT-E4 | Karşı ders yok / Yalova dersi yok | problems'a "girilmedi/seçilmedi", basis `null` | ⬜ |
 | DT-E5 | PT seçilmemiş | problems: "PT seçilmedi" | ⬜ |
 | DT-E6 | Ad aynı ama Yalova içeriği yok | 5b uyarısı **yok** (kural 4 geçerli) | ✅ (kontrol et) |
-| DT-E7 | ❓ İstek: "AKTS/kredi %60–70 karşılamıyorsa satır kırmızı ve eşleşme engellensin" | Kural henüz yok; kural 6 "şimdilik uygulanmaz" ile çelişiyor | ❓ |
+| DT-E7 | Gelen kredi Yalova kredisinin yarısından az (kural 6, S1 geçici; engellenmez, S2) | `creditWarning` dolu, satır kırmızı; `suggestCounted` değişmez; tam yarısı uyarı vermez; kredi eksikse AKTS, o da eksikse kontrol yok | ✅ `371996e` MatchCalculatorTest (3 test), MatchBoard.test; test sitesinde Algoritmalar → BSM151 (4 kr, 7 AKTS): kredi 1 → kırmızı, 2 → normal, kredi boş + AKTS 2 → "AKTS uyumsuz" |
 
 ### 4.7 Ad karşılaştırma (`normalizeName`, `isCommonCourse`)
 

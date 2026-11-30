@@ -22,13 +22,14 @@ Son güncelleme: 1 Aralık 2026.
 6. `git log --oneline -20` (dal: `feature/requirements-update`).
 
 ### Şu anki durum (1 Aralık 2026)
-- **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `0ed3407`). Asıl site
+- **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `371996e`). Asıl site
   ile birleştirilmedi.
-- **Bitti:** 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1, 3.2, 3.3, 3.4. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor).
-- **Testler:** backend 122, frontend 141 test geçiyor; lint ve tip kontrolü temiz.
+- **Bitti:** 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1, 3.2, 3.3, 3.4, 3.5. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor).
+- **Testler:** backend 125, frontend 142 test geçiyor; lint ve tip kontrolü temiz.
 - **Veritabanı:** Flyway V1–V22. Test veritabanında V22'ye kadar uygulandı. Asıl veritabanı V19'da duruyor; V20, V21,
   V22 dal birleştirilince eklenir.
-- **Sıradaki iş:** 3.5 (kredi kontrolü: gelen kredi Yalova kredisinin yarısından azsa satır kırmızı). Sonra 3.6.
+- **Sıradaki iş:** 3.6 (eşleştirme kuralları ve not çevirme testleri; PL-01…08 sınırları ve AC-04'ün 28 → 31 kredi
+  hali dahil).
 - **Test veritabanının ders planları:** 1 Aralık'ta asıl sitedeki üç plan (2021, 2022, 2025; içerikleri ve BSM800
   dahil) test veritabanına kopyalandı, asıl siteyle birebir aynı (plan numaraları da aynı: 4, 5, 6). Kopyadan önceki
   test veritabanının yedeği alındı.
@@ -47,7 +48,7 @@ Son güncelleme: 1 Aralık 2026.
   "sayılmaz" önerisini izler, dokunduktan sonra sistem değiştirmez (FE-C-14).
 - **3.4 üstte sabit panel:** (Yapıldı.) Toplam kredi, önerilen sınıf ve gerekçesi; değerler sunucudan gelir, 30/60 ekranda yazılı
   olmaz.
-- **3.5 kredi kontrolü:** Gelen derslerin toplam kredisi, eşleştiği Yalova derslerinin toplam kredisinin yarısından
+- **3.5 kredi kontrolü:** (Yapıldı.) Gelen derslerin toplam kredisi, eşleştiği Yalova derslerinin toplam kredisinin yarısından
   azsa satır kırmızı olur (S1'in geçici kuralı). Bir tarafta kredi yoksa AKTS'ye bakılır; ikisi de yoksa kontrol
   yapılmaz. Kırmızı satır kaydı engellemez ve "sayılır / sayılmaz" önerisini değiştirmez (S2). Hesap sunucuda yapılır;
   `eslestirme-kurallari.md`'de kural 6 güncellenir.
@@ -189,6 +190,11 @@ Asıl veritabanında sadece okuma yapılır (karşılaştırma için `select`). 
   (`0ed3407`). Alttaki "Yerleşim" bölümü panele taşındı; ekranda sabit yazılı "<30 / 30-60 / >60" metni
   kaldırıldı, gerekçe sunucudan geliyor.
 
+### 1 Aralık: Test veritabanına asıl planlar, kredi uyumu (adım 3.5)
+- Asıl sitedeki üç ders planı içerikleriyle test veritabanına kopyalandı (kod değişmedi).
+- Kredi uyumu: gelen kredi Yalova kredisinin yarısından azsa satır kırmızı, "Kredi uyumsuz" yazıyor; hesap sunucuda,
+  öneriyi ve kaydı etkilemiyor (`371996e`). Kural belgesinde kural 6 güncellendi.
+
 ---
 
 ## 5. Kararlar ve gerekçeleri
@@ -238,7 +244,7 @@ Kararların tam listesi `docs/roadmap.md` "Cevaplanan sorular"dadır. Burada ger
 
 ## 7. Açık kalanlar ve sonraki işler
 
-- **Sıradaki adımlar:** 3.5, 3.6, sonra 4.x (genel arayüz), 0.3–0.5 (altyapı), 5.x (sunum ve tez).
+- **Sıradaki adımlar:** 3.6, sonra 4.x (genel arayüz), 0.3–0.5 (altyapı), 5.x (sunum ve tez).
 - **Cevap bekleyen sorular:** S1 (kredi oranı), S8 (BL, YT, M, YZ, BZ notları), S9 (aynı planda aynı kod), S15 (sınıf
   hesabı), S5 (kitap atıfları).
 - **Küçük işler:** `docs/roadmap.md` "Açık kalanlar" (A1–A16).
@@ -286,3 +292,9 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   geldi; seçmeli türleri 2021 44 teknik / 48 sosyal, 2022 47 / 48, 2025 48 / 48. Test sitesinde Ders Planları'nda
   2025-2026 (159 ders) içerikleriyle görünüyor; 3. ve 4. sınıf için 2022-2023 planı kullanılıyor. 1366 px'te seçmeli
   sekmelerinde 4 px taşma görüldü (onay bekliyor). Sırada 3.5.
+- **1 Aralık 2026:** 3.5 kredi uyumu (`371996e`). Kontrol "sayılmaz" uyarılarından ayrı bir alan
+  (`creditWarning`) olarak sunucuda hesaplanıyor; böylece "Sayılır" önerisi değişmiyor (S2). Bir tarafta kredisi
+  girilmemiş ders varsa AKTS'ye bakılıyor, o da eksikse kontrol yok. Test sitesinde yeni formda denendi, kayıt
+  açılmadı: Algoritmalar → BSM151 (4 kredi, 7 AKTS); kredi 1 → satır kırmızı ve uyarı; kredi 2 (tam yarısı) → normal;
+  kredi boş, AKTS 2 → "AKTS uyumsuz". Test sunucusu yeni kodla yeniden başlatıldı (terminal sekmesi artık c15).
+  Testler: backend 125, frontend 142. Sırada 3.6.
