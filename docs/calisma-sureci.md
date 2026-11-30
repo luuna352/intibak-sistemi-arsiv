@@ -1,0 +1,237 @@
+# Çalışma süreci ve kararlar
+
+Bu belge iki iş görür:
+1. Proje raporu için kaynak: ne yapıldı, hangi sırayla, hangi kararla, denerken neler çıktı.
+2. Yeni bir sohbete (ya da projeye yeni katılan birine) devir notu: okuyan, işin tam ortasından devam edebilmeli.
+
+Her iş bittiğinde güncellenir: "Şu anki durum" bölümü yenilenir, "Günlük"e bir kayıt eklenir. Ayrıntılı test
+sonuçları `docs/testing/test-plan.md`'de, adımlar `docs/roadmap.md`'de, kısa özet `docs/durum-raporu.md`'dedir.
+
+Son güncelleme: 30 Kasım 2026.
+
+---
+
+## 1. Yeni sohbete başlarken
+
+### Okuma sırası
+1. Bu belge (özellikle "Şu anki durum" ve "Çalışma kuralları").
+2. `docs/roadmap.md`: adımlar, açık sorular (S…), açık kalanlar (A…).
+3. `docs/durum-raporu.md`: biten / kalan özet.
+4. `docs/change-requests-2026-11-28.md`: isteklerin kendisi.
+5. `docs/eslestirme-kurallari.md`: eşleştirme kuralları (kural 1–7).
+6. `git log --oneline -20` (dal: `feature/requirements-update`).
+
+### Şu anki durum (30 Kasım 2026)
+- **Dal:** `feature/requirements-update`, son commit `cbff56b`, origin'e gönderildi. Asıl site ile birleştirilmedi.
+- **Bitti:** 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor).
+- **Testler:** backend 122, frontend 127 test geçiyor; lint ve tip kontrolü temiz.
+- **Veritabanı:** Flyway V1–V22. Test veritabanında V22'ye kadar uygulandı. Asıl veritabanı V19'da duruyor; V20, V21,
+  V22 dal birleştirilince eklenir.
+- **Sıradaki iş:** 3.2 (Yalova dersi seçerken otomatik tamamlama). Sonra 3.3, 3.4, 3.5, 3.6.
+- **Onay bekleyen öneri:** Asıl sitedeki üç planı (içerikleriyle) test veritabanına kopyalamak. Test veritabanında
+  2022-2023 planı yok, hiçbir dersin içeriği yok ve asıl sitede elle eklenmiş BSM800 eksik. Onay gelmeden yapılmaz.
+- **En büyük açık soru:** S15 (sınıf hesabı Senato Esasları 6/b'ye uyuyor mu). Cevap gelene kadar sistem 30/60 kredi
+  kuralıyla önerir. 3.4'teki panel sınırları koddan yazmaz, sunucunun verdiği sayıları gösterir; böylece S15'in cevabı
+  sadece sunucudaki hesabı değiştirir.
+
+### 3.x için önceden onaylanmış kararlar
+- **3.1 çoğa-bir:** Aynı Yalova dersi ikinci bir derse seçilince satırlar birleşir; birleşik satırdaki bütün Yalova
+  dersleri kaldırılınca dersler ayrı satırlara döner. (Yapıldı.)
+- **3.2 otomatik tamamlama:** Kutu boşken bütün liste dökülmez. Kod başından arama (`BSM3` yazınca BSM3… dersleri) ve
+  adla arama. Test planında AC-05.
+- **3.3 onay tiki:** "Sayıldı mı?" yerine küçük bir tik. Varsayılan işaretli; komisyon dokunana kadar sistemin
+  "sayılmaz" önerisini izler, dokunduktan sonra sistem değiştirmez (FE-C-14).
+- **3.4 üstte sabit panel:** Toplam kredi, önerilen sınıf ve gerekçesi; değerler sunucudan gelir, 30/60 ekranda yazılı
+  olmaz.
+- **3.5 kredi kontrolü:** Gelen derslerin toplam kredisi, eşleştiği Yalova derslerinin toplam kredisinin yarısından
+  azsa satır kırmızı olur (S1'in geçici kuralı). Bir tarafta kredi yoksa AKTS'ye bakılır; ikisi de yoksa kontrol
+  yapılmaz. Kırmızı satır kaydı engellemez ve "sayılır / sayılmaz" önerisini değiştirmez (S2). Hesap sunucuda yapılır;
+  `eslestirme-kurallari.md`'de kural 6 güncellenir.
+
+---
+
+## 2. Proje ve ortamlar
+
+### Proje
+Yalova Üniversitesi Bilgisayar Mühendisliği için intibak (ders denklik) sistemi. Başka üniversiteden gelen öğrencinin
+aldığı dersler Yalova ders planıyla eşleştirilir, notlar dönüştürülür, öğrencinin yerleşeceği sınıf önerilir ve resmi
+intibak formu Word olarak üretilir.
+
+- **Backend:** Spring Boot 4.1.1, Java 21, PostgreSQL 17 (Docker), Flyway, Hibernate (`ddl-auto=validate`).
+- **Frontend:** React, Vite, TypeScript, MUI; testler Vitest.
+- **Mevzuat:** YÖK yatay geçiş yönetmeliği, Yalova Üniversitesi Yatay Geçiş Yönergesi (Senato 08.03.2011/39) ve
+  Yalova Üniversitesi intibak esasları (Senato 22.06.2023/261). PDF'ler ve özetleri depoda değil, yerel
+  bilgisayardadır.
+
+### İki ayrı site
+Asıl site istekler bitene kadar olduğu gibi kalır. Bütün değişiklikler ayrı bir kopyada yapılır ve denenir.
+
+| | Asıl site | Test sitesi |
+|---|---|---|
+| Klasör | `C:\projeler\intibak-sistemi` | `C:\projeler\intibak-sistemi\.claude\worktrees\completed-planned-tasks-f32172` |
+| Dal | `feature/icerik-karsilastirma` | `feature/requirements-update` |
+| Ekran | `localhost:5173` | `localhost:5176` |
+| Sunucu | `localhost:8080` | `localhost:8081` |
+| Veritabanı | `intibak_sistemi` | `intibak_sistemi_test` |
+
+- İki klasör, git'in "worktree" özelliğiyle aynı deponun iki ayrı kopyasıdır; her biri kendi dalındadır.
+- İki veritabanı aynı Docker PostgreSQL sunucusunun (`intibak-sistemi-postgres-1`, port 5433) içindedir ama
+  birbirinden ayrıdır.
+- Test sunucusunu `.claude\test-backend.cmd` başlatır: `SERVER_PORT=8081` ve test veritabanının adresini verir,
+  veritabanı şifresini asıl klasördeki `.env`'den okur. Test ekranı `API_TARGET=http://localhost:8081` ile
+  çalışır (`vite.config.ts` bu değişkene bakar). İkisinin tanımı `.claude\launch.json`'da. `.claude` klasörü git'e
+  girmez.
+- Test veritabanı 28 Kasım'da kuruldu ve `docs/ders-planlari/` altındaki Excel'lerle dolduruldu (2021-2022 ve
+  2025-2026). Bu yüzden içinde ders içerikleri yoktur.
+
+### Bir değişikliği denerken izlenen yol
+1. Kod test klasöründe değiştirilir.
+2. Otomatik testler: backend `.\mvnw.cmd -B test` (veritabanına dokunmaz), frontend `npm run lint`,
+   `npx tsc -b --noEmit`, `npx vitest run`.
+3. Sunucu tarafı değiştiyse test sunucusu yeniden başlatılır (Flyway yeni migration'ı test veritabanına uygular).
+   Sağlık kontrolü: `curl http://localhost:8081/api/health`.
+4. Test sitesinde elle deneme:
+   - "Üye 2" rolüyle giriş: şifresi boş olan rolde ilk giriş şifreyi belirler. Tarayıcıda `/api/auth/csrf`, sonra
+     `/api/auth/login`'e `{role: 'UYE_2', password: <rastgele UUID>}` ve çerezdeki XSRF değeri gönderilir. Şifre hiçbir
+     yere yazılmaz.
+   - Gerekirse deneme kaydı açılır, ekran denenir, kaydedilir.
+   - Değiştirilen ayar (plan, tür vb.) eski haline getirilir.
+5. Temizlik:
+   - Deneme kaydı silinir: önce `intibak_document`, `intibak_export`, `intibak_unlock`, sonra `intibak_record`
+     (eşleştirmeler ve dersler kendiliğinden silinir).
+   - `update app_user set password_hash = null where role = 'UYE_2'`, çıkış (`/api/auth/logout`).
+   - Veritabanı komutları: `docker exec intibak-sistemi-postgres-1 psql -U <kullanıcı> -d intibak_sistemi_test`;
+     kullanıcı adı konteynerin `POSTGRES_USER` değişkeninden okunur.
+6. Commit (bir düzeltme = bir commit), ardından belgeler (`docs:` commit'i), sonra `git push origin`.
+
+Asıl veritabanında sadece okuma yapılır (karşılaştırma için `select`). Yazma, silme ya da migration yapılmaz.
+
+---
+
+## 3. Çalışma kuralları
+
+- **Önce plan, sonra onay, sonra tek değişiklik, ayrı commit.** Plan sade Türkçeyle anlatılır; onay gelmeden kod
+  değişmez. Soru olarak sorulan şeye cevap verilir, iş başlatılmaz.
+- **Asıl site bozulmaz.** 5173, 8080 ve `intibak_sistemi` olduğu gibi kalır. Dal birleştirme (merge) sadece açık onayla.
+- **Sadece bu projede kararlaştırılan kurallar** uygulanır. Başka projelerden ya da genel bilgiden kural eklenecekse
+  önce sorulur.
+- **Önce kaynağa bakılır, sonra sorulur.** Verilen belgeler, mevzuat ve önceki kararlar okunmadan soru listesi
+  çıkarılmaz; cevaplanmış soru yeniden sorulmaz.
+- **Belgelerde kişi adı ve kişisel bilgi olmaz.** "Şu kişi dedi" yerine gereksinim yazılır. Kod yorumları için de
+  aynı.
+- **Gerçek öğrenci verisi dış servislere gitmez** (KVKK). Test verisi uydurmadır.
+- **Test şifresi ve kimlik bilgisi yazılmaz**, ekrana basılmaz.
+- **Push sadece `origin`'e** yapılır. Commit mesajları İngilizce, Conventional Commit; yapay zekâ ortak yazar satırı
+  eklenmez.
+- **Dosya indirmeden önce sorulur.** Güvenlik ayarları değiştirilmez.
+- **Uzun vadeli sıra:** önce elle giriş kusursuz olur (adım 1–5), sonra yerel yapay zekâ ile transkript okuma
+  (Qwen / Ollama), en son başka fakülte ve bölümlerin de kullanabilmesi. Son ikisi sorulmadan planlanmaz.
+
+---
+
+## 4. Zaman çizelgesi
+
+### 23–25 Kasım: içerik karşılaştırma ve ilk sürüm (`feature/icerik-karsilastirma`, asıl site)
+- Eşleştirme kuralları belgelendi; kural sonuçları komisyonun değiştirebileceği öneri oldu (`422518d`), sınıf önerisi
+  de (`841dafd`).
+- Yalova ders içerikleri planlara eklendi (UBYS'den alınan içerikler, `eb081e4`); içerik belgesi (PDF/DOCX) derslere
+  bölünüyor (`5b892f3`).
+- Not tabloları EK-1 düzeninde (`1e11ee0`); öğrencinin kendi not sistemiyle dönüştürme (`227e764`).
+- Kayıt başına transkript ve içerik belgesi saklama (`dfd9b04`), Word çıktısı (`e306d7b`), Word arşivi (`cd456a2`).
+- Hız: yazarken donma (`a81a292`) ve 200 dersli kaydın açılışta kilitlenmesi (`c4ddaf8`) düzeltildi.
+
+### 28 Kasım: değerlendirme ve hazırlık (adım 0)
+- 28 Kasım değerlendirmesinden çıkan istekler gereksinim olarak yazıldı (`docs/change-requests-2026-11-28.md`).
+- Yol haritası ve test planı yazıldı (`a09c2cb`); test ortamı kuruldu (0.2, `2bfaf92`).
+
+### 29 Kasım: Ayarlar ekranları ve öğrenci formu (adım 1 ve 2)
+- 1.1 Aktif yıl: üç sütunlu tablo, anında yıl uyarısı, sunucuda tam sayı kontrolü, Enter ile kaydetme.
+- 1.2 Kullanıcılar: iki rol aynı görünen adı alamaz (`e2bef15`), üst çubuktaki ad yenilemeden değişir.
+- 1.3 Not tabloları: 100'lük tabloda 0–100 boşluksuz ve çakışmasız tam sayı aralıkları (`59ddf42`), "Değişiklikler
+  kaybolacak" uyarısı (`e52ab5e`).
+- 1.4 Ders planları: kod büyük harf, sınıfa göre dönem, sabit başlık, salt okunur içerik, düğme adları.
+- 1.7 Ayarlarda Enter ile kaydetme, düğme adı "Güncelle".
+- 2.1–2.3 Öğrenci formu: TC algoritması yazarken çalışır, bütün alanlar zorunlu, kayıt tarihi 2010–bugün arası;
+  İngilizce hazırlık ve bölüm dili alanları kaldırıldı.
+- 2.6 Kayıt yeniden kaydedilince notlar korunuyor (`616bac6`), "Yeniden hesapla" düğmesi (`73add22`), Word'ü alınmış
+  kayıt kilitleniyor ve kilidi açan kaydediliyor (`3c75e7a`, `fcfa99d`, V20).
+- 1.5 Kayıt Türleri: türler tabloda, her türün sınıf kuralı var (`42e37f5`, V21), Ayarlar sayfası (`11195ff`), Word'de
+  kaydın kendi türü (`3505af5`).
+
+### 30 Kasım: sınıf seçimi, eşleştirme ekranı ve ders planı düzeni (adım 2.5, 3.1, 1.4)
+- 2.5 Formda yıl ve plan seçimi kalktı; kullanıcı sınıfı seçer (1/1, 2/3, 3/5), plan kendiliğinden gelir
+  (`2b63397`); seçilen sınıf önerilenden farklıysa kırmızı uyarı (`e8608eb`).
+- 4. sınıfa intibak yapılmaz: sunucu da sadece bu üç seçeneği kabul ediyor (`282b4d1`).
+- S15 büyük açık soru olarak yazıldı (`b132b1f`).
+- 3.1 Eşleştirme ekranı Word formu düzeninde (`71cf44b`).
+- Ders planı tablosu ekrana sığıyor, boş Grup sütunu gizleniyor, başlıklar belirgin (`7f3bee1`).
+- Seçmeliler Teknik / Sosyal diye ayrıldı: veritabanında tür (`1e69b33`, V22), ekranda iki sekme (`d5e54cc`).
+
+---
+
+## 5. Kararlar ve gerekçeleri
+
+Kararların tam listesi `docs/roadmap.md` "Cevaplanan sorular"dadır. Burada gerekçesi önemli olanlar:
+
+- **4. sınıf yok (2.5, `282b4d1`).** Yatay Geçiş Yönergesi Madde 6/1 ilk iki ve son iki yarıyıla geçişe izin vermez;
+  intibak esasları Madde 6/a intibakın 1, 2 ve 3. yıllara yapıldığını, 7. yarıyıldan itibaren yapılmadığını söyler.
+  Bu yüzden formdaki seçenekler 1. sınıf 1. dönem, 2. sınıf 3. dönem, 3. sınıf 5. dönem. Not: öğrencinin başvurduğu
+  yarıyıl ile intibakla yerleştiği sınıf farklı şeylerdir; az ders sayılırsa öğrenci 1. sınıfa da yerleşebilir.
+- **S15 (açık).** Sistemin kural 7'si toplam Yalova kredisine bakar (30'dan az 1. sınıf, 30–60 2. sınıf, 60'tan fazla
+  3. sınıf). İntibak esasları 6/b ise sadece eşdeğer sayılan zorunlu derslerin AKTS toplamını, planın zorunlu AKTS
+  toplamının yarısının bir fazlasıyla karşılaştırır. Kodda bu hesap tek yerde (sunucu) tutulduğu için cevaba göre
+  değiştirmek ekranı etkilemez.
+- **S2: uymayan eşleşme engellenmez.** Satır kırmızı olur, uyarı verilir; karar komisyondadır.
+- **S10: Teknik / Sosyal seçmeli.** Grup adında "teknik" geçen havuz teknik, diğerleri sosyal. 2025-2026 planındaki
+  "üniversite seçmeli" sosyal sayıldı, çünkü asıl veritabanında karşılaştırınca eski planlardaki "sosyal seçmeli" ile
+  aynı 48 ders çıktı (SSD101…SSD150). Tür veritabanında tutulur ki ileride bir kural gerekirse tahmine dayanmasın.
+  Grup sütunu sadece dolu olduğu sekmede görünür; 8. yarıyıldaki "İME'ye gidenler / gitmeyenler" grupları kalır,
+  çünkü o yarıyılın toplamları bu gruplarla hesaplanır.
+- **S13 ve S14: kayıt koruması.** Sadece ad düzeltilip kaydedilince notlar değişmemeli; Word'ü alınmış kayıt
+  kilitlenmeli, çünkü resmi belgeyle sistemdeki kayıt ayrışmamalı.
+- **3.1 Word düzeni.** Komisyon resmi formu satır satır okur; ekran aynı düzende olunca karşılaştırma kolaylaşır.
+  Veri yapısı değişmedi (öğrenci dersleri ve eşleştirmeler ayrı listeler), sadece ekran yeniden yazıldı.
+
+---
+
+## 6. Denerken bulunan hatalar ve çözümleri
+
+| Ne oldu | Nasıl bulundu | Çözüm |
+|---|---|---|
+| Yazarken form donuyordu | Elle deneme | `a81a292`: hesap isteği yazma bitince gidiyor, eski cevap yenisini ezmiyor |
+| 200 dersli kayıt açılırken sayfa saniyelerce kilitleniyordu | Büyük kayıtla deneme | `c4ddaf8`: MUI her yazı kutusu için ayrı `<style>` ekliyordu (400'ü aşkın kutu); animasyon tanımı bir kez ekleniyor |
+| Komisyonun sınıf kararında API ile 4/7 gibi geçersiz sınıf kabul ediliyordu | API ile deneme | `282b4d1`: sunucu sadece üç seçeneği kabul ediyor |
+| Yeni eşleştirme ekranında Yalova listesi açılınca 3 test çöktü ("MenuListContext is missing") | Otomatik testler | Listede MUI `MenuItem` yerine `<Box component="li">` |
+| Windows'ta `matchBoard.ts` ve `MatchBoard.tsx` aynı dosya sayıldı, sayfa açılmadı | Test sitesi | Mantık dosyasının adı `matchRows.ts` oldu, Vite önbelleği için sunucu yeniden başlatıldı |
+| Ders listesinde BSM492 ve STJ-401 iki kez çıkıyordu (eski ekranda da vardı) | Test sitesinde konsol uyarısı | Planda bu dersler iki İME grubunda duruyor; listede her ders bir kez gösteriliyor (`71cf44b`) |
+| Ders planı tablosu laptop ekranında sağa kayıyordu | Ekran görüntüsü | `7f3bee1`: küçük sütunlar içerikleri kadar, kalan yer Ders adına |
+| V22 ilk denemede açılmadı: iki kısıt aynı adı aldı | Test sunucusu açılırken Flyway hatası | PostgreSQL kolon CHECK'ine kendiliğinden `plan_course_elective_type_check` adını veriyor; ikinci kısıtın adı değişti. Migration tek işlem olarak geri alındığı için veritabanı bozulmadı |
+| Test kaydı kaydedilemedi (400, "notu seçilen tabloda yok") | Test sitesi | Hata değil: deneme notları harfti, seçili tablo 100'lüktü; notlar sayıya çevrilerek denendi |
+
+---
+
+## 7. Açık kalanlar ve sonraki işler
+
+- **Sıradaki adımlar:** 3.2–3.6, sonra 4.x (genel arayüz), 0.3–0.5 (altyapı), 5.x (sunum ve tez).
+- **Cevap bekleyen sorular:** S1 (kredi oranı), S8 (BL, YT, M, YZ, BZ notları), S9 (aynı planda aynı kod), S15 (sınıf
+  hesabı), S5 (kitap atıfları).
+- **Küçük işler:** `docs/roadmap.md` "Açık kalanlar" (A1–A16).
+- **Bilinen sınır:** Ekranda değiştirilen seçmeli türü, aynı planın Excel'i yeniden yüklenince grup adından yeniden
+  hesaplanır.
+
+---
+
+## 8. Günlük
+
+Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nasıl denendi, ne kaldı.
+
+- **30 Kasım 2026:** 3.1 eşleştirme ekranı (`71cf44b`); test sitesinde Programming I + Programming Lab → BSM151
+  birleştirildi, ayrıldı, kaydedildi; deneme kaydı silindi.
+- **30 Kasım 2026:** Ders planı tablosu ekrana sığıyor, boş Grup sütunu gizli, başlıklar belirgin (`7f3bee1`); 1366
+  px'te bütün sekmelerde kayma yok.
+- **30 Kasım 2026:** Test veritabanında içeriklerin ve bir dersin eksik olduğu görüldü; sebebi test veritabanının
+  sadece Excel'den kurulması. Asıl veritabanı okunarak karşılaştırıldı, bir şey silinmemiş. Kopyalama önerisi onay
+  bekliyor.
+- **30 Kasım 2026:** Seçmeliler Teknik / Sosyal (`1e69b33` V22, `d5e54cc`); test veritabanında 2025 planı 48 / 48,
+  SSD101'in türü değiştirilip kaydedildi ve geri alındı. Belgeler `cbff56b`, S10 cevaplandı.
+- **30 Kasım 2026:** Bu belge yazıldı.
