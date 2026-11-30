@@ -217,7 +217,8 @@ Kural: 11 hane, ilk hane 0 değil, 10. ve 11. hane resmi algoritmayla tutmalı. 
 ### 4.2 Yerleşim (sınıf/dönem) önerisi (`MatchCalculator.place`)
 
 Kural 7: sayılan kredi < 30 → 1. sınıf 1. dönem; 30–60 (ikisi dahil) → 2. sınıf 3. dönem; > 60 → 3. sınıf 5. dönem;
-DGS her zaman 5. dönem. 1.5'ten (V21) beri her kayıt türünün kuralı Ayarlar > Kayıt Türleri'nden gelir: krediye göre
+DGS her zaman 5. dönem. **Açık soru S15:** Senato Esasları 6/b sınıfı zorunlu derslerin AKTS toplamıyla ve plandaki
+zorunlu AKTS'nin yarısından bir fazla sınırıyla belirliyor; cevaba göre PL-01…08'in sınırları değişebilir. 1.5'ten (V21) beri her kayıt türünün kuralı Ayarlar > Kayıt Türleri'nden gelir: krediye göre
 ya da sabit sınıf/dönem (bkz. 4.12). Kredi virgülden sonra en fazla 1 hane olabildiği için en küçük adım **0.1**.
 
 **3-value BVA** (CTFL v4.0): her sınırın kendisi, bir altı, bir üstü.

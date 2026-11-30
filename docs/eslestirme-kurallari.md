@@ -16,7 +16,7 @@ projelerden gelen başka bir şey onaylanmadan uygulanmaz; onlar en alttaki "Uyg
 | 5 | **Ders adları farklı** | İki dersin içeriği yan yana karşılaştırılır. Sistem örtüşme yüzdesini gösterir; **kabul kararını komisyon verir** (sabit bir eşik yok) |
 | 5b | **Ad farklı ve Yalova dersinin içeriği yok** (çoğu seçmeli dersin içeriği yok) | İçerik karşılaştırması yapılamaz: sistem eşleştirmez / "sayılmaz" önerir, dersin yanında kırmızı ünlem ve "İçeriği yok, isim benzerliği yok" uyarısı çıkar. Adı aynıysa içerik aranmaz, kural 4 geçerlidir. Komisyon konuları elle yazıp karşılaştırabilir ya da yine de sayabilir (kural 8) (karar: 23 Kasım) |
 | 6 | **Kredi kuralı** | Şimdilik uygulanmaz |
-| 7 | **Yerleşim:** sayılan kredi 30'dan az 1. sınıf; 30-60 (ikisi dahil) 2. sınıf 3. dönem; 60'tan fazla 3. sınıf 5. dönem; DGS her zaman 5. dönem | Sistem **önerir**, komisyon sınıfı ve dönemi değiştirebilir (karar: 23 Kasım) |
+| 7 | **Yerleşim:** sayılan kredi 30'dan az 1. sınıf; 30-60 (ikisi dahil) 2. sınıf 3. dönem; 60'tan fazla 3. sınıf 5. dönem; DGS her zaman 5. dönem | Sistem **önerir**, komisyon sınıfı ve dönemi değiştirebilir (karar: 23 Kasım). **Açık soru S15:** Senato Esasları 6/b zorunlu derslerin AKTS'sine ve plana göre hesaplıyor (`roadmap.md`). 4. sınıf yok (6/a) |
 | 8 | **Esneklik:** sistem öneri ve kolaylık içindir, işi hızlandırır | Derslerle ilgili her sonuç (sayıldı mı, not, yerleşim) komisyon tarafından değiştirilebilir; kesin kurallar sadece öneriyi belirler, değiştirmeyi engellemez (karar: 23 Kasım) |
 
 Ek olarak: bir dersin Türkçe mi İngilizce mi olduğu adından anlaşılır. Not, seçilen PT tablosuyla Yalova harfine çevrilir; FD, FF, DZ

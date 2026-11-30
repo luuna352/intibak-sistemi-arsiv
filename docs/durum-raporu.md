@@ -168,6 +168,7 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 | # | Soru | Beklettiği adım |
 |---|---|---|
 | S1 | Kredi oranı kesin olarak ne olsun (%65 mi, yıllık derste kredi ×2 mi, kredi yoksa AKTS %75 mi)? Şimdilik geçici kural: yarısının altı kırmızı | 3.5 (geçici kuralla yapılabilir) |
+| S15 | **Büyük açık soru.** Sınıf hesabı Senato Esasları'na (22.06.2023/261, Madde 6/b) uymuyor olabilir. Sistemdeki kural 7: sayılan bütün derslerin Yalova kredisi toplamı 30'dan az 1. sınıf, 30-60 2. sınıf, 60'tan fazla 3. sınıf. Senato 6/b: sadece eşdeğer sayılan **zorunlu** derslerin **AKTS** toplamına bakılır; 1. yılın bütün zorunlu derslerinin AKTS toplamının yarısından bir fazlaysa 3. yarıyıl (2. sınıf), 1. ve 2. yılın zorunlu derslerinin AKTS toplamının yarısından bir fazlaysa 5. yarıyıl (3. sınıf). Sınırlar öğrencinin planından hesaplanır, sabit sayı değildir. Hangisi uygulanacak? | Sınıf önerisi (kural 7). Cevap gelene kadar sistem 30/60 kuralıyla önerir; komisyon sınıfı her zaman kendisi seçebilir |
 
 Sonraya bırakılanlar (küçük işlerle birlikte bakılacak):
 - **S5:** test planındaki kitap atıflarının sayfa numaraları kitaplardan doğrulanacak.
