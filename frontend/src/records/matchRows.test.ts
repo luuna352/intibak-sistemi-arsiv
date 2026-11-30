@@ -7,6 +7,7 @@ import {
   distinctCourses,
   notInPlan,
   pickForSource,
+  searchCourses,
   withoutSource,
 } from './matchRows'
 import { courseKey, type YalovaCourse } from './records'
@@ -114,6 +115,46 @@ describe('distinctCourses', () => {
     const b = { ...a, group: 'B' }
     const c = { ...a, code: 'STJ-401', name: 'Staj 4' }
     expect(distinctCourses([a, b, c])).toEqual([a, c])
+  })
+})
+
+describe('searchCourses (3.2, AC-05)', () => {
+  const course = (code: string | null, name: string): YalovaCourse =>
+    ({ code, name, credit: 3, ects: 5, language: 'TR', content: null })
+  const plan = [
+    course('BSM151', 'Algorithms and Programming 1'),
+    course('BSM301', 'Veri Tabanı Yönetim Sistemleri'),
+    course('BSM302', 'Yazılım Mühendisliği'),
+    course('TDB101', 'Türk Dili 1'),
+    course('STJ-401', 'Staj 4'),
+    course(null, 'Robotiğe Giriş'),
+  ]
+  const codes = (text: string) => searchCourses(plan, text).map((c) => c.code ?? c.name)
+
+  it('kutu boşken hiç ders dönmez (bütün liste dökülmez)', () => {
+    expect(codes('')).toEqual([])
+    expect(codes('   ')).toEqual([])
+  })
+
+  it('BSM3 yazınca sadece kodu BSM3 ile başlayan dersler gelir', () => {
+    expect(codes('BSM3')).toEqual(['BSM301', 'BSM302'])
+    expect(codes('bsm3')).toEqual(['BSM301', 'BSM302'])
+  })
+
+  it('kodda boşluk ve tire sayılmaz', () => {
+    expect(codes('bsm 151')).toEqual(['BSM151'])
+    expect(codes('stj4')).toEqual(['STJ-401'])
+  })
+
+  it('adla aranır; büyük-küçük ve Türkçe harf farkı sayılmaz; kodsuz ders de bulunur', () => {
+    expect(codes('turk dili')).toEqual(['TDB101'])
+    expect(codes('YAZILIM')).toEqual(['BSM302'])
+    expect(codes('robotige')).toEqual(['Robotiğe Giriş'])
+  })
+
+  it('önce kodu uyanlar, sonra adı uyanlar gelir', () => {
+    const mixed = [course('VER201', 'Programlama'), course('BSM110', 'Veri Bilimi')]
+    expect(searchCourses(mixed, 'ver').map((c) => c.code)).toEqual(['VER201', 'BSM110'])
   })
 })
 

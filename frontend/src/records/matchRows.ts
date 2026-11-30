@@ -119,10 +119,6 @@ export function withoutSource(matches: EditMatch[], sourceKey: number): EditMatc
 }
 
 /**
- * Sınıf (dolayısıyla plan) değişince eski plandan seçilmiş Yalova dersleri satırda kalır; hangileri şu anki planda
- * yok? Plan henüz yüklenmediyse (boş) uyarı verilmez.
- */
-/**
  * Açılır listede her Yalova dersi bir kez çıkar. Planda aynı ders iki seçmeli grupta (ör. İME'ye gidenler / gitmeyenler)
  * ayrı satır olarak durabilir; eşleştirme kod ve adla tutulduğu için ikisi aynı derstir, ilki kalır.
  */
@@ -136,8 +132,34 @@ export function distinctCourses<T extends YalovaCourse>(courses: T[]): T[] {
   })
 }
 
+/**
+ * Sınıf (dolayısıyla plan) değişince eski plandan seçilmiş Yalova dersleri satırda kalır; hangileri şu anki planda
+ * yok? Plan henüz yüklenmediyse (boş) uyarı verilmez.
+ */
 export function notInPlan(m: EditMatch, planCourses: YalovaCourse[]): YalovaCourse[] {
   if (planCourses.length === 0) return []
   const keys = new Set(planCourses.map(courseKey))
   return m.yalova.filter((c) => !keys.has(courseKey(c)))
+}
+
+// Aramada büyük-küçük harf ve Türkçe harf farkı sayılmaz (ı/i, ş/s, ç/c, ğ/g, ö/o, ü/u): "turk dili" = "Türk Dili".
+const fold = (text: string) =>
+  text.toLocaleLowerCase('tr').replace(/[ıİ]/g, 'i').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g')
+    .replace(/ö/g, 'o').replace(/ü/g, 'u')
+// Kodda boşluk ve tire de sayılmaz: "bsm 151" = "BSM151", "stj4" = "STJ-401".
+const foldCode = (text: string) => fold(text).replace(/[\s-]/g, '')
+
+/**
+ * Yalova dersi seçerken yazılan metne uyan dersler (3.2, AC-05). Kutu boşken liste açılmaz: boş metin hiç ders
+ * döndürmez. Önce kodu yazılanla başlayan dersler (`BSM3` → BSM301, BSM302 ...), sonra adında yazılan geçen dersler
+ * gelir; ikisinde de plandaki sıra korunur.
+ */
+export function searchCourses<T extends YalovaCourse>(courses: T[], text: string): T[] {
+  const typed = text.trim()
+  if (typed === '') return []
+  const code = foldCode(typed)
+  const name = fold(typed).replace(/\s+/g, ' ')
+  const byCode = courses.filter((c) => c.code !== null && code !== '' && foldCode(c.code).startsWith(code))
+  const byName = courses.filter((c) => !byCode.includes(c) && fold(c.name).replace(/\s+/g, ' ').includes(name))
+  return [...byCode, ...byName]
 }

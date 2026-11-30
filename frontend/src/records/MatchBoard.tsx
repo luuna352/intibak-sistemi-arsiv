@@ -23,6 +23,7 @@ import {
   changeYalova,
   detachSource,
   distinctCourses,
+  searchCourses,
   notInPlan,
   pickForSource,
   withoutSource,
@@ -67,6 +68,9 @@ const BLOCK_COLUMNS = 'minmax(600px, 5fr) minmax(280px, 3fr) 52px 60px 40px'
 // Öğrenci dersinin sütunları: kod, yarıyıl, ad, kredi, AKTS, not, dil, düğmeler.
 const SOURCE_COLUMNS = '72px 36px minmax(140px, 1fr) 44px 44px 48px 56px 88px'
 
+// Eşleşmemiş satırın seçili Yalova dersleri: her çizimde aynı dizi olmalı; yeni [] olursa Autocomplete değerin
+// değiştiğini sanıp yazılan metni siler.
+const NO_YALOVA: YalovaCourse[] = []
 const label = (c: YalovaCourse) => `${c.code ? c.code + ' ' : ''}${c.name}`
 
 // usedCourses'un imzadan kurulan hali: [[eşleştirme key'i, [courseKey...]], ...].
@@ -340,8 +344,10 @@ const BlockRow = memo(function BlockRow(props: BlockProps) {
 // Sağ hücre: seçili Yalova dersleri. Tıklanınca kod ya da ad yazılarak seçilen açılır liste olur.
 function YalovaCell({ block, r, planCourses, used, disabled, ownerName, isNoContent, onPick, onChangeYalova }: BlockProps) {
   const [editing, setEditing] = useState(false)
+  // Yazılan metin: liste sadece bir şey yazılınca açılır (bütün plan dökülmez, 3.2).
+  const [typed, setTyped] = useState('')
   const m = block.match
-  const value = m?.yalova ?? []
+  const value = m?.yalova ?? NO_YALOVA
   const canEdit = !disabled && block.sources.length > 0
 
   const chip = (c: YalovaCourse, extra: object = {}) => {
@@ -380,9 +386,15 @@ function YalovaCell({ block, r, planCourses, used, disabled, ownerName, isNoCont
     <Autocomplete
       multiple
       size="small"
-      openOnFocus
       options={planCourses}
       value={value}
+      inputValue={typed}
+      onInputChange={(_, text) => setTyped(text)}
+      // Kutu boşken liste kapalı; yazınca kodu yazılanla başlayan, sonra adında geçen dersler çıkar.
+      open={typed.trim() !== ''}
+      // İlk uyan ders işaretli gelir: kodu yazıp Enter'a basmak yeter.
+      autoHighlight
+      filterOptions={(options, state) => searchCourses(options, state.inputValue)}
       getOptionLabel={label}
       isOptionEqualToValue={(a, b) => courseKey(a) === courseKey(b)}
       onChange={(_, v) => {

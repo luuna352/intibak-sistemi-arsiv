@@ -73,10 +73,36 @@ describe('MatchBoard', () => {
     expect(screen.getAllByRole('button', { name: 'Satırdan ayır' })).toHaveLength(2)
   })
 
+  it('kutu boşken liste açılmaz; BSM3 yazınca sadece kodu BSM3 ile başlayan dersler çıkar (3.2, AC-05)', async () => {
+    render(<Board initial={[source('Algoritmalar')]} courses={[plan('BSM151', 'Algoritmalar ve Programlama'),
+      plan('BSM301', 'Veri Tabanı'), plan('BSM302', 'Yazılım Mühendisliği'), plan('FIZ101', 'Fizik I')]} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Yalova dersi seç' }))
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    await userEvent.type(screen.getByPlaceholderText('Kod ya da ad yazın'), 'BSM3')
+    const options = within(await screen.findByRole('listbox')).getAllByRole('option')
+    expect(options.map((o) => o.textContent?.slice(0, 6))).toEqual(['BSM301', 'BSM302'])
+  })
+
+  it('kod yazıp Enter ile ilk uyan ders seçilir', async () => {
+    render(<Board initial={[source('Algoritmalar')]} courses={[plan('BSM151', 'Algoritmalar'), plan('BSM301', 'Veri Tabanı')]} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Yalova dersi seç' }))
+    await userEvent.type(screen.getByPlaceholderText('Kod ya da ad yazın'), 'bsm 3{Enter}')
+    expect(lastMatches).toHaveLength(1)
+    expect(lastMatches[0].yalova[0].code).toBe('BSM301')
+  })
+
+  it('yazılana uyan ders yoksa söylenir', async () => {
+    render(<Board initial={[source('Algoritmalar')]} courses={[plan('BSM151', 'Algoritmalar')]} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Yalova dersi seç' }))
+    await userEvent.type(screen.getByPlaceholderText('Kod ya da ad yazın'), 'XYZ')
+    expect(await screen.findByText('Planda bu yazıya uyan ders yok')).toBeInTheDocument()
+  })
+
   it('içeriği olmayan ve öğrencide aynı adı olmayan Yalova dersi listede kırmızı ünlemle çıkar (kural 5b)', async () => {
     render(<Board initial={[source('Algoritmalar')]}
-      courses={[plan('BSM470', 'Oyun Programlama'), plan('FIZ101', 'Fizik I', 'Kuvvet')]} />)
+      courses={[plan('BSM470', 'Oyun Programlama'), plan('BSM101', 'Fizik I', 'Kuvvet')]} />)
     await userEvent.click(screen.getByRole('button', { name: 'Yalova dersi seç' }))
+    await userEvent.type(screen.getByPlaceholderText('Kod ya da ad yazın'), 'BSM')
     const listbox = await screen.findByRole('listbox')
     expect(within(listbox).getAllByLabelText('İçeriği yok, isim benzerliği yok')).toHaveLength(1)
   })
