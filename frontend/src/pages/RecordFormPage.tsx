@@ -173,7 +173,8 @@ export default function RecordFormPage() {
   // Plan sınıfa uysun mu: yeni kayıtta ve sınıf değiştirilince evet; açılan kayıtta kayıttaki plan kalır.
   const planFollowsClass = useRef(true)
   const [confirmed, setConfirmed] = useState(false)
-  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
+  // at: 'actions' -> mesaj Kaydet düğmelerinin hemen altında çıkar (düğme sayfanın en altında; üstte çıksa görülmezdi).
+  const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string; at?: 'actions' } | null>(null)
   // Kullanıcının bir kez girip çıktığı alanlar: boş alan, dokunulmadan kırmızı olmasın (yeni form temiz açılsın).
   const [touched, setTouched] = useState<Partial<Record<InfoField, boolean>>>({})
   // Kayıt açılınca ekranda kayıttaki (saklanan) sonuç durur; canlı hesap ancak komisyon bir şeyi değiştirince
@@ -422,13 +423,13 @@ export default function RecordFormPage() {
       }
       // Her kayıt yeniden onay ister: sonraki değişiklikte kutu tekrar işaretlenmeli.
       setConfirmed(false)
-      if (uploadError) setMessage({ type: "error", text: `Kayıt kaydedildi ama belge yüklenemedi: ${uploadError}` })
-      else if (wordError) setMessage({ type: "error", text: `Kayıt kaydedildi ama Word'e aktarılamadı: ${wordError}` })
-      else setMessage({ type: "success", text: thenWord ? "Kayıt kaydedildi ve Word'e aktarıldı." : "Kayıt kaydedildi." })
+      if (uploadError) setMessage({ type: "error", text: `Kayıt kaydedildi ama belge yüklenemedi: ${uploadError}`, at: "actions" })
+      else if (wordError) setMessage({ type: "error", text: `Kayıt kaydedildi ama Word'e aktarılamadı: ${wordError}`, at: "actions" })
+      else setMessage({ type: "success", text: thenWord ? "Kayıt kaydedildi ve Word'e aktarıldı." : "Kayıt kaydedildi.", at: "actions" })
       // Yeni kayıt açıldıysa adres kaydın adresine çevrilir (yenilenince aynı kayıt açılsın).
       if (!record) navigate(`/kayitlar/${saved.id}`, { replace: true })
     } catch (e) {
-      setMessage({ type: 'error', text: (e as Error).message })
+      setMessage({ type: 'error', text: (e as Error).message, at: 'actions' })
     }
   }
 
@@ -437,9 +438,9 @@ export default function RecordFormPage() {
     setMessage(null)
     try {
       setRecord(await api<Detail>(`/api/records/${record.id}/${action}`, { method: 'POST' }))
-      setMessage({ type: 'success', text: action === 'cancel' ? 'Kayıt iptal edildi.' : 'İptal geri alındı.' })
+      setMessage({ type: 'success', text: action === 'cancel' ? 'Kayıt iptal edildi.' : 'İptal geri alındı.', at: 'actions' })
     } catch (e) {
-      setMessage({ type: 'error', text: (e as Error).message })
+      setMessage({ type: 'error', text: (e as Error).message, at: 'actions' })
     }
   }
 
@@ -479,7 +480,7 @@ export default function RecordFormPage() {
       <PlacementPanel placement={placement} chosen={chosen} warning={classWarningText} disabled={readOnly}
         onChooseSuggested={() => suggestedChoice && chooseClass(suggestedChoice)} />
 
-      {message && (
+      {message && message.at !== 'actions' && (
         <Alert severity={message.type} sx={{ mb: 2 }} onClose={() => setMessage(null)}>
           {message.text}
         </Alert>
@@ -667,6 +668,11 @@ export default function RecordFormPage() {
           )}
           {cancelled && <Button onClick={() => changeStatus('restore')}>İptali geri al</Button>}
         </Box>
+        {message && message.at === 'actions' && (
+          <Alert severity={message.type} sx={{ mt: 2 }} onClose={() => setMessage(null)}>
+            {message.text}
+          </Alert>
+        )}
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           Onay kutusu işaretlenmeden kayıt yapılamaz ve Word çıktısı alınamaz. Word'e sadece &quot;Sayılır&quot; tiki işaretli
           eşleştirmeler girer.
