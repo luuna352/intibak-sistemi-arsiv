@@ -446,13 +446,14 @@ yapıldıktan sonraki durumdur.
 | DP-03 | Kod kutusuna `isg 101` | `İSG 101` (Türkçe büyük harf) | Küçük kalıyor | ✅ `a3e9dfc` |
 | DP-04 | API ile kod `isg101` | `İSG101` kaydedilir (Excel'den gelen küçük kod da) | Küçük kaydediliyor | ✅ `a3e9dfc` |
 | DP-05 | 1. sınıf sekmesinde yarıyıl listesi | Sadece 1 ve 2 | 1–8 ve Havuz | ✅ `678499a` |
-| DP-06 | Seçmeli havuzları sekmesinde yarıyıl listesi | Sadece Havuz | 1–8 ve Havuz | ✅ `678499a` |
+| DP-06 | Seçmeli havuzları sekmesinde yarıyıl listesi | Sadece Havuz | 1–8 ve Havuz | ✅ `678499a`; `d5e54cc` sonra seçmeli sekmelerinde yarıyıl yerine "Tür" kutusu (Teknik / Sosyal) geldi |
 | DP-07 | İçerik sütunu | İçerik varsa "N konu" konuları açar, yoksa "İçerik yok"; düzenleme penceresi yok | "Ekle" / "N konu" düzenleme penceresi açıyor | ✅ `73f02f3` |
 | DP-12 | Kod kutusunda Enter | Plan kaydedilir ("2025-2026 planı kaydedildi."); düğmenin adı "Güncelle" | "Kaydet"e basmak gerekiyor | ✅ `f0df85d` |
 | DP-08 | API ile yarıyıl 9 | 400 "yarıyıl 1 ile 8 arasında olmalı" | 400 | ✅ |
 | DP-09 | Aynı plan ve yarıyılda aynı kod | 400 | Kabul | ❓ S9: mevcut planda BSM4XX yer tutucuları ve İME gruplarındaki BSM492, STJ401 tekrar ediyor |
-| DP-10 | "Grup" sütunu sadece seçmeli havuzunda | 1–4. sınıfta Grup yok | Her sekmede var | ❓ S10: 8. yarıyılda İME'ye gidenler / gitmeyenler grubu var |
-| DP-11 | Seçmeli havuzu Teknik / Sosyal | İki ayrı havuz | Grup adları serbest ("5-6. yarıyıl teknik seçmeli", "sosyal seçmeli", "üniversite seçmeli") | ❓ S10 |
+| DP-10 | "Grup" sütunu | Sekmedeki derslerin hiçbirinde grup yoksa Grup sütunu görünmez; grup verisi silinmez | Her sekmede var | ✅ `7f3bee1` 1–3. sınıfta yok; 4. sınıfta (İME grupları) ve seçmeli sekmelerinde var. S10 |
+| DP-11 | Seçmeli havuzu Teknik / Sosyal | İki ayrı sekme; tür veritabanında | Grup adları serbest ("5-6. yarıyıl teknik seçmeli", "sosyal seçmeli", "üniversite seçmeli") | ✅ `1e69b33` V22 test veritabanında: 2021 planı 44 teknik / 48 sosyal, 2025 planı 48 / 48, yarıyıl derslerinde tür yok. `d5e54cc` SSD101'in türü Teknik yapılınca Teknik sekmesine geçti, kaydedildi, veritabanında TEKNIK; sonra geri alındı. S10 |
+| DP-13 | 1366 px genişlikte (laptop) bütün sekmeler | Tablo sağa kaymaz; Ders adı kalan yeri alır; başlıklar büyük, kalın, renkli zeminli | Tablo ~1500 px, sağa kayıyor; başlıklar küçük | ✅ `7f3bee1`, `d5e54cc`: 1–4. sınıf ve iki seçmeli sekmesinde kayma yok, seçim kutularında kesilen yazı yok, toplamlar sütunlarının altında |
 
 **Tarih: kayıt tarihi** (`registrationDate`):
 
@@ -880,11 +881,11 @@ Element'ler `getByRole`, `getByLabelText` ile bulunur (`getByTestId` son çare).
 | FE-C-08 | Form | "Kontrol ettim / Onaylıyorum" işaretlenmeden "Kaydet" pasif ya da uyarı | | ✅ düğmeler pasif, sunucu da reddediyor |
 | FE-C-09 | Form | Ders eklenip çıkarılınca toplam kredi ve sınıf **sayfa yenilemeden** güncellenir | İstek 1 ve 4 | ⬜ |
 | FE-C-10 | Form | Yazarken her tuşta istek atılmaz (debounce); son yazılanın sonucu görünür (eski cevap yenisini ezmez) | `a81a292` "responsive while typing" düzeltmesinin regression testi | ⬜ |
-| FE-C-11 | CourseBoard | Otomatik eşleştirme **sadece düğmeyle** çalışır, yazarken çalışmaz | ✅ (kontrol et) |
-| FE-C-12 | CourseBoard | Komisyonun sildiği satır "Otomatik eşleştir"e tekrar basmadan geri gelmez | ⬜ |
-| FE-C-13 | CourseBoard | Kural 5b: içeriksiz ve adı eşleşmeyen Yalova dersinin yanında kırmızı ünlem | ✅ (kontrol et) |
-| FE-C-14 | MatchTable | "Sayıldı mı?" komisyon dokunana kadar sistemin önerisini izler, dokununca izlemez | ⬜ |
-| FE-C-15 | MatchTable | Uyarı ve eksik bilgi farklı görünür (uyarı engellemez, eksik bilgi engeller) | ⬜ |
+| FE-C-11 | MatchBoard | Otomatik eşleştirme **sadece düğmeyle** çalışır, yazarken çalışmaz | ✅ `71cf44b` MatchBoard.test |
+| FE-C-12 | MatchBoard | Komisyonun sildiği satır "Otomatik eşleştir"e tekrar basmadan geri gelmez | ⬜ |
+| FE-C-13 | MatchBoard | Kural 5b: içeriksiz ve adı eşleşmeyen Yalova dersinin yanında kırmızı ünlem | ✅ `71cf44b` MatchBoard.test, test sitesinde listede ve seçilen dersin etiketinde |
+| FE-C-14 | MatchBoard | "Sayıldı mı?" komisyon dokunana kadar sistemin önerisini izler, dokununca izlemez | ⬜ |
+| FE-C-15 | MatchBoard | Uyarı ve eksik bilgi farklı görünür (uyarı engellemez, eksik bilgi engeller) | ⬜ |
 | FE-C-16 | Not tabloları | Kaydetmeden başka tabloya geçince "Değişiklikler kaybolacak" uyarısı | İstek 5 | ✅ (GT-17, GT-18) |
 | FE-C-17 | Not tabloları | Aralık kutusuna harf yazılamaz | İstek 5 | ✅ anında kırmızı uyarı, kaydedilmez (GT-15) |
 | FE-C-18 | Ders planları | `bsm` yazınca `BSM` olur | İstek 3 | ✅ (DP-03) |
@@ -893,6 +894,7 @@ Element'ler `getByRole`, `getByLabelText` ile bulunur (`getByTestId` son çare).
 | FE-C-21 | Aktif yıl | 2026 girilince "2026-2027" görünür; sınıf → başlama yılı → plan tablosu doğru | Ayrıntı: AY-09…AY-19 | ✅ |
 | FE-C-22 | Kayıt listesi | Başlığa tıklayınca sıralama, çift tıklayınca açma, iptal edilenler varsayılan gizli | | ⬜ |
 | FE-C-23 | Büyük kayıt | 200 dersli kayıt açılınca sayfa donmaz | `c4ddaf8` düzeltmesinin regression testi | ⬜ |
+| FE-C-24 | MatchBoard | Aynı Yalova dersi ikinci bir derse seçilince iki ders tek satırda birleşir (çoğa-bir); "Satırdan ayır" ayırır; kayıt yeniden açılınca birleşik satır yerinde | 3.1 | ✅ `71cf44b` MatchBoard.test; test sitesinde Programming I + Programming Lab → BSM151, ayrılıp yeniden birleşti, kaydedildi |
 
 ### 9.3 API mock'u
 

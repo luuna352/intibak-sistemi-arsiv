@@ -14,9 +14,9 @@ Yol haritasında 32 adım var.
 
 | Durum | Sayı | Adımlar |
 |---|---|---|
-| ✅ Bitti ve test sitesinde denendi | 11 | 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6 |
-| 🔶 Yarım | 2 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, S10, sonraya) |
-| ⬜ Başlanmadı | 19 | 0.3, 0.4, 0.5, 1.6, 2.4, 3.1–3.6, 4.1–4.3, 5.1–5.5 |
+| ✅ Bitti ve test sitesinde denendi | 12 | 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1 |
+| 🔶 Yarım | 2 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, sonraya) |
+| ⬜ Başlanmadı | 18 | 0.3, 0.4, 0.5, 1.6, 2.4, 3.2–3.6, 4.1–4.3, 5.1–5.5 |
 
 Çalışma şekli:
 - Her ekran test sitesinde (frontend 5176, backend 8081, test veritabanı `intibak_sistemi_test`) baştan sona denenir.
@@ -53,14 +53,20 @@ Yol haritasında 32 adım var.
 - Düğmenin adı "Excel'den İçeri Aktar" oldu. "Excel'e aktar" düğmesi kalktı.
 - Aşağı kaydırınca sütun başlıkları üstte sabit kalır.
 - Ders kodu yazılırken büyük harfe çevrilir (`isg` → `İSG`). Sunucu da büyük harfle kaydeder.
-- Her sınıf sekmesinde sadece o sınıfın dönemleri seçilebilir (1. sınıf: 1 ve 2). Havuz sekmesinde sadece "Havuz".
+- Her sınıf sekmesinde sadece o sınıfın dönemleri seçilebilir (1. sınıf: 1 ve 2).
+- Tablo laptop ekranında (1366 px) sağa kaymadan sığar. Küçük kutular dar, kalan yeri Ders adı alır. Üstte sabit
+  duran başlıklar büyük, kalın ve renkli zeminli; T ve U'nun üzerine gelince "Teorik saat", "Uygulama saati" yazar.
+- "Grup" sütunu sadece o sekmedeki derslerden birinde grup yazılıysa görünür: 1–3. sınıfta yok, 4. sınıfta (İME'ye
+  gidenler / gitmeyenler) ve seçmeli sekmelerinde var. Sadece ekranda gizlenir, grup verisi kalır.
+- Seçmeli havuzu iki sekmeye ayrıldı: "Teknik seçmeliler" ve "Sosyal seçmeliler". Her havuz dersinin türü
+  veritabanında tutulur (V22, `plan_course.elective_type`). Mevcut dersler grup adından doldu: adında "teknik"
+  geçen havuz teknik, diğerleri ("sosyal seçmeli" ve 2025-2026'daki "üniversite seçmeli", aynı SSD dersleri) sosyal.
+  Excel yüklenirken de aynı kural uygulanır. Seçmeli sekmesinde yarıyıl yerine "Tür" kutusu var; tür değişince ders
+  öbür sekmeye geçer. Ana veritabanına bu dal çalışan siteye alındığında eklenir.
 - Ders içeriği bu ekranda düzenlenmez, sadece gösterilir. İçerik belgesinden yükleme duruyor.
 - T, U, Kredi, AKTS kutuları negatif, 999.9'dan büyük ya da iki ondalıklı sayıda anında kırmızı olur.
 - Enter ile kaydeder, düğmenin adı "Güncelle".
-- **Kalan:**
-  - aynı plan ve dönemde aynı kod (S9),
-  - "Grup" sütunu sadece seçmelide (S10),
-  - Teknik / Sosyal seçmeli ayrımı (S10).
+- **Kalan:** aynı plan ve dönemde aynı kod (S9).
 
 ### 1.7 Ayarlarda kaydetme ✅
 Kullanıcılar, Aktif yıl, Not tabloları ve Ders planları ekranlarında Enter kaydeder ve düğmenin adı "Güncelle".
@@ -137,12 +143,21 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 - Yeni Word alınınca kayıt tekrar kilitlenir. Eski Word'ler arşivde kalır.
 - Veritabanına yeni tablo eklendi (V20, `intibak_unlock`). Ana veritabanına bu dal çalışan siteye alındığında eklenir.
 
+### 3.1 Eşleştirme ekranı Word düzeninde ✅
+- Soldaki ders listesi ve alttaki ayrı eşleştirme listesi kalktı. Her satırda solda öğrencinin aldığı ders, tam
+  karşısında Yalova dersi var.
+- Yalova dersi, kutuya tıklayıp kodu ya da adı yazılarak seçilir.
+- Aynı Yalova dersi ikinci bir derse seçilince iki ders tek satırda birleşir (çoğa-bir). Listede o ders için
+  "… satırında, seçilirse birleşir" yazar. "Satırdan ayır" birleşik satırdan bir dersi ayırır.
+- Seçilen sınıfın planında olmayan Yalova dersi satırda turuncu uyarıyla gösterilir (A18 kapandı).
+- Planda iki grupta duran aynı ders (BSM492, STJ-401) listede bir kez çıkar.
+
 ### Testler
 - API ile ve ekranda denendi:
   - GT-01…19 (not tabloları),
-  - DP-01…12 (ders planları),
+  - DP-01…13 (ders planları),
   - NUM-01…08, LEN-11…14,
-  - TC-01…13, DT-01…03, FE-C-04…08, FE-C-16…19.
+  - TC-01…13, DT-01…03, FE-C-04…08, FE-C-11, FE-C-13, FE-C-16…19, FE-C-24.
 - Yeni birim testleri:
   - Excel'de kredi hücresine yazı (UP-21),
   - 1000 satır sınırı (LEN-15).
@@ -157,7 +172,7 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 | 0.5 | Bütün ekranlar için ortak uyarı yapısı; bozuk JSON ve tarih için Türkçe hata mesajı | Sırası gelmedi |
 | 1.6 | Üniversite / fakülte / bölüm listesi | Sırası gelmedi; kaynak: açık kaynak, ör. YÖK Atlas (S4) |
 | 2.4 | Üniversite / fakülte / bölüm yazarak aranır | 1.6'ya bağlı |
-| 3.1–3.4 | Eşleştirme ekranının Word formu gibi karşılıklı satırlarla yeniden yapılması, otomatik tamamlama, onay tiki, üstte sabit kredi/sınıf paneli | Sırası gelmedi (en büyük iş) |
+| 3.2–3.4 | Otomatik tamamlama (kod başından arama, boşken liste açılmaz), onay tiki, üstte sabit kredi/sınıf paneli | Sıradaki iş |
 | 3.5 | Kredi uyumu: karşı dersin kredisi yarısından azsa satır kırmızı (S1 geçici); engellenmez, karar komisyonda (S2) | Sırası gelmedi |
 | 3.6 | Eşleştirme kuralları ve not çevirme testleri | Sırası gelmedi |
 | 4.1–4.3 | Sol üst menü, yenilemeden güncelleme, aynı anda düzenleme / oturum / çift tıklama | Sırası gelmedi |
@@ -174,9 +189,10 @@ Sonraya bırakılanlar (küçük işlerle birlikte bakılacak):
 - **S5:** test planındaki kitap atıflarının sayfa numaraları kitaplardan doğrulanacak.
 - **S8:** BL, YT, M, YZ, BZ notlarının hesapta nasıl davranacağı.
 - **S9:** aynı planda aynı ders kodunun tekrarı (yer tutucu kodlar, İME grupları).
-- **S10:** "Grup" sütunu ve Teknik / Sosyal seçmeli ayrımı.
 
 Cevaplananlar:
+- **S10:** "Grup" sütunu sadece dolu olduğu sekmede görünür; İME grupları yerinde kalır. Seçmeliler Teknik / Sosyal
+  diye veritabanında ayrılır; "üniversite seçmeli" sosyal sayılır (eski "sosyal seçmeli" ile aynı SSD dersleri).
 - **S2:** Uymayan eşleşme engellenmez. Satır kırmızı olur, uyarı verilir, karar komisyonda kalır.
 - **S3:** Seçilen sınıf krediye göre önerilenden farklıysa kırmızı yazıyla uyarı verilir.
 - **S4:** Elde liste yok. Üniversite / fakülte / bölüm listesi en uygun açık kaynaktan (ör. YÖK Atlas) alınır.
@@ -212,15 +228,14 @@ Cevaplananlar:
 | A14 | UP-21, LEN-15, IT-10 test sitesinde dosya yüklenerek denenmedi (birim testleri var) | 0.3 |
 | A15 | Hazırlık ve bölüm dili formdan ve hesaptan kalktı ama veritabanı kolonları ve API alanları duruyor | Sonra migration ile silinir |
 | A16 | Ad-soyad, üniversite, fakülte / bölüm karakter sınırları (LEN-01…03) test sitesinde denenmedi | 0.3 |
-| A18 | Sınıf değişince plan değişiyor ama eski plandan eşleştirilmiş Yalova dersleri satırlarda kalıyor | 3.x eşleştirme ekranında |
 
 ## Sıradaki işler
 
 Sırayla:
-1. 3.1–3.4 ve 3.6 (eşleştirme ekranı).
+1. 3.2–3.4 ve 3.6 (eşleştirme ekranı).
 2. 4.x (genel arayüz).
 3. 0.3–0.5 (altyapı).
 4. 5.x (sunum ve tez).
-5. Sonraya bırakılan sorular (S5, S8, S9, S10) ve açık kalanlar (A1–A16, A18).
+5. Sonraya bırakılan sorular (S5, S8, S9) ve açık kalanlar (A1–A16).
 
 Sorular cevaplandıkça bekleyen adımlar araya alınır.
