@@ -15,14 +15,18 @@ import { courseNumberError } from '../records/courseNumber'
 import { topicCount, topicsOf, type EditRow } from './planRow'
 
 const NUMBER_LABELS = { theory: 'T', practice: 'U', credit: 'Kredi', ects: 'AKTS' } as const
+// Sayı kutularının genişliği: ders saatleri (T, U) tek-iki haneli; kredi ve AKTS'de ondalık olabilir (7.5).
+const NUMBER_WIDTHS = { theory: 46, practice: 46, credit: 52, ects: 52 } as const
 
-// Konular satırı tablodaki bütün sütunları kaplar (ok + 11 sütun + silme).
+// Konular satırı tablodaki bütün sütunları kaplar (ok + 11 sütun + silme; Grup gizliyse bir eksik).
 const COLUMN_COUNT = 13
 
 type Props = {
   row: EditRow
   // Seçilebilecek yarıyıllar ('' = Havuz): sekmenin sınıfına aittir (1. sınıf: 1 ve 2). Sabit dizi verilmeli (memo).
   semesters: string[]
+  // Grup sütunu: sekmede grubu yazılı ders yoksa gizlenir (sayfa karar verir).
+  showGroup: boolean
   open: boolean
   onChange: (key: number, field: keyof EditRow, value: string) => void
   onToggle: (key: number) => void
@@ -35,7 +39,7 @@ type Props = {
  * yeniden çizilir; seçmeli havuzu gibi kalabalık sekmelerde yazma gecikmesi kalkar. Bunun çalışması için sayfanın
  * verdiği fonksiyonlar (onChange vb.) her çizimde aynı kalmalı (PlansPage'de useCallback).
  */
-function PlanCourseRow({ row: r, semesters, open, onChange, onToggle, onDelete }: Props) {
+function PlanCourseRow({ row: r, semesters, showGroup, open, onChange, onToggle, onDelete }: Props) {
   return (
     // Fragment: ders satırı ve (açıksa) altındaki konular satırı birlikte döner.
     <Fragment>
@@ -52,7 +56,7 @@ function PlanCourseRow({ row: r, semesters, open, onChange, onToggle, onDelete }
             size="small"
             value={r.semester}
             onChange={(e) => onChange(r.key, 'semester', e.target.value)}
-            sx={{ width: 90 }}
+            sx={{ width: 78 }}
           >
             {semesters.map((s) => (
               <MenuItem key={s} value={s}>
@@ -61,14 +65,16 @@ function PlanCourseRow({ row: r, semesters, open, onChange, onToggle, onDelete }
             ))}
           </TextField>
         </TableCell>
-        <TableCell>
-          <TextField
-            size="small"
-            value={r.groupName}
-            onChange={(e) => onChange(r.key, 'groupName', e.target.value)}
-            sx={{ width: 150 }}
-          />
-        </TableCell>
+        {showGroup && (
+          <TableCell>
+            <TextField
+              size="small"
+              value={r.groupName}
+              onChange={(e) => onChange(r.key, 'groupName', e.target.value)}
+              sx={{ width: 140 }}
+            />
+          </TableCell>
+        )}
         <TableCell>
           <TextField
             size="small"
@@ -76,15 +82,15 @@ function PlanCourseRow({ row: r, semesters, open, onChange, onToggle, onDelete }
             placeholder="kod yok"
             // Ders kodu büyük harfle yazılır (bsm -> BSM); Türkçe kuralıyla i -> İ (İSG, AİB gibi kodlar var).
             onChange={(e) => onChange(r.key, 'code', e.target.value.toLocaleUpperCase('tr-TR'))}
-            sx={{ width: 100 }}
+            sx={{ width: 82 }}
           />
         </TableCell>
-        <TableCell>
+        <TableCell className="plan-name">
           <TextField
             size="small"
             value={r.name}
             onChange={(e) => onChange(r.key, 'name', e.target.value)}
-            sx={{ minWidth: 240 }}
+            sx={{ minWidth: 180 }}
             fullWidth
           />
         </TableCell>
@@ -94,7 +100,7 @@ function PlanCourseRow({ row: r, semesters, open, onChange, onToggle, onDelete }
             size="small"
             value={r.zs}
             onChange={(e) => onChange(r.key, 'zs', e.target.value)}
-            sx={{ width: 64 }}
+            sx={{ width: 54 }}
           >
             <MenuItem value="Z">Z</MenuItem>
             <MenuItem value="S">S</MenuItem>
@@ -106,7 +112,7 @@ function PlanCourseRow({ row: r, semesters, open, onChange, onToggle, onDelete }
             size="small"
             value={r.language}
             onChange={(e) => onChange(r.key, 'language', e.target.value)}
-            sx={{ width: 72 }}
+            sx={{ width: 68 }}
           >
             <MenuItem value="TR">TR</MenuItem>
             <MenuItem value="EN">EN</MenuItem>
@@ -121,7 +127,7 @@ function PlanCourseRow({ row: r, semesters, open, onChange, onToggle, onDelete }
               error={!!courseNumberError(r[field])}
               slotProps={{ htmlInput: { 'aria-label': NUMBER_LABELS[field], title: courseNumberError(r[field]) ?? undefined } }}
               onChange={(e) => onChange(r.key, field, e.target.value)}
-              sx={{ width: 64 }}
+              sx={{ width: NUMBER_WIDTHS[field] }}
             />
           </TableCell>
         ))}
@@ -147,7 +153,7 @@ function PlanCourseRow({ row: r, semesters, open, onChange, onToggle, onDelete }
       {open && (
         // Konular satırı: bütün sütunları kaplar, konular numaralı liste (salt okunur).
         <TableRow sx={{ bgcolor: 'action.hover' }}>
-          <TableCell colSpan={COLUMN_COUNT}>
+          <TableCell colSpan={showGroup ? COLUMN_COUNT : COLUMN_COUNT - 1}>
             {topicCount(r.content) === 0 ? (
               <Typography variant="body2" color="text.secondary">
                 İçerik girilmemiş.

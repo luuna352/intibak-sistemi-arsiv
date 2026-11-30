@@ -20,7 +20,7 @@ function Harness({ semesters = ['1', '2'], content = '' }: { semesters?: string[
   return (
     <Table>
       <TableBody>
-        <PlanCourseRow row={row} semesters={semesters} open={open} onToggle={() => setOpen(!open)} onDelete={vi.fn()}
+        <PlanCourseRow row={row} semesters={semesters} showGroup open={open} onToggle={() => setOpen(!open)} onDelete={vi.fn()}
           onChange={(_, field, value) => setRow((r) => ({ ...r, [field]: value }))} />
       </TableBody>
     </Table>

@@ -17,6 +17,7 @@ import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import Tabs from '@mui/material/Tabs'
 import TextField from '@mui/material/TextField'
+import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { api } from '../api/client'
 import ContentImportDialog, { type ContentProposal } from '../curriculum/ContentImportDialog'
@@ -103,6 +104,27 @@ type Total = { title: string; t: number; u: number; credit: number; ects: number
 // + o grubun dersleri.
 // En sonda sınıfın (yılın) toplamı: iki yarıyılın toplamı. Bir yarıyılda birden çok grup varsa her bileşim için
 // ayrı yıl toplamı çıkar (örn. 7. yarıyıl + 8. yarıyıl İME'ye gidenler).
+// Plan tablosunun görünümü: sağa kaydırmadan sığsın diye hücre boşlukları dar; üstte sabit kalan başlıklar büyük,
+// kalın ve renkli zeminli (aşağı kaydırınca satırlarla karışmasın; zemin opak olmalı, altından satır görünmesin).
+// Sütunlar kutuları kadar dar kalır (width 1%), artan genişliğin hepsini Ders adı sütunu alır (plan-name).
+const PLAN_TABLE_SX = {
+  '& .MuiTableCell-root': { px: 0.5, width: '1%' },
+  '& .MuiTableCell-root.plan-name': { width: 'auto' },
+  '& .MuiTableBody-root .MuiTableCell-root': { py: 0.5 },
+  '& .MuiOutlinedInput-input:not(.MuiSelect-select)': { px: 1 },
+  '& .MuiSelect-select': { pl: 1 },
+  '& .MuiTableHead-root .MuiTableCell-root': {
+    fontWeight: 700,
+    fontSize: '0.95rem',
+    color: 'text.primary',
+    bgcolor: '#dce7f1',
+    borderBottom: 2,
+    borderBottomColor: 'primary.main',
+    whiteSpace: 'nowrap',
+    py: 1.25,
+  },
+} as const
+
 function semesterTotals(rows: EditRow[], tab: TabKey): Total[] {
   if (tab === 'S') return []
   const totals: Total[] = []
@@ -328,6 +350,9 @@ export default function PlansPage() {
   const uploadYearNumber = parseInt(uploadYear, 10)
   const replacing = plans.find((p) => p.startYear === uploadYearNumber)
   const visible = rows.filter((r) => tabOf(r) === tab)
+  // Grup sütunu sadece bu sekmede grubu yazılı bir ders varsa görünür (örn. 8. yarıyıl İME grupları, seçmeli havuzları).
+  // Sadece ekranda gizlenir; grup verisi olduğu gibi kalır ve kaydedilir.
+  const showGroup = visible.some((r) => r.groupName.trim() !== '')
   const totals = semesterTotals(rows, tab)
 
   return (
@@ -405,18 +430,26 @@ export default function PlansPage() {
           {/* Uzun listede aşağı kaydırınca sütun başlıkları (Kod, Ders adı, Kredi, AKTS ...) üstte sabit kalır:
               kaydırma tablonun kendi kutusunda olur. */}
           <Paper sx={{ overflow: 'auto', maxHeight: '70vh', mb: 2 }}>
-            <Table size="small" stickyHeader>
+            <Table size="small" stickyHeader sx={PLAN_TABLE_SX}>
               <TableHead>
                 <TableRow>
                   <TableCell padding="checkbox" />
                   <TableCell>Yarıyıl</TableCell>
-                  <TableCell>Grup</TableCell>
+                  {showGroup && <TableCell>Grup</TableCell>}
                   <TableCell>Kod</TableCell>
-                  <TableCell>Ders adı</TableCell>
+                  <TableCell className="plan-name">Ders adı</TableCell>
                   <TableCell>Z/S</TableCell>
                   <TableCell>Dil</TableCell>
-                  <TableCell>T</TableCell>
-                  <TableCell>U</TableCell>
+                  <TableCell>
+                    <Tooltip title="Teorik saat">
+                      <span>T</span>
+                    </Tooltip>
+                  </TableCell>
+                  <TableCell>
+                    <Tooltip title="Uygulama saati">
+                      <span>U</span>
+                    </Tooltip>
+                  </TableCell>
                   <TableCell>Kredi</TableCell>
                   <TableCell>AKTS</TableCell>
                   <TableCell>İçerik</TableCell>
@@ -425,7 +458,7 @@ export default function PlansPage() {
               </TableHead>
               <TableBody>
                 {visible.map((r) => (
-                  <PlanCourseRow key={r.key} row={r} semesters={SEMESTERS[tab]} open={openKeys.has(r.key)} onChange={updateRow}
+                  <PlanCourseRow key={r.key} row={r} semesters={SEMESTERS[tab]} showGroup={showGroup} open={openKeys.has(r.key)} onChange={updateRow}
                     onToggle={toggleOpen} onDelete={deleteRow} />
                 ))}
               </TableBody>
@@ -433,7 +466,7 @@ export default function PlansPage() {
                 <TableFooter>
                   {totals.map((t) => (
                     <TableRow key={t.title} sx={{ bgcolor: 'action.hover' }}>
-                      <TableCell colSpan={7} sx={{ fontWeight: 'bold', color: 'text.primary' }}>
+                      <TableCell colSpan={showGroup ? 7 : 6} sx={{ fontWeight: 'bold', color: 'text.primary' }}>
                         {t.title}
                       </TableCell>
                       {[t.t, t.u, t.credit, t.ects].map((n, i) => (
