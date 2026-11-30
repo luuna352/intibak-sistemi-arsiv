@@ -9,6 +9,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 
+import org.apache.poi.util.LocaleUtil;
 import org.apache.poi.xwpf.extractor.XWPFWordExtractor;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.apache.poi.xwpf.usermodel.XWPFTable;
@@ -46,10 +47,16 @@ class WordFormExporterTest {
     }
 
     // Belgenin yazısı. Şablonun üst bilgisi "büyük harf" biçimli, okuyucu onu büyük harfle verir; karşılaştırma
-    // bu yüzden büyük harfle yapılır.
+    // bu yüzden büyük harfle yapılır. Okuyucu (POI) bu biçimi bilgisayarın diliyle büyütür; Türkçe olmayan bir
+    // bilgisayarda (ör. GitHub'ın Linux makinesi) "i" → "I" olurdu. Word belgeyi Türkçe gösterdiği için burada da
+    // Türkçe verilir.
     private static String text(XWPFDocument doc) throws IOException {
+        Locale before = LocaleUtil.getUserLocale();
+        LocaleUtil.setUserLocale(TR);
         try (XWPFWordExtractor extractor = new XWPFWordExtractor(doc)) {
             return extractor.getText().toUpperCase(TR);
+        } finally {
+            LocaleUtil.setUserLocale(before);
         }
     }
 
