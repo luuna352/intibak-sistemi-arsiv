@@ -884,7 +884,7 @@ Element'ler `getByRole`, `getByLabelText` ile bulunur (`getByTestId` son çare).
 | FE-C-11 | MatchBoard | Otomatik eşleştirme **sadece düğmeyle** çalışır, yazarken çalışmaz | ✅ `71cf44b` MatchBoard.test |
 | FE-C-12 | MatchBoard | Komisyonun sildiği satır "Otomatik eşleştir"e tekrar basmadan geri gelmez | ⬜ |
 | FE-C-13 | MatchBoard | Kural 5b: içeriksiz ve adı eşleşmeyen Yalova dersinin yanında kırmızı ünlem | ✅ `71cf44b` MatchBoard.test, test sitesinde listede ve seçilen dersin etiketinde |
-| FE-C-14 | MatchBoard | "Sayıldı mı?" komisyon dokunana kadar sistemin önerisini izler, dokununca izlemez | ⬜ |
+| FE-C-14 | MatchBoard | "Sayılır" tiki komisyon dokunana kadar sistemin önerisini izler, dokununca izlemez | 3.3 | ✅ `66e8428` MatchBoard.test, records.test; test sitesinde Türk Dili 1 → TDB101: not 40 (FD) → tik boşaldı, 85 → tik geldi, tike tıklayıp not 90 yapılınca tik boş kaldı |
 | FE-C-15 | MatchBoard | Uyarı ve eksik bilgi farklı görünür (uyarı engellemez, eksik bilgi engeller) | ⬜ |
 | FE-C-16 | Not tabloları | Kaydetmeden başka tabloya geçince "Değişiklikler kaybolacak" uyarısı | İstek 5 | ✅ (GT-17, GT-18) |
 | FE-C-17 | Not tabloları | Aralık kutusuna harf yazılamaz | İstek 5 | ✅ anında kırmızı uyarı, kaydedilmez (GT-15) |
