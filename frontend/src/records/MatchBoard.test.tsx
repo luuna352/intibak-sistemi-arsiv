@@ -55,6 +55,38 @@ describe('MatchBoard', () => {
     expect(screen.getByText('FIZ101 Fizik I')).toBeInTheDocument()
   })
 
+  it('komisyonun kaldırdığı eşleştirme "Otomatik eşleştir"e basılmadan geri gelmez (FE-C-12)', async () => {
+    render(<Board initial={[source('Fizik I'), source('Kimya')]} courses={[plan('FIZ101', 'Fizik I')]} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Otomatik eşleştir (1)' }))
+    expect(lastMatches).toHaveLength(1)
+    // Yalova dersini kutudan sil (kutuyu açıp geri silme tuşu).
+    await userEvent.click(screen.getAllByRole('button', { name: 'Yalova dersi seç' })[0])
+    await userEvent.type(screen.getByPlaceholderText('Kod ya da ad yazın'), '{Backspace}')
+    expect(lastMatches).toHaveLength(0)
+    // Başka bir alan değişse de eşleştirme kendiliğinden geri gelmez; sadece düğme yeniden etkin olur.
+    await userEvent.type(screen.getAllByRole('textbox', { name: 'Not' })[1], '85')
+    expect(lastMatches).toHaveLength(0)
+    expect(screen.getByRole('button', { name: 'Otomatik eşleştir (1)' })).toBeEnabled()
+  })
+
+  it('eksik bilgi kırmızı "sayılamaz", kural uyarısı sarı "öneri" olarak ayrı görünür (FE-C-15)', async () => {
+    const base: MatchView = { counted: true, incoming: [], yalova: [], grade: null, yalovaCredit: 3, problems: [],
+      warnings: [], suggestCounted: true, basis: 'SAME_NAME', basisLabel: null, contentPercent: null, creditWarning: null }
+    const missing = { ...base, problems: ['Fizik I: not girilmedi.'], suggestCounted: false }
+    const { rerender } = render(<Board initial={[source('Fizik I')]} courses={[plan('FIZ101', 'Fizik I')]}
+      results={[missing]} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Otomatik eşleştir (1)' }))
+    const problem = screen.getByText(/Bu satır bu haliyle sayılamaz \(eksik bilgi\): Fizik I: not girilmedi\./)
+    expect(problem.closest('.MuiAlert-root')).toHaveClass('MuiAlert-colorError')
+
+    const rule = { ...base, grade: 'FF' as const, warnings: ['Başarısız not (FF) ile ders muaf sayılmaz.'],
+      suggestCounted: false }
+    rerender(<Board initial={[source('Fizik I')]} courses={[plan('FIZ101', 'Fizik I')]} results={[rule]} />)
+    expect(screen.queryByText(/eksik bilgi/)).not.toBeInTheDocument()
+    const warning = await screen.findByText(/Kurala göre sayılmaz önerisi: Başarısız not \(FF\)/)
+    expect(warning.closest('.MuiAlert-root')).not.toHaveClass('MuiAlert-colorError')
+  })
+
   it('Yalova dersi kod yazılarak seçilir; konuları plandan gelir', async () => {
     render(<Board initial={[source('Algoritmalar')]} courses={[plan('BSM101', 'Programlamaya Giriş', 'Döngüler')]} />)
     await pick(0, 'BSM', /BSM101 Programlamaya Giriş/)
