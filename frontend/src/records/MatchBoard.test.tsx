@@ -6,7 +6,7 @@ import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import MatchBoard from './MatchBoard'
-import type { EditMatch } from './records'
+import type { EditMatch, MatchView } from './records'
 import { emptySource, type EditSource, type PlanCourse } from './sourceCourses'
 
 const plan = (code: string, name: string, content: string | null = null): PlanCourse => ({
@@ -16,7 +16,7 @@ const plan = (code: string, name: string, content: string | null = null): PlanCo
 // Son çizimdeki eşleştirmeler (test sonuca bakabilsin).
 let lastMatches: EditMatch[] = []
 
-function Board({ initial, courses }: { initial: EditSource[]; courses: PlanCourse[] }) {
+function Board({ initial, courses, results = [] }: { initial: EditSource[]; courses: PlanCourse[]; results?: MatchView[] }) {
   const [sources, setSources] = useState(initial)
   const [matches, setMatches] = useState<EditMatch[]>([])
   useEffect(() => {
@@ -24,7 +24,7 @@ function Board({ initial, courses }: { initial: EditSource[]; courses: PlanCours
   }, [matches])
   return (
     <MatchBoard sources={sources} onSourcesChange={setSources} matches={matches} onMatchesChange={setMatches}
-      results={[]} planCourses={courses} sections={[]} disabled={false} />
+      results={results} planCourses={courses} sections={[]} disabled={false} />
   )
 }
 
@@ -72,6 +72,19 @@ describe('MatchBoard', () => {
     await userEvent.click(tick)
     expect(tick).not.toBeChecked()
     expect(lastMatches[0]).toMatchObject({ counted: false, countedTouched: true })
+  })
+
+  it('kredi uyumsuz satır kırmızı olur ve uyarı yazar; tik yine işaretli kalır (3.5, DT-E7)', async () => {
+    const warning = 'Kredi uyumsuz: gelen derslerin toplam kredisi (1), Yalova derslerinin toplam kredisinin (4) yarısından az.'
+    const result: MatchView = { counted: true, incoming: [], yalova: [], grade: 'BA', yalovaCredit: 4, problems: [],
+      warnings: [], suggestCounted: true, basis: 'SAME_NAME', basisLabel: null, contentPercent: null, creditWarning: warning }
+    const { container } = render(<Board initial={[source('Algoritmalar')]} courses={[plan('BSM101', 'Algoritmalar')]}
+      results={[result]} />)
+    expect(container.querySelector('[data-credit-warning]')).toBeNull()
+    await pick(0, 'BSM', /BSM101/)
+    expect(screen.getByText(/Kredi uyumsuz: .* Kayıt engellenmez; karar komisyonundur\./)).toBeInTheDocument()
+    expect(container.querySelector('[data-credit-warning]')).not.toBeNull()
+    expect(screen.getByRole('checkbox', { name: 'Sayılır' })).toBeChecked()
   })
 
   it('aynı Yalova dersi ikinci derse seçilince iki ders tek satırda birleşir (çoğa-bir)', async () => {

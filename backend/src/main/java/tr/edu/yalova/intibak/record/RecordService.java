@@ -104,7 +104,7 @@ public class RecordService {
      */
     public record MatchView(boolean counted, List<CourseView> incoming, List<CourseView> yalova, YalovaGrade grade,
             BigDecimal yalovaCredit, List<String> problems, List<String> warnings, boolean suggestCounted,
-            MatchBasis basis, String basisLabel, Integer contentPercent) {
+            MatchBasis basis, String basisLabel, Integer contentPercent, String creditWarning) {
     }
 
     /** Formun hesap kısmı: satırların sonucu ve yerleşim (sayılan kredi, sınıf, dönem, gerekçe). */
@@ -835,7 +835,7 @@ public class RecordService {
             List<CourseView> yalova = in.yalova().stream().map(c -> view(c, null, new Link(null, null))).toList();
             views.add(new MatchView(in.counted(), incoming, yalova, r.grade(), r.yalovaCredit(), r.problems(),
                     r.warnings(), r.suggestCounted(), r.basis(), r.basis() == null ? null : r.basis().label(),
-                    r.contentPercent()));
+                    r.contentPercent(), r.creditWarning()));
         }
         return new Evaluation(views, result.placement());
     }
@@ -917,7 +917,8 @@ public class RecordService {
                         courses.get(j).getConvertedGrade(), c.topics(), c.source(), c.semester()));
             }
             views.add(new MatchView(v.counted(), incoming, v.yalova(), m.getYalovaGrade(), m.getYalovaCredit(),
-                    v.problems(), v.warnings(), v.suggestCounted(), v.basis(), v.basisLabel(), v.contentPercent()));
+                    v.problems(), v.warnings(), v.suggestCounted(), v.basis(), v.basisLabel(), v.contentPercent(),
+                    v.creditWarning()));
         }
         return new Evaluation(views, placement);
     }

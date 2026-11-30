@@ -242,6 +242,48 @@ class MatchCalculatorTest {
         assertThat(MatchCalculator.place(new BigDecimal("45"), null).classLevel()).isEqualTo(2);
     }
 
+    private static MatchCalculator.CourseIn course(String credit, String ects) {
+        return new MatchCalculator.CourseIn(null, "Ders", credit == null ? null : new BigDecimal(credit),
+                ects == null ? null : new BigDecimal(ects), CourseLanguage.TR, "85");
+    }
+
+    private static String creditCheck(List<MatchCalculator.CourseIn> incoming, List<MatchCalculator.CourseIn> yalova) {
+        return MatchCalculator.creditCheck(new MatchCalculator.MatchIn(true, incoming, yalova));
+    }
+
+    /** Kural 6 (3.5, DT-E7): gelen kredi Yalova kredisinin yarısından azsa uyarı; tam yarısı uyarı vermez. */
+    @Test
+    void creditBelowHalfOfYalovaGivesWarning() {
+        assertThat(creditCheck(List.of(course("2", null)), List.of(course("5", null))))
+                .isEqualTo("Kredi uyumsuz: gelen derslerin toplam kredisi (2), Yalova derslerinin toplam kredisinin (5)"
+                        + " yarısından az.");
+        assertThat(creditCheck(List.of(course("2.5", null)), List.of(course("5", null)))).isNull();
+        assertThat(creditCheck(List.of(course("4", null)), List.of(course("5", null)))).isNull();
+        // Çoğa-bir: iki karşı dersin kredisi toplanır (1 + 2 = 3 ≥ 5 / 2).
+        assertThat(creditCheck(List.of(course("1", null), course("2", null)), List.of(course("5", null)))).isNull();
+    }
+
+    /** Kural 6: bir tarafta kredi yoksa AKTS'ye bakılır; ikisi de eksikse kontrol yapılmaz. */
+    @Test
+    void creditCheckFallsBackToEctsThenSkips() {
+        assertThat(creditCheck(List.of(course(null, "2")), List.of(course("3", "6"))))
+                .isEqualTo("AKTS uyumsuz: gelen derslerin toplam AKTS'si (2), Yalova derslerinin toplam AKTS'sinin (6)"
+                        + " yarısından az.");
+        assertThat(creditCheck(List.of(course(null, "3")), List.of(course("3", "6")))).isNull();
+        assertThat(creditCheck(List.of(course(null, null)), List.of(course("3", "6")))).isNull();
+        assertThat(creditCheck(List.of(), List.of(course("3", "6")))).isNull();
+    }
+
+    /** S2: kredi uyarısı öneriyi değiştirmez (sistem yine "sayılır" der, satır sadece kırmızı olur). */
+    @Test
+    void creditWarningDoesNotChangeSuggestion() {
+        MatchCalculator.MatchResult r = MatchCalculator.evaluate(
+                new MatchCalculator.MatchIn(true, List.of(course("1", "2")), List.of(course("5", "6"))), ROWS);
+        assertThat(r.creditWarning()).startsWith("Kredi uyumsuz");
+        assertThat(r.warnings()).isEmpty();
+        assertThat(r.suggestCounted()).isTrue();
+    }
+
     /** S11: sınıf kuralı Ayarlar'daki türden gelir; yeni bir sabit sınıflı tür kendi sınıf/dönemine yerleşir. */
     @Test
     void fixedTypeFromSettingsPlacesAtItsOwnClass() {

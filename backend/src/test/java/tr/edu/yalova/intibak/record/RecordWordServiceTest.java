@@ -64,7 +64,7 @@ class RecordWordServiceTest {
     private static RecordService.MatchView match(boolean counted, List<RecordService.CourseView> incoming,
             List<RecordService.CourseView> yalova, YalovaGrade grade) {
         return new RecordService.MatchView(counted, incoming, yalova, grade, null, List.of(), List.of(), counted,
-                null, null, null);
+                null, null, null, null);
     }
 
     private static RecordService.Detail detail(Integer decidedClass, List<RecordService.MatchView> matches) {

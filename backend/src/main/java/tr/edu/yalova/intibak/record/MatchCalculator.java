@@ -9,6 +9,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 import tr.edu.yalova.intibak.curriculum.CourseLanguage;
@@ -75,10 +76,12 @@ final class MatchCalculator {
     /**
      * Bir satırın sonucu: her karşı dersin Yalova karşılığı (çevrilemediyse null), satırın birleşik notu,
      * satırdaki Yalova derslerinin kredi toplamı, eksik bilgiler (problems: satır sayılamaz) ve kural önerileri
-     * (warnings: sistem "sayılmaz" önerir, karar komisyonun).
+     * (warnings: sistem "sayılmaz" önerir, karar komisyonun). creditWarning: kredi uyumu (kural 6) tutmuyorsa
+     * uyarı metni; öneriyi değiştirmez, satır kırmızı gösterilir.
      */
     record MatchResult(List<YalovaGrade> incomingGrades, YalovaGrade grade, BigDecimal yalovaCredit,
-            List<String> problems, List<String> warnings, MatchBasis basis, Integer contentPercent) {
+            List<String> problems, List<String> warnings, MatchBasis basis, Integer contentPercent,
+            String creditWarning) {
 
         /** Sistemin önerisi: eksik bilgi ve kural uyarısı yoksa "sayılsın". */
         boolean suggestCounted() {
@@ -177,7 +180,53 @@ final class MatchCalculator {
         BigDecimal yalovaCredit = match.yalova().stream()
                 .map(CourseIn::credit).filter(Objects::nonNull)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
-        return new MatchResult(grades, grade, yalovaCredit, problems, warnings, basis, contentPercent(match));
+        return new MatchResult(grades, grade, yalovaCredit, problems, warnings, basis, contentPercent(match),
+                creditCheck(match));
+    }
+
+    /**
+     * Kural 6, kredi uyumu (S1'in geçici kuralı, 3.5): satırdaki karşı derslerin toplam kredisi, Yalova derslerinin
+     * toplam kredisinin yarısından azsa uyarı metni döner, değilse null. Bir tarafta kredisi girilmemiş ders varsa
+     * AKTS'ye bakılır; AKTS'si de eksikse kontrol yapılmaz. Uyarı kaydı engellemez ve "sayılır" önerisini
+     * değiştirmez (S2): ekranda satır kırmızı olur, karar komisyonundur. Oran S1 cevaplanınca değişebilir.
+     */
+    static String creditCheck(MatchIn match) {
+        if (match.incoming().isEmpty() || match.yalova().isEmpty()) {
+            return null;
+        }
+        BigDecimal incoming = total(match.incoming(), CourseIn::credit);
+        BigDecimal yalova = total(match.yalova(), CourseIn::credit);
+        String unit = "kredi";
+        if (incoming == null || yalova == null) {
+            incoming = total(match.incoming(), CourseIn::ects);
+            yalova = total(match.yalova(), CourseIn::ects);
+            unit = "AKTS";
+        }
+        if (incoming == null || yalova == null || incoming.multiply(BigDecimal.TWO).compareTo(yalova) >= 0) {
+            return null;
+        }
+        String of = unit.equals("kredi") ? "kredisi" : "AKTS'si";
+        String ofThe = unit.equals("kredi") ? "kredisinin" : "AKTS'sinin";
+        return (unit.equals("kredi") ? "Kredi" : "AKTS") + " uyumsuz: gelen derslerin toplam " + of + " ("
+                + plain(incoming) + "), Yalova derslerinin toplam " + ofThe + " (" + plain(yalova)
+                + ") yarısından az.";
+    }
+
+    // Derslerin toplamı; bir dersin değeri girilmemişse null (toplam eksik olur, kontrol için kullanılmaz).
+    private static BigDecimal total(List<CourseIn> courses, Function<CourseIn, BigDecimal> value) {
+        BigDecimal sum = BigDecimal.ZERO;
+        for (CourseIn course : courses) {
+            BigDecimal v = value.apply(course);
+            if (v == null) {
+                return null;
+            }
+            sum = sum.add(v);
+        }
+        return sum;
+    }
+
+    private static String plain(BigDecimal value) {
+        return value.stripTrailingZeros().toPlainString();
     }
 
     /**

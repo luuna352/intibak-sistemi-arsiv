@@ -269,9 +269,13 @@ const BlockRow = memo(function BlockRow(props: BlockProps) {
   const [showContent, setShowContent] = useState<boolean | null>(null)
   const contentShown = m !== null && m.yalova.length > 0 && (showContent ?? r?.basis === 'CONTENT')
   const missingFromPlan = m ? notInPlan(m, planCourses) : []
+  // Kural 6 (3.5): kredi uyumsuzsa satır kırmızı; kayıt engellenmez.
+  const creditWarning = m && m.yalova.length > 0 ? (r?.creditWarning ?? null) : null
 
   return (
-    <Box sx={{ borderBottom: 1, borderColor: 'divider', px: 0.5, py: 0.5 }}>
+    <Box data-credit-warning={creditWarning ? 'true' : undefined}
+      sx={{ borderBottom: 1, borderColor: 'divider', px: 0.5, py: 0.5,
+        ...(creditWarning && { bgcolor: '#fdecea', boxShadow: (t) => `inset 4px 0 0 ${t.palette.error.main}` }) }}>
       <Box sx={{ display: 'grid', gridTemplateColumns: BLOCK_COLUMNS, gap: 1, alignItems: 'start' }}>
         <Box>
           {block.sources.map((s) => (
@@ -339,6 +343,11 @@ const BlockRow = memo(function BlockRow(props: BlockProps) {
         <Alert severity={m.counted ? 'info' : 'warning'} sx={{ mt: 0.5, py: 0 }}>
           Kurala göre sayılmaz önerisi: {r.warnings.join(' ')}
           {m.counted ? ' Komisyon kararıyla sayılıyor.' : ' Komisyon yine de saymak isterse "Sayılır" tikini işaretleyebilir.'}
+        </Alert>
+      )}
+      {creditWarning && (
+        <Alert severity="error" sx={{ mt: 0.5, py: 0 }}>
+          {creditWarning} Kayıt engellenmez; karar komisyonundur.
         </Alert>
       )}
       {contentShown && m && (

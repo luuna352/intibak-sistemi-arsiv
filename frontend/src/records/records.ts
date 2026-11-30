@@ -101,6 +101,9 @@ export type MatchView = {
   basisLabel: string | null
   // İçerik örtüşme yüzdesi: karşılanan / toplam Yalova konusu (konu girilmemişse null). Eşik yok.
   contentPercent: number | null
+  // Kural 6 (3.5): gelen derslerin kredisi (yoksa AKTS'si) Yalova derslerininkinin yarısından azsa uyarı metni.
+  // Öneriyi değiştirmez, kaydı engellemez; satır kırmızı gösterilir, karar komisyonundur.
+  creditWarning: string | null
 }
 
 export type Placement = { countedCredit: number; classLevel: number; semester: number; reason: string }

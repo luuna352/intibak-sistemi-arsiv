@@ -26,6 +26,7 @@ function view(change: Partial<MatchView> = {}): MatchView {
     basis: null,
     basisLabel: null,
     contentPercent: null,
+    creditWarning: null,
     ...change,
   }
 }
