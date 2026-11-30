@@ -1,13 +1,11 @@
-// Öğrencinin ders listesi (transkriptteki bütün dersler) ve iki sütunlu ekranın kuralları: hangi ders hangi
-// eşleştirmede, otomatik eşleştirme (kural 3 ve 4) ve kural 5b işareti. Backend: RecordService.SourceCourse*.
+// Öğrencinin ders listesi (transkriptteki bütün dersler) ve eşleştirme ekranının kuralları: otomatik eşleştirme
+// (kural 3 ve 4) ve kural 5b işareti. Backend: RecordService.SourceCourse*.
 import {
   courseKey,
-  findSection,
   lines,
   newKey,
   toNumber,
   withPlanTopics,
-  type DocumentSection,
   type EditMatch,
   type Language,
   type YalovaCourse,
@@ -128,20 +126,12 @@ export function commonCourse(name: string): { kind: 'DIL' | 'TARIH'; number: str
   return null
 }
 
-/** Listedeki dersin bulunduğu eşleştirme satırlarının numaraları (1'den). */
-export const rowsOfSource = (matches: EditMatch[], key: number) =>
-  matches.flatMap((m, i) => (m.incoming.some((c) => c.sourceKey === key) ? [i + 1] : []))
-
-/** Yalova dersinin bulunduğu eşleştirme satırlarının numaraları (1'den). */
-export const rowsOfYalova = (matches: EditMatch[], c: YalovaCourse) =>
-  matches.flatMap((m, i) => (m.yalova.some((y) => courseKey(y) === courseKey(c)) ? [i + 1] : []))
-
 /** Öğrenci derslerinin sadeleştirilmiş adları (kural 4 kontrolünde her ders için listeyi baştan taramamak için). */
 export const sourceNames = (sources: EditSource[]) =>
   new Set(sources.filter((s) => s.name.trim() !== '').map((s) => normalizeName(s.name)))
 
 /**
- * Kural 5b (iki sütunlu ekran): Yalova dersinin içeriği yok ve öğrencinin listesinde aynı adlı ders yok. Bu ders
+ * Kural 5b (Yalova dersi seçilirken): Yalova dersinin içeriği yok ve öğrencinin listesinde aynı adlı ders yok. Bu ders
  * ne otomatik eşleşir ne içerikle karşılaştırılabilir; yanında kırmızı ünlem gösterilir. names: sourceNames sonucu.
  */
 export const noContentNoName = (c: YalovaCourse, names: Set<string>) =>
@@ -208,28 +198,4 @@ export function sendPlan(sources: EditSource[], matches: EditMatch[]) {
   const list = sourcesToSend(sources, matches)
   const index = new Map(list.map((s, i) => [s.key, i]))
   return { list, indexOf: (key: number) => index.get(key) ?? -1 }
-}
-
-/** Açılır listede ve etiketlerde dersin yazılışı: "FIZ101 Fizik I (1. yy, 3 kr, 5 AKTS, BA)". */
-export function sourceLabel(s: EditSource): string {
-  const details = [
-    s.semester && `${s.semester}. yy`,
-    s.credit && `${s.credit} kr`,
-    s.ects && `${s.ects} AKTS`,
-    s.grade,
-    s.language === 'EN' && 'EN',
-  ].filter(Boolean)
-  return `${s.code ? s.code + ' ' : ''}${s.name || '(adsız)'}${details.length ? ` (${details.join(', ')})` : ''}`
-}
-
-/**
- * Öğrenci dersinin içeriği: bir eşleştirmede yazılmışsa o, yoksa öğrencinin içerik belgesinde dersin adıyla bulunan
- * bölüm (A3), o da yoksa boş metin.
- */
-export function sourceContent(s: EditSource, matches: EditMatch[], sections: DocumentSection[]): string {
-  for (const m of matches) {
-    const c = m.incoming.find((x) => x.sourceKey === s.key && x.content.trim() !== '')
-    if (c) return c.content
-  }
-  return findSection(sections, s.name)?.content ?? ''
 }

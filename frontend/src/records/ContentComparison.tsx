@@ -28,7 +28,7 @@ type Props = {
 /**
  * Kural 5, içerik karşılaştırması: solda karşı dersin içeriği, sağda Yalova dersinin konuları (her satır bir konu).
  * Komisyon karşı dersin içeriğine bakıp her Yalova konusu için "karşılanıyor" kutusunu işaretler. Yüzde =
- * karşılanan / toplam Yalova konusu (backend hesaplar). Sabit eşik yok: kabul kararı "Sayıldı mı?" kutusuyla
+ * karşılanan / toplam Yalova konusu (backend hesaplar). Sabit eşik yok: kabul kararı "Sayıldı" kutusuyla
  * komisyonundur. Ad farklıysa (içerik karşılaştırması gereken satır) bölüm açık gelir; diğerlerinde kapalıdır.
  * Yalova dersi kaldırılırsa konuları da kayda gitmez (sadece seçili derslerin konuları gönderilir).
  */
@@ -151,7 +151,7 @@ export default function ContentComparison({ match, result, sections, sources, on
         </Box>
         <Typography variant="body2" color="text.secondary">
           İşaretli kutu: bu Yalova konusu karşı derste karşılanıyor. Yüzde sadece bilgi içindir, sabit bir eşik yok;
-          dersin sayılıp sayılmayacağına komisyon "Sayıldı mı?" kutusuyla karar verir.
+          dersin sayılıp sayılmayacağına komisyon satırdaki "Sayıldı" kutusuyla karar verir.
         </Typography>
       </AccordionDetails>
     </Accordion>

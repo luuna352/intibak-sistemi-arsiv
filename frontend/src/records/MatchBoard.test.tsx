@@ -1,0 +1,111 @@
+// MatchBoard (Word düzenindeki eşleştirme ekranı, 3.1) testleri: otomatik eşleştirme, Yalova dersini açılır listeden
+// seçme, aynı dersin ikinci kez seçilince birleşmesi, kural 5b işareti, BL notu ve kredi kutusunun anında uyarısı.
+// State gerçek olsun diye bileşen küçük bir sarmalayıcıyla çizilir.
+import { useEffect, useState } from 'react'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it } from 'vitest'
+import MatchBoard from './MatchBoard'
+import type { EditMatch } from './records'
+import { emptySource, type EditSource, type PlanCourse } from './sourceCourses'
+
+const plan = (code: string, name: string, content: string | null = null): PlanCourse => ({
+  code, name, credit: 3, ects: 5, language: 'TR', content, semester: 1, groupName: null, compulsory: true,
+})
+
+// Son çizimdeki eşleştirmeler (test sonuca bakabilsin).
+let lastMatches: EditMatch[] = []
+
+function Board({ initial, courses }: { initial: EditSource[]; courses: PlanCourse[] }) {
+  const [sources, setSources] = useState(initial)
+  const [matches, setMatches] = useState<EditMatch[]>([])
+  useEffect(() => {
+    lastMatches = matches
+  }, [matches])
+  return (
+    <MatchBoard sources={sources} onSourcesChange={setSources} matches={matches} onMatchesChange={setMatches}
+      results={[]} planCourses={courses} sections={[]} disabled={false} />
+  )
+}
+
+const source = (name: string, grade = ''): EditSource => ({ ...emptySource(), name, grade })
+
+// Satırdaki Yalova hücresine tıklayıp yazar ve listeden dersi seçer.
+async function pick(cellIndex: number, typed: string, option: RegExp) {
+  await userEvent.click(screen.getAllByRole('button', { name: 'Yalova dersi seç' })[cellIndex])
+  await userEvent.type(screen.getByPlaceholderText('Kod ya da ad yazın'), typed)
+  await userEvent.click(await screen.findByRole('option', { name: option }))
+}
+
+describe('MatchBoard', () => {
+  it('her öğrenci dersi bir satır; eşleşmeyenin sağ tarafı boş', () => {
+    render(<Board initial={[source('Fizik I'), source('Algoritmalar')]} courses={[plan('FIZ101', 'Fizik I')]} />)
+    expect(screen.getAllByLabelText('Ders adı')).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: 'Yalova dersi seç' })).toHaveLength(2)
+    expect(screen.getByText('2 öğrenci dersi · 2 eşleşmemiş')).toBeInTheDocument()
+  })
+
+  it('"Otomatik eşleştir" adı aynı dersi eşleştirir, sayaç sıfıra iner', async () => {
+    render(<Board initial={[source('Fizik I'), source('Algoritmalar')]}
+      courses={[plan('FIZ101', 'Fizik I'), plan('BSM101', 'Programlamaya Giriş', 'Döngüler')]} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Otomatik eşleştir (1)' }))
+    expect(lastMatches).toHaveLength(1)
+    expect(lastMatches[0].yalova[0].code).toBe('FIZ101')
+    expect(screen.getByRole('button', { name: 'Otomatik eşleştir (0)' })).toBeDisabled()
+    expect(screen.getByText('FIZ101 Fizik I')).toBeInTheDocument()
+  })
+
+  it('Yalova dersi kod yazılarak seçilir; konuları plandan gelir', async () => {
+    render(<Board initial={[source('Algoritmalar')]} courses={[plan('BSM101', 'Programlamaya Giriş', 'Döngüler')]} />)
+    await pick(0, 'BSM', /BSM101 Programlamaya Giriş/)
+    expect(lastMatches).toHaveLength(1)
+    expect(lastMatches[0].yalovaTopics['BSM101|Programlamaya Giriş'].text).toBe('Döngüler')
+  })
+
+  it('aynı Yalova dersi ikinci derse seçilince iki ders tek satırda birleşir (çoğa-bir)', async () => {
+    render(<Board initial={[source('Programlama I'), source('Programlama Lab.')]}
+      courses={[plan('BSM101', 'Programlamaya Giriş', 'Döngüler')]} />)
+    await pick(0, 'BSM', /BSM101/)
+    // İlk ders eşleşti; ikinci dersin hücresi artık listedeki tek "seç" düğmesi değil, ikincisi.
+    await pick(1, 'BSM', /satırında, seçilirse birleşir/)
+    expect(lastMatches).toHaveLength(1)
+    expect(lastMatches[0].incoming).toHaveLength(2)
+    expect(screen.getAllByRole('button', { name: 'Satırdan ayır' })).toHaveLength(2)
+  })
+
+  it('içeriği olmayan ve öğrencide aynı adı olmayan Yalova dersi listede kırmızı ünlemle çıkar (kural 5b)', async () => {
+    render(<Board initial={[source('Algoritmalar')]}
+      courses={[plan('BSM470', 'Oyun Programlama'), plan('FIZ101', 'Fizik I', 'Kuvvet')]} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Yalova dersi seç' }))
+    const listbox = await screen.findByRole('listbox')
+    expect(within(listbox).getAllByLabelText('İçeriği yok, isim benzerliği yok')).toHaveLength(1)
+  })
+
+  it('not BL ise gerçek harfin önceki transkriptten yazılması hatırlatılır', () => {
+    render(<Board initial={[source('Fizik I', ' bl '), source('Kimya', 'BA')]} courses={[]} />)
+    expect(screen.getAllByText(/BL notsuzdur/)).toHaveLength(1)
+  })
+
+  it('negatif ya da hatalı kredi / AKTS kutusu anında kırmızı olur (FE-C-05)', async () => {
+    render(<Board initial={[source('Fizik I')]} courses={[]} />)
+    const credit = screen.getByLabelText('Kredi')
+    await userEvent.type(credit, '-3')
+    expect(credit).toHaveAttribute('aria-invalid', 'true')
+    expect(credit).toHaveAttribute('title', 'Negatif olamaz')
+    await userEvent.clear(credit)
+    await userEvent.type(credit, '3,5')
+    expect(credit).toHaveAttribute('aria-invalid', 'false')
+    const ects = screen.getByLabelText('AKTS')
+    await userEvent.type(ects, '1.25')
+    expect(ects).toHaveAttribute('aria-invalid', 'true')
+  })
+
+  it('ders silinince bulunduğu satırdan da çıkar', async () => {
+    render(<Board initial={[source('Fizik I')]} courses={[plan('FIZ101', 'Fizik I')]} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Otomatik eşleştir (1)' }))
+    expect(lastMatches).toHaveLength(1)
+    await userEvent.click(screen.getByRole('button', { name: 'Dersi sil' }))
+    expect(lastMatches).toHaveLength(0)
+    expect(screen.queryByLabelText('Ders adı')).not.toBeInTheDocument()
+  })
+})

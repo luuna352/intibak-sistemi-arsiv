@@ -1,0 +1,509 @@
+import { memo, useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react'
+import Alert from '@mui/material/Alert'
+import Autocomplete from '@mui/material/Autocomplete'
+import Box from '@mui/material/Box'
+import Button from '@mui/material/Button'
+import Checkbox from '@mui/material/Checkbox'
+import Chip from '@mui/material/Chip'
+import IconButton from '@mui/material/IconButton'
+import MenuItem from '@mui/material/MenuItem'
+import Paper from '@mui/material/Paper'
+import TextField from '@mui/material/TextField'
+import Typography from '@mui/material/Typography'
+import CompareArrows from '@mui/icons-material/CompareArrows'
+import DeleteOutlined from '@mui/icons-material/DeleteOutlined'
+import ExpandLess from '@mui/icons-material/ExpandLess'
+import ExpandMore from '@mui/icons-material/ExpandMore'
+import LinkOff from '@mui/icons-material/LinkOff'
+import ContentComparison from './ContentComparison'
+import NoContentMark from './NoContentMark'
+import { courseNumberError } from './courseNumber'
+import {
+  buildBlocks,
+  changeYalova,
+  detachSource,
+  distinctCourses,
+  notInPlan,
+  pickForSource,
+  withoutSource,
+  type Block,
+} from './matchRows'
+import {
+  NO_CONTENT_NO_NAME,
+  courseKey,
+  findSection,
+  lacksContent,
+  type DocumentSection,
+  type EditMatch,
+  type MatchView,
+  type YalovaCourse,
+} from './records'
+import {
+  autoMatches,
+  emptySource,
+  isBL,
+  noContentNoName,
+  sourceNames,
+  type EditSource,
+  type PlanCourse,
+} from './sourceCourses'
+
+type Props = {
+  sources: EditSource[]
+  onSourcesChange: Dispatch<SetStateAction<EditSource[]>>
+  matches: EditMatch[]
+  onMatchesChange: Dispatch<SetStateAction<EditMatch[]>>
+  // Hesap sonucu (backend önizlemesi); sırası matches ile aynı.
+  results: MatchView[]
+  // Seçilen sınıfın planındaki Yalova dersleri (yarıyılı ve seçmeli grubuyla).
+  planCourses: PlanCourse[]
+  // Öğrencinin ders içerik belgesinin bölümleri (A3): içerik karşılaştırmasında kullanılır.
+  sections: DocumentSection[]
+  disabled: boolean
+}
+
+// Bloğun sütunları: öğrencinin dersi | Yalova dersi | Yalova notu | sayıldı | içerik karşılaştırması.
+const BLOCK_COLUMNS = 'minmax(600px, 5fr) minmax(280px, 3fr) 52px 60px 40px'
+// Öğrenci dersinin sütunları: kod, yarıyıl, ad, kredi, AKTS, not, dil, düğmeler.
+const SOURCE_COLUMNS = '72px 36px minmax(140px, 1fr) 44px 44px 48px 56px 88px'
+
+const label = (c: YalovaCourse) => `${c.code ? c.code + ' ' : ''}${c.name}`
+
+// usedCourses'un imzadan kurulan hali: [[eşleştirme key'i, [courseKey...]], ...].
+function usedFromSignature(signature: string): Map<string, number> {
+  const used = new Map<string, number>()
+  for (const [key, courses] of JSON.parse(signature) as [number, string[]][]) {
+    for (const c of courses) used.set(c, key)
+  }
+  return used
+}
+
+/**
+ * Ders eşleştirme ekranı (3.1), resmi Word formunun düzeninde: her satırın solunda öğrencinin geldiği üniversitede
+ * aldığı ders, tam karşısında Yalova'daki karşılığı. Öğrencinin bütün dersleri (eşleşmeyenler de) satır olarak durur;
+ * eşleşmeyen dersin sağ tarafı boştur. Aynı Yalova dersine sayılan birden çok ders tek blokta toplanır (çoğa-bir),
+ * bir derse birden çok Yalova dersi seçilebilir (bire-çok). "Otomatik eşleştir": adı aynı dersler (kural 4) ve Türk
+ * Dili / tarih dersleri (kural 3). Adı farklı derste içerik karşılaştırması açılır (kural 5).
+ *
+ * Hız: her blok memo'lu; bir kutuya yazınca sadece o blok yeniden çizilir (200 derse kadar liste olabilir). Yalova
+ * dersi seçme kutusu (Autocomplete) sadece tıklanınca açılır; 200 satırda 200 açılır liste çizilmez.
+ */
+function MatchBoard({ sources, onSourcesChange, matches, onMatchesChange, results, planCourses, sections,
+  disabled }: Props) {
+  const blocks = useMemo(() => buildBlocks(sources, matches), [sources, matches])
+  const auto = useMemo(() => autoMatches(sources, planCourses, matches), [sources, planCourses, matches])
+  const choices = useMemo(() => distinctCourses(planCourses), [planCourses])
+
+  // Hangi Yalova dersi hangi eşleştirmede: sadece Yalova dersleri değişince yeni Map olur (içerik kutusuna yazmak ya
+  // da kutuyu işaretlemek bütün blokları yeniden çizdirmesin).
+  const usedSignature = JSON.stringify(matches.map((m) => [m.key, m.yalova.map(courseKey)]))
+  const used = useMemo(() => usedFromSignature(usedSignature), [usedSignature])
+
+  // Açılır listedeki ipuçları (ders başka satırda mı, içeriği var mı) sadece liste açıkken okunur; en son listeyi
+  // ref'ten okuyan sabit fonksiyonlar bloklara verilir, her tuşta bütün bloklar yeniden çizilmesin.
+  const latest = useRef({ sources, matches })
+  useEffect(() => {
+    latest.current = { sources, matches }
+  }, [sources, matches])
+  const ownerName = useCallback((matchKey: number) => {
+    const { sources: list, matches: all } = latest.current
+    const m = all.find((x) => x.key === matchKey)
+    return (m?.incoming ?? []).map((c) => list.find((s) => s.key === c.sourceKey)?.name ?? '').filter(Boolean).join(', ')
+  }, [])
+  const isNoContent = useCallback((c: YalovaCourse) => noContentNoName(c, sourceNames(latest.current.sources)), [])
+
+  const onField = useCallback(
+    (key: number, field: keyof EditSource, value: string) =>
+      onSourcesChange((prev) => prev.map((s) => (s.key === key ? { ...s, [field]: value } : s))),
+    [onSourcesChange],
+  )
+  const onDelete = useCallback(
+    (key: number) => {
+      onSourcesChange((prev) => prev.filter((s) => s.key !== key))
+      onMatchesChange((prev) => withoutSource(prev, key))
+    },
+    [onSourcesChange, onMatchesChange],
+  )
+  const onDetach = useCallback(
+    (matchKey: number, sourceKey: number) => onMatchesChange((prev) => detachSource(prev, matchKey, sourceKey)),
+    [onMatchesChange],
+  )
+  // Öğrenci dersinin içeriği belgede adıyla aranır (bulunamazsa boş; içerik karşılaştırmasında yazılır ya da seçilir).
+  const onPick = useCallback(
+    (sourceKey: number, course: YalovaCourse) => {
+      const contentOf = (key: number) =>
+        findSection(sections, latest.current.sources.find((s) => s.key === key)?.name ?? '')?.content ?? ''
+      onMatchesChange((prev) => pickForSource(prev, sourceKey, course, contentOf))
+    },
+    [onMatchesChange, sections],
+  )
+  const onChangeYalova = useCallback(
+    (matchKey: number, value: YalovaCourse[]) => onMatchesChange((prev) => changeYalova(prev, matchKey, value)),
+    [onMatchesChange],
+  )
+  const onUpdate = useCallback(
+    (matchKey: number, change: Partial<EditMatch>) =>
+      onMatchesChange((prev) => prev.map((m) => (m.key === matchKey ? { ...m, ...change } : m))),
+    [onMatchesChange],
+  )
+
+  const unmatched = blocks.filter((b) => b.match === null && b.sources[0].name.trim() !== '').length
+
+  return (
+    <Paper variant="outlined" sx={{ p: 1.5, mb: 2 }}>
+      <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', mb: 1 }}>
+        <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
+          Dersler
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          {sources.length} öğrenci dersi · {unmatched} eşleşmemiş
+        </Typography>
+        <Box sx={{ flex: 1 }} />
+        <Button variant="contained" size="small" disabled={disabled || auto.length === 0}
+          onClick={() => onMatchesChange((prev) => [...prev, ...autoMatches(sources, planCourses, prev)])}>
+          Otomatik eşleştir ({auto.length})
+        </Button>
+      </Box>
+      <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+        Her satırda solda öğrencinin aldığı ders, sağda Yalova'daki karşılığı. Yalova dersi kutusuna tıklayıp kod ya da
+        ad yazarak seçin. Aynı Yalova dersi birden çok derse seçilirse dersler tek satırda birleşir (çoğa-bir).
+        "Otomatik eşleştir": adı aynı dersler ve Türk Dili / Atatürk İlkeleri dersleri.
+      </Typography>
+
+      {/* Geniş tablo kendi içinde yana kayar; başlık satırı kaydırınca üstte kalır. */}
+      <Box sx={{ maxHeight: 720, overflow: 'auto', border: 1, borderColor: 'divider', borderRadius: 1 }}>
+        <Box sx={{ minWidth: 1040 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: BLOCK_COLUMNS, gap: 1, px: 0.5, py: 0.5,
+            position: 'sticky', top: 0, bgcolor: 'background.paper', zIndex: 2, borderBottom: 1, borderColor: 'divider' }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: SOURCE_COLUMNS, gap: 0.5 }}>
+              {['Kod', 'Yy', 'Öğrencinin aldığı ders', 'Kredi', 'AKTS', 'Not', 'Dil', ''].map((h, i) => (
+                <Header key={i} text={h} />
+              ))}
+            </Box>
+            <Header text="Yalova Üniversitesi'ndeki karşılığı" />
+            <Header text="Not" />
+            <Header text="Sayıldı" />
+            <Header text="" />
+          </Box>
+          {blocks.map((b) => (
+            <BlockRow key={b.key} block={b} r={b.index >= 0 ? results[b.index] : undefined} planCourses={choices}
+              used={used} sections={sections} disabled={disabled} ownerName={ownerName} isNoContent={isNoContent}
+              onField={onField} onDelete={onDelete} onDetach={onDetach} onPick={onPick}
+              onChangeYalova={onChangeYalova} onUpdate={onUpdate} />
+          ))}
+          {sources.length === 0 && (
+            <Typography variant="body2" color="text.secondary" sx={{ p: 1 }}>
+              Henüz ders yok. Öğrencinin transkriptindeki dersleri "+ Ders ekle" ile girin.
+            </Typography>
+          )}
+        </Box>
+      </Box>
+      <Button size="small" sx={{ mt: 1 }} disabled={disabled}
+        onClick={() => onSourcesChange((prev) => [...prev, emptySource()])}>
+        + Ders ekle
+      </Button>
+      {planCourses.length === 0 && (
+        <Alert severity="info" sx={{ mt: 1 }}>
+          Seçilen sınıfın ders planı yok ya da boş. Planlar Ayarlar &gt; Ders Planları'ndan yüklenir.
+        </Alert>
+      )}
+    </Paper>
+  )
+}
+
+// memo: formun başka bir alanına (ör. öğrenci adı) yazınca bu bölüm yeniden çizilmez.
+export default memo(MatchBoard)
+
+function Header({ text }: { text: string }) {
+  return (
+    <Typography variant="caption" sx={{ fontWeight: 600 }}>
+      {text}
+    </Typography>
+  )
+}
+
+type BlockProps = {
+  block: Block
+  r: MatchView | undefined
+  planCourses: PlanCourse[]
+  used: Map<string, number>
+  sections: DocumentSection[]
+  disabled: boolean
+  ownerName: (matchKey: number) => string
+  isNoContent: (c: YalovaCourse) => boolean
+  onField: (key: number, field: keyof EditSource, value: string) => void
+  onDelete: (key: number) => void
+  onDetach: (matchKey: number, sourceKey: number) => void
+  onPick: (sourceKey: number, course: YalovaCourse) => void
+  onChangeYalova: (matchKey: number, value: YalovaCourse[]) => void
+  onUpdate: (matchKey: number, change: Partial<EditMatch>) => void
+}
+
+// Blok yeniden çizilsin mi? Dersleri aynı nesnelerse ve hesap sonucunun içeriği aynıysa hayır (blok listesi her
+// değişiklikte yeniden kurulur ama değişmeyen bloklar çizilmez).
+function sameBlock(a: BlockProps, b: BlockProps) {
+  return (Object.keys(a) as (keyof BlockProps)[]).every((k) => {
+    if (k === 'r') return JSON.stringify(a.r) === JSON.stringify(b.r)
+    if (k === 'block') {
+      return a.block.match === b.block.match && a.block.index === b.block.index
+        && a.block.sources.length === b.block.sources.length
+        && a.block.sources.every((s, i) => s === b.block.sources[i])
+    }
+    return a[k] === b[k]
+  })
+}
+
+// Bir blok: soldaki öğrenci ders(ler)i, sağdaki Yalova ders(ler)i (Word'deki birleşik hücre gibi bir kez), Yalova notu,
+// sayıldı kutusu; altında uyarılar ve içerik karşılaştırması.
+const BlockRow = memo(function BlockRow(props: BlockProps) {
+  const { block, r, planCourses, sections, disabled, onField, onDelete, onDetach, onUpdate } = props
+  const m = block.match
+  // İçerik karşılaştırması: kullanıcı açıp kapatmadıysa adı farklı satırda (kural 5) açık.
+  const [showContent, setShowContent] = useState<boolean | null>(null)
+  const contentShown = m !== null && m.yalova.length > 0 && (showContent ?? r?.basis === 'CONTENT')
+  const missingFromPlan = m ? notInPlan(m, planCourses) : []
+
+  return (
+    <Box sx={{ borderBottom: 1, borderColor: 'divider', px: 0.5, py: 0.5 }}>
+      <Box sx={{ display: 'grid', gridTemplateColumns: BLOCK_COLUMNS, gap: 1, alignItems: 'start' }}>
+        <Box>
+          {block.sources.map((s) => (
+            <SourceLine key={s.key} s={s} match={m} sections={sections} disabled={disabled}
+              canDetach={m !== null && block.sources.length > 1} onField={onField} onDelete={onDelete}
+              onDetach={onDetach} />
+          ))}
+          {block.sources.length === 0 && (
+            <Typography variant="body2" color="text.secondary" sx={{ py: 0.5 }}>
+              Öğrencinin dersi listeden silinmiş; Yalova dersini kaldırın ya da yeniden eşleştirin.
+            </Typography>
+          )}
+        </Box>
+        <Box>
+          <YalovaCell {...props} />
+          {m?.yalova.map((c) => {
+            const p = planCourses.find((x) => courseKey(x) === courseKey(c))
+            return (
+              <Typography key={courseKey(c)} variant="caption" color="text.secondary" sx={{ display: 'block' }}>
+                {c.code ?? ''} · {p?.semester ? `${p.semester}. yy · ` : ''}{c.credit ?? '-'} kr · {c.ects ?? '-'} AKTS
+                {c.language === 'EN' ? ' · EN' : ''}
+              </Typography>
+            )
+          })}
+          {missingFromPlan.length > 0 && (
+            <Typography variant="caption" color="warning.main" sx={{ display: 'block' }}>
+              Seçilen sınıfın planında yok: {missingFromPlan.map(label).join(', ')}. Sınıf değiştiyse dersi yeniden
+              seçin.
+            </Typography>
+          )}
+        </Box>
+        <Typography variant="body2" sx={{ fontWeight: 600, pt: 0.75 }}>
+          {r?.grade ?? ''}
+        </Typography>
+        <Box>
+          {m && m.yalova.length > 0 && (
+            <Checkbox size="small" checked={m.counted} disabled={disabled}
+              onChange={(e) => onUpdate(m.key, { counted: e.target.checked, countedTouched: true })}
+              slotProps={{ input: { 'aria-label': 'Sayıldı' } }} />
+          )}
+        </Box>
+        <Box>
+          {m && m.yalova.length > 0 && (
+            <IconButton size="small" aria-label="İçerik karşılaştırması" color={contentShown ? 'primary' : 'default'}
+              onClick={() => setShowContent(!contentShown)}>
+              <CompareArrows fontSize="small" />
+            </IconButton>
+          )}
+        </Box>
+      </Box>
+
+      {m && r && r.problems.length > 0 && m.yalova.length > 0 && (
+        <Alert severity={m.counted ? 'error' : 'warning'} sx={{ mt: 0.5, py: 0 }}>
+          {m.counted ? 'Bu satır bu haliyle sayılamaz (eksik bilgi): ' : ''}
+          {r.problems.join(' ')}
+        </Alert>
+      )}
+      {/* Kural uyarısı engel değil: sistem "sayılmaz" önerir, komisyon isterse kutuyu işaretleyip sayar. */}
+      {m && r && r.warnings.length > 0 && (
+        <Alert severity={m.counted ? 'info' : 'warning'} sx={{ mt: 0.5, py: 0 }}>
+          Kurala göre sayılmaz önerisi: {r.warnings.join(' ')}
+          {m.counted ? ' Komisyon kararıyla sayılıyor.' : ' Komisyon yine de saymak isterse "Sayıldı" kutusunu işaretleyebilir.'}
+        </Alert>
+      )}
+      {contentShown && m && (
+        <ContentComparison match={m} result={r} sections={sections} sources={block.sources} disabled={disabled}
+          onChange={(change) => onUpdate(m.key, change)} />
+      )}
+    </Box>
+  )
+}, sameBlock)
+
+// Sağ hücre: seçili Yalova dersleri. Tıklanınca kod ya da ad yazılarak seçilen açılır liste olur.
+function YalovaCell({ block, r, planCourses, used, disabled, ownerName, isNoContent, onPick, onChangeYalova }: BlockProps) {
+  const [editing, setEditing] = useState(false)
+  const m = block.match
+  const value = m?.yalova ?? []
+  const canEdit = !disabled && block.sources.length > 0
+
+  const chip = (c: YalovaCourse, extra: object = {}) => {
+    const missing = m !== null && lacksContent(m, r?.basis, c)
+    return (
+      <Chip size="small" label={label(c)} color={missing ? 'error' : 'default'} variant={missing ? 'outlined' : 'filled'}
+        icon={missing ? <NoContentMark /> : undefined} {...extra} />
+    )
+  }
+
+  if (!editing) {
+    return (
+      <Box role="button" tabIndex={canEdit ? 0 : -1} aria-label="Yalova dersi seç" aria-disabled={!canEdit}
+        onClick={() => canEdit && setEditing(true)}
+        onKeyDown={(e) => {
+          if (canEdit && (e.key === 'Enter' || e.key === ' ')) {
+            e.preventDefault()
+            setEditing(true)
+          }
+        }}
+        sx={{ minHeight: 34, border: 1, borderColor: 'divider', borderRadius: 1, px: 0.75, py: 0.5,
+          display: 'flex', flexWrap: 'wrap', gap: 0.5, alignItems: 'center', cursor: canEdit ? 'text' : 'default',
+          '&:hover': canEdit ? { borderColor: 'text.primary' } : undefined }}>
+        {value.length === 0 ? (
+          <Typography variant="body2" color="text.secondary">
+            {canEdit ? 'Yalova dersi seçin' : '-'}
+          </Typography>
+        ) : (
+          value.map((c) => <Box key={courseKey(c)}>{chip(c)}</Box>)
+        )}
+      </Box>
+    )
+  }
+
+  return (
+    <Autocomplete
+      multiple
+      size="small"
+      openOnFocus
+      options={planCourses}
+      value={value}
+      getOptionLabel={label}
+      isOptionEqualToValue={(a, b) => courseKey(a) === courseKey(b)}
+      onChange={(_, v) => {
+        if (m) onChangeYalova(m.key, v)
+        else if (v.length > 0) onPick(block.sources[0].key, v[v.length - 1])
+      }}
+      // Odak kutunun dışına çıkınca (seçim bitti) yeniden etikete döner; kutudaki etiketlere tıklamak çıkış sayılmaz.
+      onBlur={(e: React.FocusEvent<HTMLDivElement>) => {
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setEditing(false)
+      }}
+      renderOption={(props, option) => {
+        const { key, ...optionProps } = props
+        // Seçenekler plandan gelir (yarıyılı ve seçmeli grubuyla); seçili değerler kayıttaki kopyadır.
+        const c = option as PlanCourse
+        const owner = used.get(courseKey(c))
+        const elsewhere = owner !== undefined && owner !== m?.key
+        const noContent = isNoContent(c)
+        return (
+          // Açılır listenin kendi satırı (li); MenuItem sadece Menu içinde çalışır.
+          <Box component="li" key={key} {...optionProps} sx={{ display: 'block !important' }}>
+            <Typography variant="body2" color={noContent ? 'error' : undefined}
+              sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+              {noContent && <NoContentMark />}
+              {label(c)}
+            </Typography>
+            <Typography variant="caption" color="text.secondary">
+              {c.semester ? `${c.semester}. yy · ` : ''}{c.credit ?? '-'} kr · {c.ects ?? '-'} AKTS
+              {c.language === 'EN' ? ' · EN' : ''}
+              {c.compulsory ? '' : ` · seçmeli${c.groupName ? ` (${c.groupName})` : ''}`}
+              {noContent ? ` · ${NO_CONTENT_NO_NAME.toLocaleLowerCase('tr')}` : ''}
+              {elsewhere ? ` · "${ownerName(owner)}" satırında, seçilirse birleşir` : ''}
+            </Typography>
+          </Box>
+        )
+      }}
+      renderValue={(v, getItemProps) =>
+        v.map((c, i) => {
+          const { key, ...itemProps } = getItemProps({ index: i })
+          return <Box key={key} component="span">{chip(c, itemProps)}</Box>
+        })
+      }
+      noOptionsText="Planda bu yazıya uyan ders yok"
+      renderInput={(params) => <TextField {...params} autoFocus placeholder="Kod ya da ad yazın" />}
+    />
+  )
+}
+
+type SourceLineProps = {
+  s: EditSource
+  match: EditMatch | null
+  sections: DocumentSection[]
+  canDetach: boolean
+  disabled: boolean
+  onField: (key: number, field: keyof EditSource, value: string) => void
+  onDelete: (key: number) => void
+  onDetach: (matchKey: number, sourceKey: number) => void
+}
+
+// Öğrencinin bir dersi: kutular doğrudan düzenlenir (transkript okuma hatalarını düzeltmek için).
+function SourceLine({ s, match, sections, canDetach, disabled, onField, onDelete, onDetach }: SourceLineProps) {
+  const [open, setOpen] = useState(false)
+  const field = (name: keyof EditSource) => ({
+    value: s[name],
+    disabled,
+    size: 'small' as const,
+    variant: 'standard' as const,
+    onChange: (e: React.ChangeEvent<HTMLInputElement>) => onField(s.key, name, e.target.value),
+  })
+  const creditError = courseNumberError(s.credit)
+  const ectsError = courseNumberError(s.ects)
+  // Dersin içeriği: eşleştirmede yazılmışsa o, yoksa öğrencinin içerik belgesinde dersin adıyla bulunan bölüm.
+  const content = open
+    ? (match?.incoming.find((c) => c.sourceKey === s.key && c.content.trim() !== '')?.content
+      ?? findSection(sections, s.name)?.content ?? '')
+    : ''
+  return (
+    <Box>
+      <Box sx={{ display: 'grid', gridTemplateColumns: SOURCE_COLUMNS, gap: 0.5, alignItems: 'center' }}>
+        <TextField {...field('code')} slotProps={{ htmlInput: { 'aria-label': 'Kod' } }} />
+        <TextField {...field('semester')} slotProps={{ htmlInput: { 'aria-label': 'Yarıyıl' } }} />
+        <TextField {...field('name')} slotProps={{ htmlInput: { 'aria-label': 'Ders adı' } }} />
+        {/* Negatif, 999.9'dan büyük ya da iki ondalıklı sayı anında kırmızı; açıklama üzerine gelince görünür. */}
+        <TextField {...field('credit')} error={!!creditError}
+          slotProps={{ htmlInput: { 'aria-label': 'Kredi', title: creditError ?? undefined } }} />
+        <TextField {...field('ects')} error={!!ectsError}
+          slotProps={{ htmlInput: { 'aria-label': 'AKTS', title: ectsError ?? undefined } }} />
+        <TextField {...field('grade')} error={isBL(s.grade)} slotProps={{ htmlInput: { 'aria-label': 'Not' } }} />
+        <TextField {...field('language')} select slotProps={{ htmlInput: { 'aria-label': 'Dil' } }}>
+          <MenuItem value="TR">TR</MenuItem>
+          <MenuItem value="EN">EN</MenuItem>
+        </TextField>
+        <Box sx={{ display: 'flex' }}>
+          <IconButton size="small" aria-label="İçeriği göster" onClick={() => setOpen(!open)}>
+            {open ? <ExpandLess fontSize="small" /> : <ExpandMore fontSize="small" />}
+          </IconButton>
+          {canDetach && match && (
+            <IconButton size="small" aria-label="Satırdan ayır" disabled={disabled}
+              onClick={() => onDetach(match.key, s.key)}>
+              <LinkOff fontSize="small" />
+            </IconButton>
+          )}
+          <IconButton size="small" aria-label="Dersi sil" disabled={disabled} onClick={() => onDelete(s.key)}>
+            <DeleteOutlined fontSize="small" />
+          </IconButton>
+        </Box>
+      </Box>
+      {/* BL: önceki üniversitede notsuz geçirilmiş ders; gerçek harf önceki kaydın transkriptinden yazılır. */}
+      {isBL(s.grade) && (
+        <Typography variant="caption" color="error" sx={{ display: 'block' }}>
+          BL notsuzdur: gerçek harf notunu öğrencinin önceki kaydının transkriptinden yazın.
+        </Typography>
+      )}
+      {open && (
+        <Typography variant="body2" component="div" color={content.trim() === '' ? 'text.secondary' : undefined}
+          sx={{ whiteSpace: 'pre-wrap', maxHeight: 200, overflow: 'auto', bgcolor: 'action.hover', borderRadius: 1,
+            p: 1, my: 0.5 }}>
+          {content.trim() === ''
+            ? 'İçerik yok: eşleştirmede yazılmamış, belgede de bu adla bölüm bulunamadı.'
+            : content}
+        </Typography>
+      )}
+    </Box>
+  )
+}

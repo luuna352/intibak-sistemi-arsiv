@@ -1,4 +1,4 @@
-import { startTransition, useDeferredValue, useEffect, useMemo, useRef, useState } from 'react'
+import { startTransition, useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
@@ -11,11 +11,10 @@ import Paper from '@mui/material/Paper'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { api, downloadPost } from '../api/client'
-import CourseBoard from '../records/CourseBoard'
 import GradeScaleTable from '../records/GradeScaleTable'
 import GradeTablePreview from '../records/GradeTablePreview'
 import { scaleToSend, toEditScale, type EditScale, type ScaleView } from '../records/gradeScale'
-import MatchTable from '../records/MatchTable'
+import MatchBoard from '../records/MatchBoard'
 import RecordDocuments from '../records/RecordDocuments'
 import RecordExports from '../records/RecordExports'
 import SameStudentRecords from '../records/SameStudentRecords'
@@ -185,10 +184,6 @@ export default function RecordFormPage() {
   // Not tablosunun "tabloda olmayan harf" uyarısı için öğrencinin notları. Ders listesi değişmedikçe aynı dizi kalır
   // (her çizimde yeni dizi verilirse memo'lu not tablosu boşuna yeniden çizilir).
   const grades = useMemo(() => sources.map((x) => x.grade), [sources])
-  // Eşleştirme tablosuna giden ders listesi bir adım geriden gelir (useDeferredValue): ders listesindeki bir kutuya
-  // yazınca önce o kutu hemen güncellenir, 36 satırlık eşleştirme tablosu ardından, yazmayı engellemeden yenilenir.
-  // Eskiden her harfte tablo da beklenirdi ve sayfa yaklaşık 1 saniye donuyordu.
-  const matchSources = useDeferredValue(sources)
 
   // Açılır listeler: geçiş türleri (Ayarlar > Kayıt Türleri), PT tabloları, ders planları (plan adı için). Yeni
   // kayıtta ilk PT önceden seçilir; plan seçilen sınıftan gelir.
@@ -611,13 +606,10 @@ export default function RecordFormPage() {
             Henüz ders planı yüklenmemiş. Ayarlar &gt; Ders planları'ndan yükleyin.
           </Alert>
         )}
-        <CourseBoard sources={sources} onSourcesChange={setSources} matches={matches} onMatchesChange={setMatches}
-          planCourses={planCourses} sections={sections} disabled={readOnly} />
-        <Typography variant="subtitle1" sx={{ fontWeight: 600, mb: 1 }}>
-          Eşleştirme satırları
-        </Typography>
-        <MatchTable matches={matches} onChange={setMatches} results={evaluation?.matches ?? NO_RESULTS} sources={matchSources}
-          planCourses={planCourses} sections={sections} disabled={readOnly} />
+        {/* Word formu düzeninde: solda öğrencinin dersi, karşısında Yalova dersi (3.1). */}
+        <MatchBoard sources={sources} onSourcesChange={setSources} matches={matches} onMatchesChange={setMatches}
+          results={evaluation?.matches ?? NO_RESULTS} planCourses={planCourses} sections={sections}
+          disabled={readOnly} />
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           Notlar seçilen PT tablosuyla Yalova notuna çevrilir (öğrencinin not tablosu girildiyse önce harfin üst puanı
           alınır). Puan iki aralığın arasında kalırsa ya da birleştirilen
