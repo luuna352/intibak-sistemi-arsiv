@@ -1,6 +1,6 @@
 # Durum raporu: 28 Kasım istekleri
 
-Son güncelleme: 30 Kasım 2026. Dal: `feature/requirements-update`.
+Son güncelleme: 1 Aralık 2026. Dal: `feature/requirements-update`.
 
 Bu dosya tek yerde özetler: ne yapıldı, ne kaldı, hangi sorular cevap bekliyor ve hangi küçük işler sonraya
 bırakıldı. Ayrıntılar başka belgelerde:
@@ -14,9 +14,9 @@ Yol haritasında 32 adım var.
 
 | Durum | Sayı | Adımlar |
 |---|---|---|
-| ✅ Bitti ve test sitesinde denendi | 12 | 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1 |
+| ✅ Bitti ve test sitesinde denendi | 13 | 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1, 3.2 |
 | 🔶 Yarım | 2 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, sonraya) |
-| ⬜ Başlanmadı | 18 | 0.3, 0.4, 0.5, 1.6, 2.4, 3.2–3.6, 4.1–4.3, 5.1–5.5 |
+| ⬜ Başlanmadı | 17 | 0.3, 0.4, 0.5, 1.6, 2.4, 3.3–3.6, 4.1–4.3, 5.1–5.5 |
 
 Çalışma şekli:
 - Her ekran test sitesinde (frontend 5176, backend 8081, test veritabanı `intibak_sistemi_test`) baştan sona denenir.
@@ -152,12 +152,20 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 - Seçilen sınıfın planında olmayan Yalova dersi satırda turuncu uyarıyla gösterilir (A18 kapandı).
 - Planda iki grupta duran aynı ders (BSM492, STJ-401) listede bir kez çıkar.
 
+### 3.2 Yalova dersi seçerken arama ✅
+- Kutu boşken liste açılmaz; bütün plan dökülmez.
+- Kodun başı yazılınca (`BSM3`) sadece o kodla başlayan dersler çıkar. Ad yazılınca adında geçen dersler çıkar.
+  Önce kodu uyanlar, sonra adı uyanlar gelir.
+- Boşluk, tire, büyük-küçük harf ve Türkçe harf farkı sayılmaz: `bsm 151`, `stj4`, `turk dili` de bulur.
+- İlk uyan ders işaretli gelir; kodu yazıp Enter'a basmak seçmeye yeter. Uyan ders yoksa "Planda bu yazıya uyan ders
+  yok" yazar.
+
 ### Testler
 - API ile ve ekranda denendi:
   - GT-01…19 (not tabloları),
   - DP-01…13 (ders planları),
   - NUM-01…08, LEN-11…14,
-  - TC-01…13, DT-01…03, FE-C-04…08, FE-C-11, FE-C-13, FE-C-16…19, FE-C-24.
+  - TC-01…13, DT-01…03, FE-C-04…08, FE-C-11, FE-C-13, FE-C-16…19, FE-C-24, AC-05.
 - Yeni birim testleri:
   - Excel'de kredi hücresine yazı (UP-21),
   - 1000 satır sınırı (LEN-15).
@@ -172,7 +180,7 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 | 0.5 | Bütün ekranlar için ortak uyarı yapısı; bozuk JSON ve tarih için Türkçe hata mesajı | Sırası gelmedi |
 | 1.6 | Üniversite / fakülte / bölüm listesi | Sırası gelmedi; kaynak: açık kaynak, ör. YÖK Atlas (S4) |
 | 2.4 | Üniversite / fakülte / bölüm yazarak aranır | 1.6'ya bağlı |
-| 3.2–3.4 | Otomatik tamamlama (kod başından arama, boşken liste açılmaz), onay tiki, üstte sabit kredi/sınıf paneli | Sıradaki iş |
+| 3.3–3.4 | Onay tiki, üstte sabit kredi/sınıf paneli | Sıradaki iş |
 | 3.5 | Kredi uyumu: karşı dersin kredisi yarısından azsa satır kırmızı (S1 geçici); engellenmez, karar komisyonda (S2) | Sırası gelmedi |
 | 3.6 | Eşleştirme kuralları ve not çevirme testleri | Sırası gelmedi |
 | 4.1–4.3 | Sol üst menü, yenilemeden güncelleme, aynı anda düzenleme / oturum / çift tıklama | Sırası gelmedi |
@@ -232,7 +240,7 @@ Cevaplananlar:
 ## Sıradaki işler
 
 Sırayla:
-1. 3.2–3.4 ve 3.6 (eşleştirme ekranı).
+1. 3.3–3.4 ve 3.6 (eşleştirme ekranı).
 2. 4.x (genel arayüz).
 3. 0.3–0.5 (altyapı).
 4. 5.x (sunum ve tez).

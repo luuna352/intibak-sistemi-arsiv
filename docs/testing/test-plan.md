@@ -1069,6 +1069,7 @@ komisyon) birlikte yazılır. Biçim: **Given / When / Then**.
 - *Given* eşleştirme satırı açık
 - *When* Yalova dersi kutusuna `BSM3` yazılır
 - *Then* sadece kodu `BSM3` ile başlayan dersler listelenir, bütün plan dökülmez
+- **Sonuç:** ✅ `7015be4`. Test sitesinde (2025-2026 planı) kutuya tıklayınca liste açılmadı; `BSM3` yazınca sadece BSM3 ile başlayan 18 ders çıktı; `turk dili` → TDB101, TDB102; `bsm 151` → BSM151, Enter ile seçildi. Birim testleri: `matchRows.test.ts` (searchCourses), `MatchBoard.test.tsx`
 
 **AC-06: Not tablosu kapsama**
 - *Given* Ayarlar > Not tabloları, yeni tablo

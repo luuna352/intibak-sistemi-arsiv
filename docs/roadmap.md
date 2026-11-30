@@ -85,7 +85,7 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 | # | İş | Test planı | Durum |
 |---|---|---|---|
 | 3.1 | Word formu gibi karşılıklı satırlar: solda gelen ders, tam karşısında Yalova dersi; iki sütunlu ekran ve alttaki liste kalkar | FE-C-11…15 yeni ekrana göre yeniden yazılır | ✅ `71cf44b` her öğrenci dersi bir satır, karşısında Yalova dersi; aynı Yalova dersi seçilince satırlar birleşir (çoğa-bir), "Satırdan ayır" ayırır; seçilen sınıfın planında olmayan ders turuncu uyarıyla gösterilir (A18). FE-C-11, FE-C-13, FE-C-24 |
-| 3.2 | Yalova dersi otomatik tamamlamayla seçilir | AC-05 | ⬜ |
+| 3.2 | Yalova dersi otomatik tamamlamayla seçilir | AC-05 | ✅ `7015be4` kutu boşken liste açılmaz; kodun başı (`BSM3`) ya da ad yazılınca uyan dersler çıkar, önce kodu uyanlar; boşluk, tire, büyük-küçük ve Türkçe harf farkı sayılmaz; ilk uyan ders işaretli gelir, Enter seçer |
 | 3.3 | "Sayıldı mı?" yerine onay tiki; elle girişte işaretli gelir | FE-C-14 | ⬜ |
 | 3.4 | Toplam kredi ve sınıf en üstte sabit panelde, anında güncellenir | PL-01…08, PL-17…21, FE-C-09, AC-04 | ⬜ |
 | 3.5 | AKTS / kredi kontrolü: karşı dersin kredisi Yalova dersininkinin yarısından azsa satır kırmızı olur (S1, geçici kural). Kırmızı satır engellenmez, uyarı verilir, karar komisyonda (S2) | DT-E7 | ⬜ |

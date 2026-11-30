@@ -7,7 +7,7 @@ Bu belge iki iş görür:
 Her iş bittiğinde güncellenir: "Şu anki durum" bölümü yenilenir, "Günlük"e bir kayıt eklenir. Ayrıntılı test
 sonuçları `docs/testing/test-plan.md`'de, adımlar `docs/roadmap.md`'de, kısa özet `docs/durum-raporu.md`'dedir.
 
-Son güncelleme: 30 Kasım 2026.
+Son güncelleme: 1 Aralık 2026.
 
 ---
 
@@ -21,13 +21,14 @@ Son güncelleme: 30 Kasım 2026.
 5. `docs/eslestirme-kurallari.md`: eşleştirme kuralları (kural 1–7).
 6. `git log --oneline -20` (dal: `feature/requirements-update`).
 
-### Şu anki durum (30 Kasım 2026)
-- **Dal:** `feature/requirements-update`, son commit `cbff56b`, origin'e gönderildi. Asıl site ile birleştirilmedi.
-- **Bitti:** 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor).
-- **Testler:** backend 122, frontend 127 test geçiyor; lint ve tip kontrolü temiz.
+### Şu anki durum (1 Aralık 2026)
+- **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `7015be4`). Asıl site
+  ile birleştirilmedi.
+- **Bitti:** 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1, 3.2. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor).
+- **Testler:** backend 122, frontend 135 test geçiyor; lint ve tip kontrolü temiz.
 - **Veritabanı:** Flyway V1–V22. Test veritabanında V22'ye kadar uygulandı. Asıl veritabanı V19'da duruyor; V20, V21,
   V22 dal birleştirilince eklenir.
-- **Sıradaki iş:** 3.2 (Yalova dersi seçerken otomatik tamamlama). Sonra 3.3, 3.4, 3.5, 3.6.
+- **Sıradaki iş:** 3.3 ("Sayıldı" yerine onay tiki). Sonra 3.4, 3.5, 3.6.
 - **Onay bekleyen öneri:** Asıl sitedeki üç planı (içerikleriyle) test veritabanına kopyalamak. Test veritabanında
   2022-2023 planı yok, hiçbir dersin içeriği yok ve asıl sitede elle eklenmiş BSM800 eksik. Onay gelmeden yapılmaz.
 - **En büyük açık soru:** S15 (sınıf hesabı Senato Esasları 6/b'ye uyuyor mu). Cevap gelene kadar sistem 30/60 kredi
@@ -37,7 +38,7 @@ Son güncelleme: 30 Kasım 2026.
 ### 3.x için önceden onaylanmış kararlar
 - **3.1 çoğa-bir:** Aynı Yalova dersi ikinci bir derse seçilince satırlar birleşir; birleşik satırdaki bütün Yalova
   dersleri kaldırılınca dersler ayrı satırlara döner. (Yapıldı.)
-- **3.2 otomatik tamamlama:** Kutu boşken bütün liste dökülmez. Kod başından arama (`BSM3` yazınca BSM3… dersleri) ve
+- **3.2 otomatik tamamlama:** (Yapıldı.) Kutu boşken bütün liste dökülmez. Kod başından arama (`BSM3` yazınca BSM3… dersleri) ve
   adla arama. Test planında AC-05.
 - **3.3 onay tiki:** "Sayıldı mı?" yerine küçük bir tik. Varsayılan işaretli; komisyon dokunana kadar sistemin
   "sayılmaz" önerisini izler, dokunduktan sonra sistem değiştirmez (FE-C-14).
@@ -166,6 +167,11 @@ Asıl veritabanında sadece okuma yapılır (karşılaştırma için `select`). 
 - 3.1 Eşleştirme ekranı Word formu düzeninde (`71cf44b`).
 - Ders planı tablosu ekrana sığıyor, boş Grup sütunu gizleniyor, başlıklar belirgin (`7f3bee1`).
 - Seçmeliler Teknik / Sosyal diye ayrıldı: veritabanında tür (`1e69b33`, V22), ekranda iki sekme (`d5e54cc`).
+- Rapor ve devir için bu belge yazıldı (`4d00b67`).
+
+### 1 Aralık: Yalova dersi arama (adım 3.2)
+- Kutu boşken liste açılmıyor; kodun başı ya da ad yazılınca uyan dersler çıkıyor, Enter ilk dersi seçiyor
+  (`7015be4`).
 
 ---
 
@@ -207,6 +213,8 @@ Kararların tam listesi `docs/roadmap.md` "Cevaplanan sorular"dadır. Burada ger
 | Ders planı tablosu laptop ekranında sağa kayıyordu | Ekran görüntüsü | `7f3bee1`: küçük sütunlar içerikleri kadar, kalan yer Ders adına |
 | V22 ilk denemede açılmadı: iki kısıt aynı adı aldı | Test sunucusu açılırken Flyway hatası | PostgreSQL kolon CHECK'ine kendiliğinden `plan_course_elective_type_check` adını veriyor; ikinci kısıtın adı değişti. Migration tek işlem olarak geri alındığı için veritabanı bozulmadı |
 | Test kaydı kaydedilemedi (400, "notu seçilen tabloda yok") | Test sitesi | Hata değil: deneme notları harfti, seçili tablo 100'lüktü; notlar sayıya çevrilerek denendi |
+| 3.2'de yazılan metin her harfte siliniyor, liste hiç açılmıyordu | Otomatik testler (5 test düştü) | Eşleşmemiş satırın seçili dersleri her çizimde yeni boş dizi (`[]`) olarak veriliyordu; MUI bunu "değer değişti" sayıp metni siliyordu. Sabit bir boş dizi kullanıldı (`7015be4`) |
+| Kodu yazıp Enter'a basınca ders seçilmiyordu | Test sitesinde elle deneme | Listede hiçbir satır işaretli gelmiyordu; ilk uyan ders işaretli geliyor (`autoHighlight`) |
 
 ---
 
@@ -234,4 +242,8 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   bekliyor.
 - **30 Kasım 2026:** Seçmeliler Teknik / Sosyal (`1e69b33` V22, `d5e54cc`); test veritabanında 2025 planı 48 / 48,
   SSD101'in türü değiştirilip kaydedildi ve geri alındı. Belgeler `cbff56b`, S10 cevaplandı.
-- **30 Kasım 2026:** Bu belge yazıldı.
+- **30 Kasım 2026:** Bu belge yazıldı (`4d00b67`); yeni sohbette önce okunması ve her işten sonra güncellenmesi
+  kararlaştırıldı.
+- **1 Aralık 2026:** 3.2 Yalova dersi arama (`7015be4`). Test sitesinde yeni formda boş bir ders satırıyla denendi,
+  kayıt açılmadı: kutu boşken liste kapalı, `BSM3` → 18 BSM3 dersi, `turk dili` → TDB101/TDB102, `bsm 151` +
+  Enter → BSM151. Frontend testleri 135. Sırada 3.3.
