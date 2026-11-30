@@ -729,19 +729,22 @@ Hedef: `MatchCalculator` ve `TcNo` için mutation score ≥ %85. `pitest-maven` 
 - Docker Desktop açık olmalı. Testcontainers her test çalıştırmasında boş bir PostgreSQL container'ı açar, Flyway
   V1–V19'u çalıştırır, test bitince container'ı siler. Böylece geliştirme veritabanındaki (5433) gerçek verine
   dokunulmaz.
+- Uygulandı (`ed732d5`): `PostgresTestConfig` (`@ServiceConnection` ile postgres:17). Bu ayarı kullanan test sınıfları
+  aynı container'ı paylaşır. `mvnw test` artık Docker açıkken çalışır. CC-01 ve CC-03 de gerçek veritabanıyla
+  (`RecordConcurrencyTest`: iki iş parçacığı aynı anda Word çıktısı alır, sürümler 1 ve 2).
 
 ### 6.2 Şema ve migration testleri
 
 | ID | Test | Beklenen | Durum |
 |---|---|---|---|
-| DB-01 | Boş veritabanında uygulama açılır | Flyway V1–V19 hatasız, `ddl-auto=validate` geçer | ⬜ |
-| DB-02 | Seed verisi | 4 rol hesabı (şifresiz), PT1–PT3 satırları V3/V7 ile aynı | ⬜ |
-| DB-03 | `tc_no` CHECK | 10 haneli TC'yi doğrudan SQL ile eklemek hata verir | ⬜ |
-| DB-04 | `academic_start_year` CHECK | 1999 → hata | ⬜ |
-| DB-05 | `suggested_class_level` CHECK | 5 → hata | ⬜ |
-| DB-06 | `uq_intibak_document_kind` | Aynı kayda iki TRANSCRIPT → hata | ⬜ |
-| DB-07 | `uq_intibak_export_version` | Aynı kayda aynı sürüm iki kez → hata | ⬜ |
-| DB-08 | Java tarafı CHECK'ten önce yakalıyor mu | Aynı geçersiz değer API'den gelince 400 (500 değil) | ⬜ |
+| DB-01 | Boş veritabanında uygulama açılır | Flyway V1–V19 hatasız, `ddl-auto=validate` geçer | ✅ `ed732d5` V1–V24 boş veritabanında hatasız, Hibernate validate geçiyor · `SchemaMigrationTest` |
+| DB-02 | Seed verisi | 4 rol hesabı (şifresiz), PT1–PT3 satırları V3/V7 ile aynı | ✅ `ed732d5` 4 rol şifresiz; PT1=10, PT2=12, PT3=11 satır, PT1 en üst satırı 90-100 AA; 5 kayıt türü |
+| DB-03 | `tc_no` CHECK | 10 haneli TC'yi doğrudan SQL ile eklemek hata verir | ✅ `ed732d5` Bulgu: `tc_no`'da kısıt yoktu, 10 haneli TC SQL ile girilebiliyordu. V24 ile "11 hane, 0 ile başlamaz" kısıtı eklendi (asıl veritabanındaki kayıt uyuyor, salt okuma sorgusuyla bakıldı) |
+| DB-04 | `academic_start_year` CHECK | 1999 → hata | ✅ `ed732d5` |
+| DB-05 | `suggested_class_level` CHECK | 5 → hata | ✅ `ed732d5` |
+| DB-06 | `uq_intibak_document_kind` | Aynı kayda iki TRANSCRIPT → hata | ✅ `ed732d5` |
+| DB-07 | `uq_intibak_export_version` | Aynı kayda aynı sürüm iki kez → hata | ✅ `ed732d5` |
+| DB-08 | Java tarafı CHECK'ten önce yakalıyor mu | Aynı geçersiz değer API'den gelince 400 (500 değil) | ✅ `ed732d5` 10 haneli TC API'den gelince veritabanına gitmeden 400 · `RecordConcurrencyTest` |
 
 ### 6.3 İş kuralı integration testleri
 

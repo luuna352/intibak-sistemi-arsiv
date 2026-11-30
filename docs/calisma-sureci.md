@@ -22,14 +22,14 @@ Son güncelleme: 1 Aralık 2026.
 6. `git log --oneline -20` (dal: `feature/requirements-update`).
 
 ### Şu anki durum (1 Aralık 2026)
-- **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `733ec30`). Asıl site
+- **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `ed732d5`). Asıl site
   ile birleştirilmedi.
-- **Bitti:** 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3. Yarım: 0.5 (sunucu tarafı bitti), 1.3 (S8 bekliyor), 1.4 (S9 bekliyor).
-- **Testler:** backend 210, frontend 161 test geçiyor; lint ve tip kontrolü temiz.
-- **Veritabanı:** Flyway V1–V23. Test veritabanında V23'e kadar uygulandı. Asıl veritabanı V19'da duruyor; V20–V23
+- **Bitti:** 0.1, 0.2, 0.3, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3. Yarım: 0.5 (sunucu tarafı bitti), 1.3 (S8 bekliyor), 1.4 (S9 bekliyor).
+- **Testler:** backend 221 (11'i gerçek PostgreSQL ile, Docker gerekir), frontend 161 test geçiyor; lint ve tip kontrolü temiz.
+- **Veritabanı:** Flyway V1–V24. Test veritabanında V24'e kadar uygulandı. Asıl veritabanı V19'da duruyor; V20–V24
   dal birleştirilince eklenir.
-- **Sıradaki iş:** 0.5'in ekran tarafı (ortak uyarı yapısı, A9). 0.3 (Testcontainers) ve 0.4 (GitHub Actions)
-  internetten indirme gerektirdiği için kullanıcıya soruldu; 1.6 ve 2.4 üniversite listesinin kaynağını (S4) bekliyor. Kullanıcı 1 Aralık'ta "sorun çıkmadığı sürece tüm adımları devam ettir" dedi:
+- **Sıradaki iş:** 0.5'in ekran tarafı (ortak uyarı yapısı, A9). 0.4 (GitHub Actions) GitHub'da çalışacağı için
+  kullanıcıya sorulacak; 1.6 ve 2.4 üniversite listesinin kaynağını (S4) bekliyor. Kullanıcı 1 Aralık'ta "sorun çıkmadığı sürece tüm adımları devam ettir" dedi:
   adımlar onay beklemeden sırayla yapılır; karar gerektiren bir şey çıkarsa atlanıp not edilir ve sorulur.
 - **Test veritabanının ders planları:** 1 Aralık'ta asıl sitedeki üç plan (2021, 2022, 2025; içerikleri ve BSM800
   dahil) test veritabanına kopyalandı, asıl siteyle birebir aynı (plan numaraları da aynı: 4, 5, 6). Kopyadan önceki
@@ -215,6 +215,10 @@ Asıl veritabanında sadece okuma yapılır (karşılaştırma için `select`). 
 ### 1 Aralık: Türkçe hata mesajları, sunucu tarafı (adım 0.5'in yarısı)
 - Bozuk istek, yanlış değer, olmayan tarih ve beklenmeyen hata için Türkçe, alan adını söyleyen mesaj (`733ec30`).
 
+### 1 Aralık: Gerçek veritabanıyla testler (adım 0.3)
+- Testcontainers ile 11 test (`ed732d5`): migration'lar, başlangıç verisi, kısıtlar, aynı anda kaydetme ve Word çıktısı.
+  TC için eksik veritabanı kısıtı V24 ile eklendi.
+
 ---
 
 ## 5. Kararlar ve gerekçeleri
@@ -269,6 +273,7 @@ Kararların tam listesi `docs/roadmap.md` "Cevaplanan sorular"dadır. Burada ger
 | Kaydetme hatası sayfanın en üstünde çıkıyordu; Kaydet en altta olduğu için görünmüyordu | 4.3 çakışma denemesi | Sonuç mesajı Kaydet düğmesinin altında (`c50b8ea`) |
 | Sunucu yeniden başlayınca 30 sn içinde giriş ekranına atılıyor, formda yazılanlar kayboluyordu | 4.3 incelemesi | Yeniden giriş penceresi (`36089a2`) |
 | Kaydet'e iki kez hızlı basılınca yeni kayıt iki kez oluşabiliyordu | 4.3 incelemesi | Çift tıklama koruması (`9f4bc02`) |
+| `tc_no` sütununda biçim kısıtı yoktu; 10 haneli TC doğrudan SQL ile girilebiliyordu | 0.3, DB-03 | V24: `chk_intibak_record_tc_no` (11 hane, 0 ile başlamaz). Asıl veritabanındaki tek kayıt kurala uyuyor (salt okuma sorgusu); birleştirmede migration sorun çıkarmaz (`ed732d5`) |
 | Kaydedilen kaydın sürümü ekrana bir eksik dönebilirdi (sonraki kaydetmede yanlış uyarı) | Kod okurken | Kaydetme sonunda veritabanına yazılıp sürüm öyle okunuyor; test sitesinde art arda iki kaydetme sorunsuz |
 
 ---
@@ -379,3 +384,12 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   İlk denemede giriş 401 verdi: Başkan şifresi temizlikten sonra yeniden konmuştu (test sitesi başka pencerede
   kullanılıyor olabilir); şifre yeniden boşaltıldı. 5 yeni backend testi (`ApiErrorsTest`), backend 210.
   Sırada 0.5'in ekran tarafı.
+- **1 Aralık 2026:** Kullanıcı 0.3 için indirme izni verdi ("Yes, start 0.3"). Gerekenlerin hepsi bilgisayarda
+  hazırdı (Testcontainers 2.0.5, Spring Boot 4.1.1'in beklediği sürüm; postgres:17 ve Ryuk imajları); testler
+  çevrimdışı modda (`mvnw -o test`) çalıştırıldı, internetten bir şey inmedi. `ed732d5`: `pom.xml`'e üç test
+  bağımlılığı, `PostgresTestConfig`, `SchemaMigrationTest` (DB-01…07) ve `RecordConcurrencyTest` (CC-01, CC-03,
+  DB-08). DB-03'te eksik bulundu: `tc_no`'da kısıt yoktu; asıl veritabanına salt okuma sorgusuyla bakıldı (1 kayıt,
+  kurala uyuyor) ve V24 ile kısıt eklendi. CC-03 gerçek veritabanında iki iş parçacığıyla denendi: iki çıktı da
+  başarılı, sürümler 1 ve 2. Test container'ı test sonunda silindi. Test backend'i yeniden başlatıldı, V24 test
+  veritabanına uygulandı, site çalışıyor. Backend 221 test. Not: `mvnw test` artık Docker açık olmadan geçmez.
+  Sırada 0.5'in ekran tarafı; 0.4 için kullanıcıya sorulacak.
