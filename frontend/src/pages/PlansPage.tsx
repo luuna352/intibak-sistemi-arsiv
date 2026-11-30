@@ -20,6 +20,7 @@ import TextField from '@mui/material/TextField'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { keepIfSame, useAutoRefresh } from '../api/autoRefresh'
+import { useBusy } from '../api/busy'
 import { api } from '../api/client'
 import ContentImportDialog, { type ContentProposal } from '../curriculum/ContentImportDialog'
 import PlanCourseRow from '../curriculum/PlanCourseRow'
@@ -203,6 +204,8 @@ export default function PlansPage() {
   const [uploadFile, setUploadFile] = useState<File | null>(null)
   const fileInput = useRef<HTMLInputElement>(null)
   const [importOpen, setImportOpen] = useState(false)
+  // Plan yükleme: çift tıklama dosyayı iki kez göndermesin.
+  const { busy, run } = useBusy()
   // Konuları açık olan satırlar (key). Soldaki oka basınca satır eklenir/çıkar; sadece görünüm, kayda girmez.
   const [openKeys, setOpenKeys] = useState<Set<number>>(new Set())
 
@@ -589,7 +592,8 @@ export default function PlansPage() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setUploadOpen(false)}>Vazgeç</Button>
-          <Button variant="contained" onClick={upload} disabled={!uploadFile || Number.isNaN(uploadYearNumber)}>
+          <Button variant="contained" onClick={() => run(upload)}
+            disabled={busy || !uploadFile || Number.isNaN(uploadYearNumber)}>
             Yükle
           </Button>
         </DialogActions>

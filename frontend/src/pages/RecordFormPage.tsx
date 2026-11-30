@@ -11,6 +11,7 @@ import Paper from '@mui/material/Paper'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { keepIfSame, useAutoRefresh } from '../api/autoRefresh'
+import { useBusy } from '../api/busy'
 import { api, downloadPost } from '../api/client'
 import GradeScaleTable from '../records/GradeScaleTable'
 import GradeTablePreview from '../records/GradeTablePreview'
@@ -174,6 +175,8 @@ export default function RecordFormPage() {
   const planFollowsClass = useRef(true)
   const [confirmed, setConfirmed] = useState(false)
   // at: 'actions' -> mesaj Kaydet düğmelerinin hemen altında çıkar (düğme sayfanın en altında; üstte çıksa görülmezdi).
+  // Kaydet / Word / iptal / düzenlemeyi aç: biri sürerken ikincisi başlamaz (çift tıklama).
+  const { busy, run } = useBusy()
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string; at?: 'actions' } | null>(null)
   // Kullanıcının bir kez girip çıktığı alanlar: boş alan, dokunulmadan kırmızı olmasın (yeni form temiz açılsın).
   const [touched, setTouched] = useState<Partial<Record<InfoField, boolean>>>({})
@@ -493,7 +496,7 @@ export default function RecordFormPage() {
       {locked && (
         <Alert severity="warning" sx={{ mb: 2 }}
           action={
-            <Button color="inherit" size="small" onClick={unlock}>
+            <Button color="inherit" size="small" onClick={() => run(unlock)} disabled={busy}>
               Düzenlemeyi Aç
             </Button>
           }>
@@ -654,19 +657,19 @@ export default function RecordFormPage() {
         />
         <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mt: 1 }}>
           {/* Onay kutusu işaretlenmeden kaydedilemez (backend de ayrıca kontrol eder). */}
-          <Button variant="contained" onClick={() => save()} disabled={readOnly || !confirmed}>
+          <Button variant="contained" onClick={() => run(() => save())} disabled={readOnly || !confirmed || busy}>
             Kaydet
           </Button>
           {/* Word çıktısı da onay ister: önce kaydedilir, sonra resmi form (.docx) indirilir. */}
-          <Button variant="outlined" onClick={() => save(true)} disabled={readOnly || !confirmed}>
+          <Button variant="outlined" onClick={() => run(() => save(true))} disabled={readOnly || !confirmed || busy}>
             Kaydet ve Word'e aktar
           </Button>
           {record && !cancelled && (
-            <Button color="error" onClick={() => changeStatus('cancel')}>
+            <Button color="error" onClick={() => run(() => changeStatus('cancel'))} disabled={busy}>
               İptal et
             </Button>
           )}
-          {cancelled && <Button onClick={() => changeStatus('restore')}>İptali geri al</Button>}
+          {cancelled && <Button onClick={() => run(() => changeStatus('restore'))} disabled={busy}>İptali geri al</Button>}
         </Box>
         {message && message.at === 'actions' && (
           <Alert severity={message.type} sx={{ mt: 2 }} onClose={() => setMessage(null)}>

@@ -13,6 +13,7 @@ import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { keepIfSame, useAutoRefresh } from '../api/autoRefresh'
+import { useBusy } from '../api/busy'
 import { api } from '../api/client'
 import { CLASS_CHOICES, choicesWith } from '../records/placement'
 import {
@@ -35,6 +36,8 @@ export default function TransferTypesPage() {
   const [form, setForm] = useState<TypeForm>(EMPTY_TYPE)
   const [editing, setEditing] = useState<TransferType | null>(null)
   const [tried, setTried] = useState(false)
+  // Ekle / Güncelle: biri sürerken ikincisi başlamaz (çift tıklama aynı türü iki kez eklemesin).
+  const { busy, run } = useBusy()
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
   const load = () =>
@@ -150,7 +153,7 @@ export default function TransferTypesPage() {
         noValidate
         onSubmit={(e) => {
           e.preventDefault()
-          void save()
+          void run(save)
         }}
         sx={{ p: 2, mb: 2, maxWidth: 820 }}
       >
@@ -190,7 +193,7 @@ export default function TransferTypesPage() {
           </Alert>
         )}
         <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
-          <Button type="submit" variant="contained">
+          <Button type="submit" variant="contained" disabled={busy}>
             {editing ? 'Kaydet' : 'Ekle'}
           </Button>
           {editing && <Button onClick={reset}>Vazgeç</Button>}

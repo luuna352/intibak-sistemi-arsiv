@@ -17,6 +17,7 @@ import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined'
 import { keepIfSame, useAutoRefresh } from '../api/autoRefresh'
+import { useBusy } from '../api/busy'
 import { api } from '../api/client'
 import GradeTableHead from '../grades/GradeTableHead'
 import {
@@ -60,6 +61,8 @@ export default function GradeTablesPage() {
   const [detail, setDetail] = useState<Detail | null>(null)
   const [name, setName] = useState('')
   const [rows, setRows] = useState<EditRow[]>([])
+  // Yeni tablo oluşturma: çift tıklama iki tablo açmasın.
+  const { busy, run } = useBusy()
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [newOpen, setNewOpen] = useState(false)
   const [newName, setNewName] = useState('')
@@ -375,7 +378,7 @@ export default function GradeTablesPage() {
         </DialogContent>
         <DialogActions>
           <Button onClick={() => setNewOpen(false)}>Vazgeç</Button>
-          <Button variant="contained" onClick={createTable}>
+          <Button variant="contained" onClick={() => run(createTable)} disabled={busy}>
             Oluştur
           </Button>
         </DialogActions>
