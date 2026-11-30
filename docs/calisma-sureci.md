@@ -22,7 +22,7 @@ Son güncelleme: 1 Aralık 2026.
 6. `git log --oneline -20` (dal: `feature/requirements-update`).
 
 ### Şu anki durum (1 Aralık 2026)
-- **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `00d9204`). Asıl site
+- **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `54c8710`). Asıl site
   ile birleştirilmedi.
 - **Bitti:** 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor).
 - **Testler:** backend 204, frontend 144 test geçiyor; lint ve tip kontrolü temiz.
@@ -33,8 +33,6 @@ Son güncelleme: 1 Aralık 2026.
 - **Test veritabanının ders planları:** 1 Aralık'ta asıl sitedeki üç plan (2021, 2022, 2025; içerikleri ve BSM800
   dahil) test veritabanına kopyalandı, asıl siteyle birebir aynı (plan numaraları da aynı: 4, 5, 6). Kopyadan önceki
   test veritabanının yedeği alındı.
-- **Onay bekleyen soru:** İçerikler dolunca 1366 px'te Teknik / Sosyal seçmeliler sekmelerinde tablo 4 px taşıyor
-  (yana kaydırma çubuğu çıkıyor). Düzeltilsin mi?
 - **En büyük açık soru:** S15 (sınıf hesabı Senato Esasları 6/b'ye uyuyor mu). Cevap gelene kadar sistem 30/60 kredi
   kuralıyla önerir. 3.4'teki panel sınırları koddan yazmaz, sunucunun verdiği sayıları gösterir; böylece S15'in cevabı
   sadece sunucudaki hesabı değiştirir.
@@ -242,7 +240,7 @@ Kararların tam listesi `docs/roadmap.md` "Cevaplanan sorular"dadır. Burada ger
 | 3.2'de yazılan metin her harfte siliniyor, liste hiç açılmıyordu | Otomatik testler (5 test düştü) | Eşleşmemiş satırın seçili dersleri her çizimde yeni boş dizi (`[]`) olarak veriliyordu; MUI bunu "değer değişti" sayıp metni siliyordu. Sabit bir boş dizi kullanıldı (`7015be4`) |
 | Kodu yazıp Enter'a basınca ders seçilmiyordu | Test sitesinde elle deneme | Listede hiçbir satır işaretli gelmiyordu; ilk uyan ders işaretli geliyor (`autoHighlight`) |
 | Planları test veritabanına kopyalama ilk denemede durdu ("identity column") | Kopyalama komutu | Plan numaraları veritabanınca verilen sütunlar; numaraları aynen almak için `OVERRIDING SYSTEM VALUE` eklendi. İlk deneme tek işlem olduğu için geri alındı, test veritabanı değişmedi |
-| İçerikler dolunca seçmeli sekmelerinde tablo 4 px taşıyor | Kopyadan sonra 1366 px'te ölçüm | Yıl sekmelerinde taşma yok. Düzeltme onay bekliyor |
+| İçerikler dolunca seçmeli sekmelerinde tablo 4 px taşıyor | Kopyadan sonra 1366 px'te ölçüm | Ders adı kutusunun en küçük genişliği 172 → 164 px (`54c8710`); üç planın altı sekmesinde de taşma 0 |
 
 ---
 
@@ -310,3 +308,5 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   geçişi. Ekranda: kaldırılan eşleştirme geri gelmiyor (FE-C-12), eksik bilgi kırmızı / kural uyarısı sarı (FE-C-15).
   Hepsi ilk seferde geçti. ❓ olanlar (PT1-05 89.01 → AA mı, PT1-14/15 "1e2" / "85.", NM-06 "Fizik V", NM-08/09
   ASCII Türkçe, NM-10, CB-06/07) karar beklediği için yazılmadı. Testler: backend 204, frontend 144. Sırada 4.x.
+- **1 Aralık 2026:** Ders planı tablosundaki 4 px taşma düzeldi (`54c8710`): ders adı kutusunun en küçük genişliği
+  172 → 164 px. Test sitesinde 1366 px'te üç planın altı sekmesinin hepsinde yana kayma 0; adlar okunuyor.
