@@ -11,6 +11,7 @@ import java.util.regex.Pattern;
 import org.apache.pdfbox.Loader;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
+import org.apache.poi.util.LocaleUtil;
 import org.apache.poi.xwpf.extractor.XWPFWordExtractor;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 
@@ -56,9 +57,15 @@ public final class ContentDocument {
                     text = stripper.getText(pdf);
                 }
             } else if (name.endsWith(".docx")) {
+                // "Büyük harf" biçimli yazıyı okuyucu (POI) bilgisayarın diliyle büyütür. Sunucu Türkçe olmasa da
+                // "i" → "İ" olsun diye okuma süresince Türkçe verilir, sonra eski ayar geri konur.
+                Locale before = LocaleUtil.getUserLocale();
+                LocaleUtil.setUserLocale(TR);
                 try (XWPFDocument docx = new XWPFDocument(new ByteArrayInputStream(bytes));
                         XWPFWordExtractor extractor = new XWPFWordExtractor(docx)) {
                     text = extractor.getText();
+                } finally {
+                    LocaleUtil.setUserLocale(before);
                 }
             } else if (name.endsWith(".doc")) {
                 throw new BadRequestException("Eski Word (.doc) dosyası okunamıyor. Word'de \"Farklı kaydet\" ile DOCX"

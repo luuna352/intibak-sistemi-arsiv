@@ -5,13 +5,16 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.ByteArrayOutputStream;
 import java.util.List;
+import java.util.Locale;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.pdfbox.pdmodel.PDPageContentStream;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
+import org.apache.poi.util.LocaleUtil;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
+import org.apache.poi.xwpf.usermodel.XWPFRun;
 import org.junit.jupiter.api.Test;
 
 import tr.edu.yalova.intibak.common.BadRequestException;
@@ -90,6 +93,29 @@ class ContentDocumentTest {
         String text = ContentDocument.text("catalog.pdf", pdfBytes.toByteArray());
         assertThat(ContentDocument.findByCode(ContentDocument.sections(text, "x"), "COME 103").content())
                 .isEqualTo("Loops and arrays");
+    }
+
+    // "Büyük harf" biçimli yazı (Word'de Aa → TÜMÜ BÜYÜK HARF) okunurken büyütülür. Sunucunun dili Türkçe olmasa da
+    // "i" → "İ" olmalı; yoksa konu başlıkları "GIRIŞ" gibi yanlış çıkar.
+    @Test
+    void allCapsDocxTextKeepsTurkishLettersOnNonTurkishServer() throws Exception {
+        XWPFDocument docx = new XWPFDocument();
+        XWPFRun run = docx.createParagraph().createRun();
+        run.setText("Giriş ve temel kavramlar");
+        run.setCapitalized(true);
+        ByteArrayOutputStream bytes = new ByteArrayOutputStream();
+        docx.write(bytes);
+        docx.close();
+
+        Locale before = LocaleUtil.getUserLocale();
+        LocaleUtil.setUserLocale(Locale.US);
+        try {
+            assertThat(ContentDocument.text("icerik.docx", bytes.toByteArray())).contains("GİRİŞ VE TEMEL KAVRAMLAR");
+            // Okuma, sunucunun ayarını değiştirmez.
+            assertThat(LocaleUtil.getUserLocale()).isEqualTo(Locale.US);
+        } finally {
+            LocaleUtil.setUserLocale(before);
+        }
     }
 
     @Test
