@@ -15,6 +15,7 @@ import GradeScaleTable from '../records/GradeScaleTable'
 import GradeTablePreview from '../records/GradeTablePreview'
 import { scaleToSend, toEditScale, type EditScale, type ScaleView } from '../records/gradeScale'
 import MatchBoard from '../records/MatchBoard'
+import PlacementPanel from '../records/PlacementPanel'
 import RecordDocuments from '../records/RecordDocuments'
 import RecordExports from '../records/RecordExports'
 import SameStudentRecords from '../records/SameStudentRecords'
@@ -453,6 +454,10 @@ export default function RecordFormPage() {
         <Button onClick={() => navigate('/kayitlar')}>← Listeye dön</Button>
       </Box>
 
+      {/* 3.4: sayılan kredi ve sınıf önerisi en üstte, sayfa kaydırılınca da görünür; değerler sunucudan gelir. */}
+      <PlacementPanel placement={placement} chosen={chosen} warning={classWarningText} disabled={readOnly}
+        onChooseSuggested={() => suggestedChoice && chooseClass(suggestedChoice)} />
+
       {message && (
         <Alert severity={message.type} sx={{ mb: 2 }} onClose={() => setMessage(null)}>
           {message.text}
@@ -618,35 +623,6 @@ export default function RecordFormPage() {
         </Typography>
         {/* Seçilen PT tablosu burada da görünür: kontrol için başka sayfaya gitmeye gerek kalmasın. */}
         <GradeTablePreview gradeTableId={gradeTableId} />
-      </Paper>
-
-      <Paper sx={{ p: 2, mb: 2 }}>
-        <Typography variant="h6">Yerleşim</Typography>
-        {placement && (
-          <>
-            <Typography>
-              Sayılan toplam kredi: <b>{placement.countedCredit}</b>
-            </Typography>
-            <Typography>
-              Sistemin önerisi: <b>{placement.classLevel}. sınıf ({placement.semester}. dönem)</b>
-            </Typography>
-            <Typography variant="body2" color="text.secondary">
-              {placement.reason}
-            </Typography>
-            <Typography>
-              Seçilen sınıf: <b>{chosen ? `${chosen.classLevel}. sınıf (${chosen.semester}. dönem)` : '-'}</b>
-            </Typography>
-            {classWarningText && (
-              <Typography color="error" sx={{ fontWeight: 600 }}>
-                {classWarningText} Kayıt engellenmez; karar komisyonundur.
-              </Typography>
-            )}
-          </>
-        )}
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          &lt;30 kredi: 1. sınıf · 30-60: 2. sınıf (3. dönem) · &gt;60: 3. sınıf (5. dönem) · sabit sınıflı türler
-          (ör. DGS) kendi sınıfında. Sınıf, öğrenci bilgilerindeki "Yerleşeceği sınıf / dönem"den seçilir.
-        </Typography>
       </Paper>
 
       <Paper sx={{ p: 2, mb: 1 }}>
