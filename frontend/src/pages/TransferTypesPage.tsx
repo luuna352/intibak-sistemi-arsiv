@@ -12,6 +12,7 @@ import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import { keepIfSame, useAutoRefresh } from '../api/autoRefresh'
 import { api } from '../api/client'
 import { CLASS_CHOICES, choicesWith } from '../records/placement'
 import {
@@ -38,12 +39,16 @@ export default function TransferTypesPage() {
 
   const load = () =>
     api<TransferType[]>('/api/transfer-types')
-      .then(setTypes)
+      .then((next) => setTypes((prev) => keepIfSame(prev, next)))
       .catch((e: Error) => setMessage({ type: 'error', text: e.message }))
 
   useEffect(() => {
     void load()
   }, [])
+
+  // 4.2: başka bir üyenin eklediği / değiştirdiği türler sayfa yenilemeden gelir. Üstteki kutuda yazılanlara
+  // dokunulmaz (sadece liste yenilenir).
+  useAutoRefresh(() => void load())
 
   const error = typeFormError(form)
   const shownError = tried ? error : null

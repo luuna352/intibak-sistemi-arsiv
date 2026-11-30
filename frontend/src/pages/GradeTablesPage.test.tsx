@@ -45,6 +45,28 @@ afterEach(() => {
 })
 
 describe('GradeTablesPage', () => {
+  it('başka üyenin değişikliği yenilemeden gelir; kullanıcının yazdığı silinmez (4.2)', async () => {
+    renderPage()
+    await screen.findByDisplayValue('0-89')
+    const original = tables[1].rows
+    try {
+      // Başka bir üye tabloyu değiştirdi; kullanıcı pencereye dönünce yeni hali görünür.
+      tables[1].rows = [row(85, 100, 'AA'), row(0, 84, 'FF')]
+      window.dispatchEvent(new Event('focus'))
+      const box = await screen.findByDisplayValue('0-84')
+      // Kullanıcı yazmaya başladı: bundan sonra gelen veri yazdığının üstüne yazılmaz.
+      await userEvent.clear(box)
+      await userEvent.type(box, '0-80')
+      tables[1].rows = original
+      window.dispatchEvent(new Event('focus'))
+      await new Promise((resolve) => setTimeout(resolve, 50))
+      expect(screen.getByDisplayValue('0-80')).toBeInTheDocument()
+      expect(screen.queryByDisplayValue('0-89')).not.toBeInTheDocument()
+    } finally {
+      tables[1].rows = original
+    }
+  })
+
   it('aralığa harf ya da ondalık yazılınca anında uyarır ve kaydetmez', async () => {
     const { puts } = renderPage()
     const box = await screen.findByDisplayValue('0-89')

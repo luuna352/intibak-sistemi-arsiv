@@ -19,6 +19,7 @@ import Tabs from '@mui/material/Tabs'
 import TextField from '@mui/material/TextField'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
+import { keepIfSame, useAutoRefresh } from '../api/autoRefresh'
 import { api } from '../api/client'
 import ContentImportDialog, { type ContentProposal } from '../curriculum/ContentImportDialog'
 import PlanCourseRow from '../curriculum/PlanCourseRow'
@@ -96,6 +97,12 @@ const toEdit = (c: Course): EditRow => ({
   content: c.content ?? '',
   electiveType: c.electiveType ?? '',
 })
+
+// Ekrandaki satırlar kayıtlı planla aynı değilse (satır anahtarları hariç) kaydedilmemiş değişiklik vardır.
+function planEdited(rows: EditRow[], d: Detail): boolean {
+  const plain = (list: EditRow[]) => JSON.stringify(list.map((r) => ({ ...r, key: 0 })))
+  return plain(rows) !== plain(d.courses.map(toEdit))
+}
 
 // "3,5" gibi Türkçe virgüllü yazımı da kabul eder; boş kutu = değer yok (null).
 const toNumber = (s: string): number | null => (s.trim() === '' ? null : Number(s.replace(',', '.')))
@@ -247,6 +254,28 @@ export default function PlansPage() {
       .then(setResolutions)
       .catch((e: Error) => setMessage({ type: 'error', text: e.message }))
   }, [activeYear, plans])
+
+  // 4.2: başka bir üyenin değişikliği sayfa yenilemeden gelir. Plan listesi her zaman yenilenir; açık plan sadece
+  // ekrandaki tablo kayıtlı planla aynıyken (yazılanlar silinmesin). Cevap gelince de bakılır: bu arada bir hücre
+  // değiştiyse ya da başka plana geçildiyse gelen veri ekrana konmaz.
+  const now = useRef({ rows, detail })
+  useEffect(() => {
+    now.current = { rows, detail }
+  })
+  useAutoRefresh(() => {
+    api<Summary[]>('/api/plans')
+      .then((list) => setPlans((prev) => keepIfSame(prev, list)))
+      .catch(() => {})
+    const shown = now.current.detail
+    if (!shown || planEdited(now.current.rows, shown)) return
+    api<Detail>(`/api/plans/${shown.id}`)
+      .then((d) => {
+        const cur = now.current
+        if (!cur.detail || cur.detail.id !== d.id || planEdited(cur.rows, cur.detail)) return
+        if (JSON.stringify(cur.detail) !== JSON.stringify(d)) show(d)
+      })
+      .catch(() => {})
+  })
 
   // Satır fonksiyonları useCallback ile sabit tutulur ve setRows'a fonksiyon verilir (güncel listeyi o anda alır).
   // Böylece her çizimde aynı fonksiyon gider, memo'lu satırlar (PlanCourseRow) boşuna yeniden çizilmez.

@@ -10,6 +10,7 @@ import MenuItem from '@mui/material/MenuItem'
 import Paper from '@mui/material/Paper'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import { keepIfSame, useAutoRefresh } from '../api/autoRefresh'
 import { api, downloadPost } from '../api/client'
 import GradeScaleTable from '../records/GradeScaleTable'
 import GradeTablePreview from '../records/GradeTablePreview'
@@ -202,6 +203,22 @@ export default function RecordFormPage() {
       })
       .catch((e: Error) => setMessage({ type: 'error', text: e.message }))
   }, [id])
+
+  // 4.2: başka bir üyenin eklediği geçiş türü, not tablosu ya da plan açık formun listelerine yenilemeden gelir.
+  // Formda seçilmiş değerlere dokunulmaz.
+  useAutoRefresh(() => {
+    Promise.all([
+      api<TransferType[]>('/api/transfer-types'),
+      api<GradeTableSummary[]>('/api/grade-tables'),
+      api<PlanSummary[]>('/api/plans'),
+    ])
+      .then(([t, g, p]) => {
+        setTypes((prev) => keepIfSame(prev, t))
+        setGradeTables((prev) => keepIfSame(prev, g))
+        setPlans((prev) => keepIfSame(prev, p))
+      })
+      .catch(() => {})
+  })
 
   // Adres /kayitlar/5 ise kayıt yüklenir; /yeni-form ise form boş kalır.
   useEffect(() => {

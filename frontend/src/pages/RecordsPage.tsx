@@ -20,6 +20,7 @@ import TableSortLabel from '@mui/material/TableSortLabel'
 import TextField from '@mui/material/TextField'
 import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
+import { keepIfSame, useAutoRefresh } from '../api/autoRefresh'
 import { api } from '../api/client'
 import { useActiveYear } from '../settings/activeYear'
 import {
@@ -69,16 +70,19 @@ export default function RecordsPage() {
   useEffect(() => {
     const params = new URLSearchParams({ q: query, includeCancelled: String(includeCancelled) })
     api<RecordListItem[]>(`/api/records?${params}`)
-      .then(setRecords)
+      .then((next) => setRecords((prev) => keepIfSame(prev, next)))
       .catch((e: Error) => setMessage({ type: 'error', text: e.message }))
   }, [query, includeCancelled, reload])
 
   // Sayılar da iptal/geri al sonrası yenilenir (bir kayıt durum değiştirmiş olur).
   useEffect(() => {
     api<StatusCount[]>('/api/records/status-counts')
-      .then(setCounts)
+      .then((next) => setCounts((prev) => keepIfSame(prev, next)))
       .catch((e: Error) => setMessage({ type: 'error', text: e.message }))
   }, [reload])
+
+  // 4.2: başka bir üyenin eklediği ya da durumunu değiştirdiği kayıtlar listeye ve sayılara sayfa yenilemeden gelir.
+  useAutoRefresh(() => setReload((n) => n + 1))
 
   function sortBy(key: SortKey) {
     // Aynı başlığa tekrar tıklanınca yön değişir (A-Z <-> Z-A).

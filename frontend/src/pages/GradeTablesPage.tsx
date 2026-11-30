@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -16,6 +16,7 @@ import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined'
+import { keepIfSame, useAutoRefresh } from '../api/autoRefresh'
 import { api } from '../api/client'
 import GradeTableHead from '../grades/GradeTableHead'
 import {
@@ -108,6 +109,27 @@ export default function GradeTablesPage() {
 
   // Kaydedilmemiş değişiklik varsa başka tabloya geçmeden sorulur; vazgeçilirse ekran olduğu gibi kalır.
   const canLeave = () => !dirty || window.confirm('Değişiklikler kaybolacak, emin misiniz?')
+
+  // 4.2: başka bir üyenin değişikliği sayfa yenilemeden gelir. Tablo listesi her zaman yenilenir; açık tablo sadece
+  // kaydedilmemiş değişiklik yokken (yazılanlar silinmesin). Cevap gelince de bakılır: bu arada yazmaya
+  // başlandıysa ya da başka tabloya geçildiyse gelen veri ekrana konmaz.
+  const now = useRef({ dirty, detail })
+  useEffect(() => {
+    now.current = { dirty, detail }
+  })
+  useAutoRefresh(() => {
+    api<Summary[]>('/api/grade-tables')
+      .then((list) => setTables((prev) => keepIfSame(prev, list)))
+      .catch(() => {})
+    const shown = now.current.detail
+    if (!shown || now.current.dirty) return
+    api<Detail>(`/api/grade-tables/${shown.id}`)
+      .then((d) => {
+        const cur = now.current
+        if (!cur.dirty && cur.detail?.id === d.id && JSON.stringify(cur.detail) !== JSON.stringify(d)) show(d)
+      })
+      .catch(() => {})
+  })
 
   // 100'lük tabloda aralık kutularının ve tablonun bütününün (0-100 boşluksuz, çakışmasız) uyarıları.
   const isScore = detail?.system === 'SCORE'
