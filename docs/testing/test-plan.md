@@ -896,6 +896,9 @@ Element'ler `getByRole`, `getByLabelText` ile bulunur (`getByTestId` son çare).
 | FE-C-21 | Aktif yıl | 2026 girilince "2026-2027" görünür; sınıf → başlama yılı → plan tablosu doğru | Ayrıntı: AY-09…AY-19 | ✅ |
 | FE-C-22 | Kayıt listesi | Başlığa tıklayınca sıralama, çift tıklayınca açma, iptal edilenler varsayılan gizli | | ⬜ |
 | FE-C-23 | Büyük kayıt | 200 dersli kayıt açılınca sayfa donmaz | `c4ddaf8` düzeltmesinin regression testi | ⬜ |
+| FE-C-25 | Üst çubuk | "İntibak Sistemi" yazısı ana sayfaya (İntibak Kayıtları) götürür | 4.1 | ✅ `dad528b` Layout.test; test sitesinde |
+| FE-C-26 | Sol menü | ☰ geniş ekranda menüyü gizler / gösterir, tercih sayfa yenilenince de kalır | 4.1 | ✅ `dad528b` Layout.test |
+| FE-C-27 | Sol menü | 900 px altında menü kapalı başlar, sayfanın üstünde açılır, sayfa seçilince kapanır (A4); Kullanıcılar tablosu 700 px'te yana kaymaz (A8) | 4.1 | ✅ `dad528b` Layout.test; test sitesinde 375 px ve 700 px (taşma 51 → 0 px) |
 | FE-C-24 | MatchBoard | Aynı Yalova dersi ikinci bir derse seçilince iki ders tek satırda birleşir (çoğa-bir); "Satırdan ayır" ayırır; kayıt yeniden açılınca birleşik satır yerinde | 3.1 | ✅ `71cf44b` MatchBoard.test; test sitesinde Programming I + Programming Lab → BSM151, ayrılıp yeniden birleşti, kaydedildi |
 
 ### 9.3 API mock'u

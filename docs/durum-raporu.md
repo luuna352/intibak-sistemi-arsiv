@@ -14,9 +14,9 @@ Yol haritasında 32 adım var.
 
 | Durum | Sayı | Adımlar |
 |---|---|---|
-| ✅ Bitti ve test sitesinde denendi | 17 | 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6 |
+| ✅ Bitti ve test sitesinde denendi | 18 | 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1 |
 | 🔶 Yarım | 2 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, sonraya) |
-| ⬜ Başlanmadı | 13 | 0.3, 0.4, 0.5, 1.6, 2.4, 4.1–4.3, 5.1–5.5 |
+| ⬜ Başlanmadı | 12 | 0.3, 0.4, 0.5, 1.6, 2.4, 4.2, 4.3, 5.1–5.5 |
 
 Çalışma şekli:
 - Her ekran test sitesinde (frontend 5176, backend 8081, test veritabanı `intibak_sistemi_test`) baştan sona denenir.
@@ -189,6 +189,13 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
   görünür (FE-C-15).
 - Hepsi ilk çalıştırmada geçti; yeni bir hata bulunmadı. Komisyona sorulan ❓ durumlar cevap bekliyor.
 
+### 4.1 Sol üst menü ✅
+- "İntibak Sistemi" yazısı ana sayfaya (İntibak Kayıtları) götürür.
+- ☰ düğmesi sol menüyü gizler / gösterir; üzerine gelince ne yaptığı yazar. Geniş ekranda tercih hatırlanır.
+- Dar ekranda (900 px altı) menü kapalı başlar, açılınca sayfanın üstüne gelir ve bir sayfa seçilince kapanır; sayfa
+  artık daralmıyor (A4 kapandı). Kullanıcılar tablosu 700 px'te yana kaymıyor (A8 kapandı).
+- Ders planı tablosu içerikler doluyken de 1366 px'e sığıyor (`54c8710`).
+
 ### Testler
 - API ile ve ekranda denendi:
   - GT-01…19 (not tabloları),
@@ -209,7 +216,7 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 | 0.5 | Bütün ekranlar için ortak uyarı yapısı; bozuk JSON ve tarih için Türkçe hata mesajı | Sırası gelmedi |
 | 1.6 | Üniversite / fakülte / bölüm listesi | Sırası gelmedi; kaynak: açık kaynak, ör. YÖK Atlas (S4) |
 | 2.4 | Üniversite / fakülte / bölüm yazarak aranır | 1.6'ya bağlı |
-| 4.1–4.3 | Sol üst menü, yenilemeden güncelleme, aynı anda düzenleme / oturum / çift tıklama | Sırası gelmedi |
+| 4.2–4.3 | Yenilemeden güncelleme, aynı anda düzenleme / oturum / çift tıklama | Sıradaki iş |
 | 5.1–5.5 | Test raporu, veritabanına bağlanma belgesi, tez bölümü, sunum rehberi, Word ve E2E testleri | Sırası gelmedi |
 
 ## Cevap bekleyen sorular
@@ -249,11 +256,9 @@ Cevaplananlar:
 | A1 | Bozuk istekte (ör. `"abc"`, bozuk JSON) sunucu 400 veriyor ama mesaj Türkçe değil. Ekran bu değerleri göndermiyor | 0.5 |
 | A2 | Aktif yıl ekranında kaydetmeden başka sayfaya geçince uyarı yok | İstekte yok; ortak uyarı yapılırsa eklenir |
 | A3 | Aktif yıl değişirken aynı anda kayıt açılırsa hangi yılı alır | 4.3 |
-| A4 | Telefon genişliğinde sol menü açık kalıp sayfayı daraltıyor | 4.1 |
 | A5 | Girişsiz değiştirme isteği 401 yerine 403 alıyor (yine reddediliyor) | Karar verilir |
 | A6 | 2000–2100 yıl sınırı plan yılında ve kayıt yılında denenmedi | 1.4 / 2.1 |
 | A7 | Görünen adda küçük sunucu ayrıntıları (içteki çift boşluk vb.) | İstekte yok |
-| A8 | Dar pencerede Kullanıcılar tablosu yatay kayıyor | 4.1 |
 | A9 | Not tablosunda değişiklik varken sol menüden başka sayfaya geçince sorulmuyor | 0.5 ortak uyarıyla |
 | A10 | 100'lük tabloda aynı kutu hem aralık hem özel not (DEVAMSIZ) için; rakamsız yazı özel not sayılıyor | Ayrı kutu istenirse yapılır |
 | A11 | Ders planı için "Excel ve PDF tek düğmeden" yapılmadı: PDF plan okuyucu yok | PDF plan örneği gelince |
@@ -266,7 +271,7 @@ Cevaplananlar:
 ## Sıradaki işler
 
 Sırayla:
-1. 4.1–4.3 (genel arayüz).
+1. 4.2–4.3 (genel arayüz).
 2. 4.x (genel arayüz).
 3. 0.3–0.5 (altyapı).
 4. 5.x (sunum ve tez).

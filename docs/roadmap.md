@@ -95,7 +95,7 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 
 | # | İş | Test planı | Durum |
 |---|---|---|---|
-| 4.1 | Sol üstteki "İntibak Sistemi" yazısının ve menü düğmesinin ne yaptığı netleşir | Yazılacak | ⬜ |
+| 4.1 | Sol üstteki "İntibak Sistemi" yazısının ve menü düğmesinin ne yaptığı netleşir | FE-C-25…27 | ✅ `dad528b` "İntibak Sistemi" ana sayfaya (İntibak Kayıtları) götürür; ☰ düğmesinin üzerinde "Menüyü gizle / göster" yazar, geniş ekranda tercih hatırlanır; 900 px altında menü kapalı başlar, sayfanın üstünde açılır ve sayfa seçilince kapanır (A4 kapandı); Kullanıcılar tablosu 700 px'te sığıyor (A8 kapandı). Sitede görünen geçici / test yazısı kalmamıştı |
 | 4.2 | Sayfa yenilemeden güncelleme: bir yerde yapılan değişiklik başka yerde yenilemeden görünür | FE-C-09 | ⬜ |
 | 4.3 | İki kullanıcının aynı kaydı aynı anda değiştirmesi (değişiklik kaybı), aynı anda iki Word çıktısı, oturum süresinin dolması, sunucunun kapalı olması, çift tıklama | CC-01, CC-03, CC-04, E2E-07, E2E-08 | ⬜ |
 
@@ -124,11 +124,9 @@ Bir adım biterken yapılmadan bırakılan ya da başka adıma taşınan işler.
 | A1 | Bozuk istekte (2026.5, `"abc"`, bozuk JSON, boş gövde) sunucu 400 dönüyor ama Türkçe mesaj vermiyor. Ekran bu değerleri göndermiyor | AY-07 (1.1) | 0.5'te bütün ekranlar için birlikte |
 | A2 | Aktif yıl ekranında kaydetmeden başka sayfaya geçince uyarı yok | AY-17 (1.1) | İstek listesinde yok, yapılmadı. 1.3'teki "Değişiklikler kaybolacak" uyarısı ortak yapılırsa buraya da eklenip eklenmeyeceğine karar verilir |
 | A3 | Aktif yıl değişirken aynı anda kayıt açılırsa kayıt hangi yılı alır | CC-04 (1.1) | 4.3 |
-| A4 | Telefon genişliğinde sol menü açık kalıyor ve sayfayı daraltıyor. (Ad ve aktif yılın kaybolması 1.2'de düzeldi.) | 1.1 testi, KU-26 | 4.1 |
 | A5 | Girişsiz değiştirme isteği 401 yerine 403 alıyor (CSRF kontrolü önce çalışıyor). İstek yine reddediliyor | AY-08 (1.1) | Küçük; değiştirilmesi gerekip gerekmediğine karar verilir |
 | A6 | 2000–2100 yıl sınırı sadece aktif yılda denendi; plan yılında ve kaydın yılında denenmedi | YR-01…04 (1.1) | 1.4 (plan yılı), 2.1 (kayıt yılı) |
 | A7 | Görünen adda küçük sunucu ayrıntıları: içteki çift boşluk kalıyor; 200 sınırı kırpmadan önce sayılıyor (ekran kırparak gönderdiği için ekrandan olmuyor); ad yerine sayı gönderilirse metin olarak kaydediliyor | KU-02, KU-05, KU-08 (1.2) | İstek listesinde yok; gerekip gerekmediğine karar verilir |
-| A8 | Dar pencerede (~700 px) Kullanıcılar tablosu yatay kayıyor, "Şifreyi sıfırla" düğmesi sağda gizli kalıyor | KU-27 (1.2) | 4.1 ile birlikte bakılır |
 | A9 | Not tablosunda kaydedilmemiş değişiklik varken sol menüden başka sayfaya geçilince sorulmuyor. Başka tabloya geçince, "Yeni tablo"ya basınca ve sayfa yenilenip kapatılınca soruluyor | GT-17 (1.3) | İstek "başka tabloya geçince" diyor. Bütün ekranlar için ortak bir uyarı 0.5'te yapılırsa buraya da eklenir |
 | A10 | 100'lük tabloda "100'lü not" kutusu hem aralık hem özel not (DEVAMSIZ) için kullanılıyor. Rakam içeren yazı tam sayı aralığı olmalı (`85.5-89`, `8a` reddedilir); rakamsız yazı özel not sayılıyor | GT-15 (1.3) | "Aralığa harf girilemez" isteği aralıklara uygulandı. Özel not için ayrı kutu istenirse ayrıca yapılır |
 | A11 | Ders planında "Excel ve PDF tek düğmeden" isteği yapılmadı: planı PDF'ten okuyan bir okuyucu yok, sadece Excel okunuyor. Düğme ve pencere Excel için | 1.4 | PDF ders planı örneği gelince okuyucu yazılıp aynı pencereye eklenir |

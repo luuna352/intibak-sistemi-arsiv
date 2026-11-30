@@ -22,13 +22,13 @@ Son güncelleme: 1 Aralık 2026.
 6. `git log --oneline -20` (dal: `feature/requirements-update`).
 
 ### Şu anki durum (1 Aralık 2026)
-- **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `54c8710`). Asıl site
+- **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `dad528b`). Asıl site
   ile birleştirilmedi.
-- **Bitti:** 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor).
-- **Testler:** backend 204, frontend 144 test geçiyor; lint ve tip kontrolü temiz.
+- **Bitti:** 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor).
+- **Testler:** backend 204, frontend 147 test geçiyor; lint ve tip kontrolü temiz.
 - **Veritabanı:** Flyway V1–V22. Test veritabanında V22'ye kadar uygulandı. Asıl veritabanı V19'da duruyor; V20, V21,
   V22 dal birleştirilince eklenir.
-- **Sıradaki iş:** 4.x (genel arayüz). Kullanıcı 1 Aralık'ta "sorun çıkmadığı sürece tüm adımları devam ettir" dedi:
+- **Sıradaki iş:** 4.2 (sayfa yenilemeden güncelleme), sonra 4.3. Kullanıcı 1 Aralık'ta "sorun çıkmadığı sürece tüm adımları devam ettir" dedi:
   adımlar onay beklemeden sırayla yapılır; karar gerektiren bir şey çıkarsa atlanıp not edilir ve sorulur.
 - **Test veritabanının ders planları:** 1 Aralık'ta asıl sitedeki üç plan (2021, 2022, 2025; içerikleri ve BSM800
   dahil) test veritabanına kopyalandı, asıl siteyle birebir aynı (plan numaraları da aynı: 4, 5, 6). Kopyadan önceki
@@ -197,6 +197,11 @@ Asıl veritabanında sadece okuma yapılır (karşılaştırma için `select`). 
 - Test planındaki boş satırlar için 79 backend testi (`MatchRulesTest`) ve 2 ekran testi (`00d9204`). Hepsi ilk
   çalıştırmada geçti: bu kuralların kodunda yeni hata bulunmadı.
 
+### 1 Aralık: Sol üst menü (adım 4.1)
+- "İntibak Sistemi" ana sayfaya götürüyor; ☰ menüyü gizleyip gösteriyor ve ne yaptığını söylüyor; dar ekranda menü
+  sayfanın üstünde açılıyor (`dad528b`). Telefonda sayfanın daralması (A4) ve Kullanıcılar tablosunun 700 px'te
+  kayması (A8) kapandı.
+
 ---
 
 ## 5. Kararlar ve gerekçeleri
@@ -310,3 +315,10 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   ASCII Türkçe, NM-10, CB-06/07) karar beklediği için yazılmadı. Testler: backend 204, frontend 144. Sırada 4.x.
 - **1 Aralık 2026:** Ders planı tablosundaki 4 px taşma düzeldi (`54c8710`): ders adı kutusunun en küçük genişliği
   172 → 164 px. Test sitesinde 1366 px'te üç planın altı sekmesinin hepsinde yana kayma 0; adlar okunuyor.
+- **1 Aralık 2026:** 4.1 sol üst menü (`dad528b`). İstek "ne yaptığı netleşsin" diyordu; karar gerektirmeyen yaygın
+  çözüm seçildi: başlık ana sayfaya bağlantı, ☰ düğmesinde "Menüyü gizle / göster" yazısı, geniş ekranda tercih
+  tarayıcıda hatırlanıyor, 900 px altında menü sayfanın üstünde açılan panel. İstekteki "sitedeki test ve geçici
+  yazılar" arandı, ekranda görünen bir tane kalmamıştı. Test sitesinde: geniş ekran aynı; 375 px'te menü kapalı
+  başladı, açıldı, "Ders Planları" seçilince kapandı; 700 px'te Kullanıcılar tablosundaki 51 px taşma, ad kutusunun
+  en küçük genişliği dar ekranda küçültülerek 0'a indi. 3 yeni ekran testi (`Layout.test.tsx`). Frontend testleri 147.
+  Sırada 4.2.
