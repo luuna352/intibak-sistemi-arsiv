@@ -32,6 +32,7 @@ import {
   type RecordDetail,
 } from '../records/records'
 import { selectableTypes, type TransferType } from '../settings/transferTypes'
+import { FIRST_CLASS, choicesWith, defaultChoice, parseChoice, planStartYear } from '../records/placement'
 import {
   sendPlan,
   toEditSource,
@@ -81,9 +82,6 @@ type Detail = RecordDetail & {
 const UNLOCK_WARNING =
   'Bu kaydın Word çıktısı alınmıştır. Değişiklik yaparsanız yeni Word belgesi üretilmesi gerekecektir.'
 
-// Komisyonun seçebileceği sınıf/dönemler: 1. sınıf (1. ve 2. dönem) ... 4. sınıf (7. ve 8. dönem). Değer "2-3" gibi.
-const PLACEMENTS = [1, 2, 3, 4].flatMap((c) => [c * 2 - 1, c * 2].map((s) => ({ value: `${c}-${s}`, classLevel: c, semester: s })))
-
 // Formdaki kutular: hepsi metin; boş kutu backend'e boş metin gider, backend null yapar.
 type Form = {
   tcNo: string
@@ -94,12 +92,11 @@ type Form = {
   registrationDate: string
   prepStatus: string
   departmentLanguage: string
-  // Boşsa (yeni kayıtta) ayarlardaki aktif yıl kullanılır.
-  academicStartYear: string
 }
 // Önizleme sonucu henüz yokken eşleştirme tablosuna giden boş liste. Sabit tutulur: her çizimde yeni [] verilirse
 // memo'lu tablo boşuna yeniden çizilir.
 const NO_RESULTS: Evaluation['matches'] = []
+const NO_COURSES: PlanCourse[] = []
 const EMPTY: Form = {
   tcNo: '',
   fullName: '',
@@ -109,7 +106,6 @@ const EMPTY: Form = {
   registrationDate: '',
   prepStatus: 'UNKNOWN',
   departmentLanguage: 'UNKNOWN',
-  academicStartYear: '',
 }
 
 // Formdaki seçim metni ("3") -> backend'e giden tür kimliği; seçilmemişse boş.
@@ -124,7 +120,6 @@ const toForm = (d: Detail): Form => ({
   registrationDate: d.registrationDate ?? '',
   prepStatus: d.prepStatus,
   departmentLanguage: d.departmentLanguage,
-  academicStartYear: String(d.academicStartYear),
 })
 
 // Anında uyarısı olan öğrenci bilgisi alanları ve hata özetinde yazılan adları.
@@ -137,14 +132,6 @@ const INFO_LABELS: Record<InfoField, string> = {
   facultyDepartment: 'Fakülte / Bölüm',
   registrationDate: 'Kayıt tarihi',
   transferType: 'Geçiş türü',
-}
-
-// Yıl seçenekleri: aktif yılın 5 yıl öncesinden 1 yıl sonrasına; kaydın kendi yılı bu aralıkta değilse o da eklenir.
-function yearOptions(activeStartYear: number | undefined, current: string): number[] {
-  const years = activeStartYear === undefined ? [] : [-5, -4, -3, -2, -1, 0, 1].map((d) => activeStartYear + d)
-  const own = Number(current)
-  if (current !== '' && !years.includes(own)) years.push(own)
-  return years.sort((a, b) => b - a)
 }
 
 // Yeni intibak formu (/yeni-form) ve var olan kaydın formu (/kayitlar/:id): öğrenci bilgileri, ders eşleştirme,
@@ -160,7 +147,9 @@ export default function RecordFormPage() {
   const [form, setForm] = useState<Form>(EMPTY)
   const [gradeTableId, setGradeTableId] = useState('')
   const [planId, setPlanId] = useState('')
-  const [planCourses, setPlanCourses] = useState<PlanCourse[]>([])
+  // Okunan planın dersleri; ekrandaki plan değişince (ya da sınıfın planı yoksa) eski plan dersleri gösterilmez.
+  const [loadedPlan, setLoadedPlan] = useState<{ id: string; courses: PlanCourse[] }>({ id: '', courses: [] })
+  const planCourses = loadedPlan.id === planId ? loadedPlan.courses : NO_COURSES
   // Öğrencinin ders listesi (sol sütun) ve eşleştirme satırları; satırlardaki karşı dersler listeye key ile bağlı.
   const [sources, setSources] = useState<EditSource[]>([])
   // Öğrencinin üniversitesinin not tablosu (harf -> puan aralığı); hesapta üst puan kullanılır.
@@ -172,9 +161,13 @@ export default function RecordFormPage() {
   // Yeni kayıtta seçilen transkript/içerik dosyaları: "Kaydet" ile kayıt oluşunca yüklenir.
   const [pendingDocs, setPendingDocs] = useState<PendingDocuments>(EMPTY_PENDING)
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null)
-  const [suggested, setSuggested] = useState<(Resolution & { classLevel: number }) | null>(null)
-  // Yerleşim kararı: boş = sistemin önerisini kullan; "2-4" = komisyon 2. sınıf 4. dönem dedi.
-  const [placementChoice, setPlacementChoice] = useState("")
+  // Seçilen sınıfın ders planı (aktif yıl kuralı + en yakın eski plan).
+  const [resolution, setResolution] = useState<Resolution | null>(null)
+  // Yerleşeceği sınıf/dönem: kullanıcı seçer ("2-3" = 2. sınıf 3. dönem). Yeni kayıt 1. sınıfla başlar; DGS gibi
+  // sabit sınıflı tür seçilince türün sınıfı gelir.
+  const [placementChoice, setPlacementChoice] = useState(FIRST_CLASS)
+  // Plan sınıfa uysun mu: yeni kayıtta ve sınıf değiştirilince evet; açılan kayıtta kayıttaki plan kalır.
+  const planFollowsClass = useRef(true)
   const [confirmed, setConfirmed] = useState(false)
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   // Kullanıcının bir kez girip çıktığı alanlar: boş alan, dokunulmadan kırmızı olmasın (yeni form temiz açılsın).
@@ -197,8 +190,8 @@ export default function RecordFormPage() {
   // Eskiden her harfte tablo da beklenirdi ve sayfa yaklaşık 1 saniye donuyordu.
   const matchSources = useDeferredValue(sources)
 
-  // Açılır listeler: geçiş türleri (Ayarlar > Kayıt Türleri), PT tabloları, ders planları. Yeni kayıtta ilk PT ve aktif yılın (ya da en yakın
-  // eski) planı önceden seçilir.
+  // Açılır listeler: geçiş türleri (Ayarlar > Kayıt Türleri), PT tabloları, ders planları (plan adı için). Yeni
+  // kayıtta ilk PT önceden seçilir; plan seçilen sınıftan gelir.
   useEffect(() => {
     Promise.all([
       api<TransferType[]>('/api/transfer-types'),
@@ -209,14 +202,10 @@ export default function RecordFormPage() {
         setTypes(t)
         setGradeTables(g)
         setPlans(p)
-        if (!id) {
-          if (g.length > 0) setGradeTableId(String(g[0].id))
-          const fallback = p.filter((x) => x.startYear <= (activeYear?.startYear ?? 9999)).pop() ?? p[p.length - 1]
-          if (fallback) setPlanId(String(fallback.id))
-        }
+        if (!id && g.length > 0) setGradeTableId(String(g[0].id))
       })
       .catch((e: Error) => setMessage({ type: 'error', text: e.message }))
-  }, [id, activeYear])
+  }, [id])
 
   // Adres /kayitlar/5 ise kayıt yüklenir; /yeni-form ise form boş kalır.
   useEffect(() => {
@@ -230,7 +219,7 @@ export default function RecordFormPage() {
   useEffect(() => {
     if (planId === '') return
     api<PlanDetail>(`/api/plans/${planId}`)
-      .then((p) => setPlanCourses(p.courses))
+      .then((p) => setLoadedPlan({ id: planId, courses: p.courses }))
       .catch((e: Error) => setMessage({ type: 'error', text: e.message }))
   }, [planId])
 
@@ -273,22 +262,40 @@ export default function RecordFormPage() {
     return () => clearTimeout(timer)
   }, [form.transferType, gradeTableId, sources, matches, scale, recalcKey])
 
-  // Geçerli sınıf: komisyon karar verdiyse o, vermediyse sistemin önerisi. Plan önerisi bu sınıfa göre yapılır.
-  const decided = PLACEMENTS.find((p) => p.value === placementChoice)
-  const classLevel = decided?.classLevel ?? evaluation?.placement.classLevel
-  // Hangi planın kullanılması gerektiği (aktif yıl kuralı + en yakın eski plan).
+  // Seçilen sınıf/dönem. Ders planı bu sınıfa göre belirlenir.
+  const chosen = parseChoice(placementChoice)
+  const classLevel = chosen?.classLevel
+  // Kaydın yılı: açılan kayıtta kendi yılı (aktif yıl sonradan değişse de), yeni kayıtta ayarlardaki aktif yıl.
+  const recordYear = record?.academicStartYear ?? activeYear?.startYear
+  // Sınıfın ders planı: kaydın yılında o sınıftakilerin başladığı yılın planı, yüklenmemişse en yakın eski plan.
   useEffect(() => {
-    const planYear = activeYear?.classPlans.find((c) => c.classLevel === classLevel)?.planYear
-    if (!planYear) return
-    // Öneri hangi sınıf için hesaplandıysa o sınıfla saklanır (metin, cevap gelene kadar eski sınıfı karıştırmasın).
-    api<Resolution>(`/api/plans/resolve?startYear=${parseInt(planYear, 10)}`)
-      .then((r) => setSuggested({ ...r, classLevel: classLevel ?? 1 }))
-      .catch(() => setSuggested(null))
-  }, [classLevel, activeYear])
+    if (classLevel === undefined || recordYear === undefined) return
+    api<Resolution>(`/api/plans/resolve?startYear=${planStartYear(recordYear, classLevel)}`)
+      .then((r) => {
+        setResolution(r)
+        if (planFollowsClass.current) setPlanId(r.planId === null ? '' : String(r.planId))
+      })
+      .catch(() => setResolution(null))
+  }, [classLevel, recordYear])
+
+  // Sınıf değiştirilince plan da yeni sınıfa göre gelir.
+  function chooseClass(value: string) {
+    if (value === placementChoice) return
+    planFollowsClass.current = true
+    setPlacementChoice(value)
+  }
+
+  // Geçiş türü değişince sınıf türün varsayılanına döner (DGS: 3. sınıf 5. dönem, diğerleri 1. sınıf).
+  function chooseType(value: string) {
+    setForm({ ...form, transferType: value })
+    chooseClass(defaultChoice(types.find((t) => String(t.id) === value)))
+  }
 
   function show(d: Detail) {
     setRecord(d)
     setPlanId(d.planId === null ? '' : String(d.planId))
+    // Kayıttaki plan kalır; planı olmayan eski kayıtta plan sınıftan bulunur.
+    planFollowsClass.current = d.planId === null
     // Kayıttaki ders listesi ekrana alınır; karşı dersler listedeki sırasıyla (source) bağlanır. V14'ten önce
     // açılmış kayıtlarda karşı dersin listede yeri yoktur (source boş): o ders listenin sonuna eklenir.
     const list = d.sourceCourses.map(toEditSource)
@@ -315,13 +322,13 @@ export default function RecordFormPage() {
     setRecalculated(false)
     // Canlı hesap bu değerlerle tetiklenmesin (yukarıdaki useEffect aynı sırayla karşılaştırır).
     loaded.current = [editForm.transferType, editTable, editSources, editMatches, editScale]
+    // Kayıttaki sınıf seçimi; seçim saklanmamış eski kayıtta o zamanki öneri.
     setPlacementChoice(
-      d.placementClassLevel !== null && d.placementSemester !== null ? `${d.placementClassLevel}-${d.placementSemester}` : "",
+      d.placementClassLevel !== null && d.placementSemester !== null
+        ? `${d.placementClassLevel}-${d.placementSemester}`
+        : `${d.evaluation.placement.classLevel}-${d.evaluation.placement.semester}`,
     )
   }
-
-  // Kaydın yılı: seçildiyse o; yeni kayıtta seçilmediyse ayarlardaki aktif yıl (Word formunun başında yazar).
-  const yearValue = form.academicStartYear || (activeYear ? String(activeYear.startYear) : '')
 
   const set = (field: keyof Form) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setForm({ ...form, [field]: e.target.value })
@@ -367,9 +374,9 @@ export default function RecordFormPage() {
       sourceCourses: list.map(toSourceInput),
       gradeScale: scaleToSend(scale),
       matches: matches.map((m) => toMatchInput(m, indexOf)),
-      placementClassLevel: decided?.classLevel ?? null,
-      placementSemester: decided?.semester ?? null,
-      academicStartYear: yearValue === '' ? null : Number(yearValue),
+      placementClassLevel: chosen?.classLevel ?? null,
+      placementSemester: chosen?.semester ?? null,
+      // Yıl gönderilmez: yeni kayıt aktif yılın olur, açılan kayıt kendi yılında kalır.
       confirmed,
       // Ekranda şu anki tablolarla canlı hesap varsa (bir şey değişti ya da "Yeniden hesapla"ya basıldı) o sonuç
       // saklanır. Yoksa (ör. sadece ad düzeltildi) kayıttaki notlar ve sınıf olduğu gibi kalır.
@@ -516,7 +523,7 @@ export default function RecordFormPage() {
             onBlur={touch('registrationDate')} error={!!shownError('registrationDate')}
             helperText={shownError('registrationDate')} disabled={readOnly}
             slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: MIN_REGISTRATION_DATE, max: today } }} />
-          <TextField select label="Geçiş türü" value={form.transferType} onChange={set('transferType')}
+          <TextField select label="Geçiş türü" value={form.transferType} onChange={(e) => chooseType(e.target.value)}
             // Seçim kutusunda menü açılınca odak kaybolur; boş uyarısı sadece Kaydet'e basınca çıkar.
             error={!!shownError('transferType')} helperText={shownError('transferType')}
             disabled={readOnly}>
@@ -527,15 +534,39 @@ export default function RecordFormPage() {
               </MenuItem>
             ))}
           </TextField>
-          <TextField select label="Eğitim-öğretim yılı" value={yearValue} onChange={set('academicStartYear')}
-            disabled={readOnly} helperText="Word formunun başındaki yıl; yeni kayıtta aktif yıl gelir">
-            {yearOptions(activeYear?.startYear, yearValue).map((y) => (
-              <MenuItem key={y} value={String(y)}>
-                {y}-{y + 1}
+          <TextField select label="Yerleşeceği sınıf / dönem" value={placementChoice} disabled={readOnly}
+            onChange={(e) => chooseClass(e.target.value)}>
+            {choicesWith(placementChoice).map((c) => (
+              <MenuItem key={c.value} value={c.value}>
+                {c.classLevel}. Sınıf / {c.semester}. Dönem
               </MenuItem>
             ))}
           </TextField>
         </Box>
+        {/* Plan seçilmez: seçilen sınıftan gelir (salt okunur). */}
+        {resolution && (
+          <Typography variant="body2" sx={{ mt: 2 }} color={planId === '' ? 'error.main' : 'text.primary'}>
+            {planId === '' ? (
+              <>
+                {resolution.requestedLabel} ve öncesine ait ders planı yok. Ayarlar &gt; Ders Planları'ndan yükleyin.
+              </>
+            ) : (
+              <>
+                Öğrenci <b>{selectedPlan?.label ?? resolution.planLabel}</b> ders planına tabi olacaktır
+                {String(resolution.planId) === planId && resolution.planLabel !== resolution.requestedLabel
+                  ? ` (${resolution.requestedLabel} planı yüklenmemiş, en yakın eski plan)`
+                  : ''}
+                .
+              </>
+            )}
+            {resolution.planId !== null && String(resolution.planId) !== planId && planId !== '' && (
+              <Button size="small" sx={{ ml: 1 }} disabled={readOnly}
+                onClick={() => setPlanId(String(resolution.planId))}>
+                Güncel planı kullan ({resolution.planLabel})
+              </Button>
+            )}
+          </Typography>
+        )}
         {/* Aynı TC'li başka kayıt varsa (öğrenci birden çok yatay geçiş yaptıysa) burada listelenir. */}
         <SameStudentRecords tcNo={form.tcNo} excludeId={record?.id ?? null} />
       </Paper>
@@ -558,14 +589,6 @@ export default function RecordFormPage() {
             {gradeTables.map((g) => (
               <MenuItem key={g.id} value={String(g.id)}>
                 {g.code} · {g.name}
-              </MenuItem>
-            ))}
-          </TextField>
-          <TextField select size="small" label="Yalova ders planı" value={planId} disabled={readOnly}
-            onChange={(e) => setPlanId(e.target.value)} sx={{ minWidth: 200 }}>
-            {plans.map((p) => (
-              <MenuItem key={p.id} value={String(p.id)}>
-                {p.label}
               </MenuItem>
             ))}
           </TextField>
@@ -606,43 +629,14 @@ export default function RecordFormPage() {
             <Typography variant="body2" color="text.secondary">
               {placement.reason}
             </Typography>
-            {/* Sistem sadece önerir; komisyon farklı karar verebilir (kural 7-8). Boş seçim = öneri geçerli. */}
-            <TextField select size="small" label="Komisyon kararı" value={placementChoice} disabled={readOnly}
-              onChange={(e) => setPlacementChoice(e.target.value)} sx={{ mt: 2, minWidth: 260 }}
-              slotProps={{ inputLabel: { shrink: true }, select: { displayEmpty: true } }}>
-              <MenuItem value="">Önerilen: {placement.classLevel}. sınıf ({placement.semester}. dönem)</MenuItem>
-              {PLACEMENTS.map((p) => (
-                <MenuItem key={p.value} value={p.value}>
-                  {p.classLevel}. sınıf ({p.semester}. dönem)
-                </MenuItem>
-              ))}
-            </TextField>
-            {decided && (
-              <Typography variant="body2" color="warning.main" sx={{ mt: 1 }}>
-                Komisyon kararı geçerli: {decided.classLevel}. sınıf ({decided.semester}. dönem). Öneriye dönmek için
-                "Önerilen" seçeneğini seçin.
-              </Typography>
-            )}
+            <Typography>
+              Seçilen sınıf: <b>{chosen ? `${chosen.classLevel}. sınıf (${chosen.semester}. dönem)` : '-'}</b>
+            </Typography>
           </>
         )}
-        {suggested && (
-          <Typography variant="body2" sx={{ mt: 1 }}
-            color={suggested.planId !== null && String(suggested.planId) !== planId ? 'warning.main' : 'text.secondary'}>
-            Aktif yıl {activeYear?.label} için {suggested.classLevel}. sınıfın planı {suggested.requestedLabel}
-            {suggested.planLabel && suggested.planLabel !== suggested.requestedLabel
-              ? ` (yüklenmemiş, en yakın eski plan ${suggested.planLabel})`
-              : ''}
-            {suggested.planId === null ? ': bu yıl ve öncesine ait plan yok.' : '.'}
-            {suggested.planId !== null && String(suggested.planId) !== planId && (
-              <Button size="small" sx={{ ml: 1 }} disabled={readOnly}
-                onClick={() => setPlanId(String(suggested.planId))}>
-                Bu planı kullan (seçili: {selectedPlan?.label ?? 'yok'})
-              </Button>
-            )}
-          </Typography>
-        )}
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          &lt;30 kredi: 1. sınıf · 30-60: 2. sınıf (3. dönem) · &gt;60: 3. sınıf (5. dönem) · DGS: 5. dönem
+          &lt;30 kredi: 1. sınıf · 30-60: 2. sınıf (3. dönem) · &gt;60: 3. sınıf (5. dönem) · sabit sınıflı türler
+          (ör. DGS) kendi sınıfında. Sınıf, öğrenci bilgilerindeki "Yerleşeceği sınıf / dönem"den seçilir.
         </Typography>
       </Paper>
 

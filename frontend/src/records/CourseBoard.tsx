@@ -200,7 +200,7 @@ function CourseBoard({
         <Box>
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
             <Typography variant="caption" color="text.secondary" sx={{ flex: 1 }}>
-              Yalova dersleri (seçilen plan)
+              Yalova dersleri (seçilen sınıfın planı)
             </Typography>
             <TextField size="small" variant="standard" placeholder="Ara (kod ya da ad)" value={search}
               onChange={(e) => setSearch(e.target.value)} sx={{ width: 180 }} />
@@ -208,7 +208,7 @@ function CourseBoard({
           <Box sx={{ maxHeight: 560, overflow: 'auto', border: 1, borderColor: 'divider', borderRadius: 1 }}>
             {planCourses.length === 0 && (
               <Alert severity="info" sx={{ m: 1 }}>
-                Önce Yalova ders planını seçin.
+                Seçilen sınıfın ders planı yok ya da boş. Planlar Ayarlar &gt; Ders Planları'ndan yüklenir.
               </Alert>
             )}
             {groups.map((g) => (
