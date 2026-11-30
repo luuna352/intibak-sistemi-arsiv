@@ -1,6 +1,6 @@
 // Sınıf seçimi ve sınıfın plan yılı (test planı AC-03, IT-09).
 import { describe, expect, it } from 'vitest'
-import { choicesWith, defaultChoice, parseChoice, planStartYear } from './placement'
+import { choicesWith, classWarning, defaultChoice, parseChoice, planStartYear } from './placement'
 import type { TransferType } from '../settings/transferTypes'
 
 const type = (fixed: [number, number] | null): TransferType => ({
@@ -25,6 +25,13 @@ describe('sınıf seçimi', () => {
   it('seçim metni', () => {
     expect(parseChoice('3-5')).toEqual({ value: '3-5', classLevel: 3, semester: 5 })
     expect(parseChoice('')).toBeNull()
+  })
+
+  it('S3: seçilen sınıf öneriden farklıysa uyarı, aynıysa ya da öneri yoksa yok', () => {
+    expect(classWarning(parseChoice('1-1'), { classLevel: 2, semester: 3 }))
+      .toBe('Seçilen sınıf (1. sınıf, 1. dönem) sistemin önerisinden (2. sınıf, 3. dönem) farklı.')
+    expect(classWarning(parseChoice('2-3'), { classLevel: 2, semester: 3 })).toBeNull()
+    expect(classWarning(parseChoice('2-3'), undefined)).toBeNull()
   })
 
   it('plan yılı: kaydın yılı 2026 iken 3. sınıf 2024 planına tabi', () => {

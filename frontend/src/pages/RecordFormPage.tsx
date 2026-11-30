@@ -32,7 +32,7 @@ import {
   type RecordDetail,
 } from '../records/records'
 import { selectableTypes, type TransferType } from '../settings/transferTypes'
-import { FIRST_CLASS, choicesWith, defaultChoice, parseChoice, planStartYear } from '../records/placement'
+import { FIRST_CLASS, choicesWith, classWarning, defaultChoice, parseChoice, planStartYear } from '../records/placement'
 import {
   sendPlan,
   toEditSource,
@@ -444,6 +444,9 @@ export default function RecordFormPage() {
   // İptal edilmiş ya da Word kilidindeki kayıtta alanlar değiştirilemez.
   const readOnly = cancelled || locked
   const placement = evaluation?.placement
+  // S3: seçilen sınıf öneriden farklıysa kırmızı uyarı (kayıt engellenmez, karar komisyonun).
+  const classWarningText = classWarning(chosen, placement)
+  const suggestedChoice = placement ? `${placement.classLevel}-${placement.semester}` : null
   const selectedPlan = plans.find((p) => String(p.id) === planId)
 
   return (
@@ -535,7 +538,16 @@ export default function RecordFormPage() {
             ))}
           </TextField>
           <TextField select label="Yerleşeceği sınıf / dönem" value={placementChoice} disabled={readOnly}
-            onChange={(e) => chooseClass(e.target.value)}>
+            onChange={(e) => chooseClass(e.target.value)} error={classWarningText !== null}
+            helperText={classWarningText && suggestedChoice && (
+              <>
+                {classWarningText}
+                <Button size="small" color="error" sx={{ ml: 1, py: 0 }} disabled={readOnly}
+                  onClick={() => chooseClass(suggestedChoice)}>
+                  Önerilen sınıfı seç
+                </Button>
+              </>
+            )}>
             {choicesWith(placementChoice).map((c) => (
               <MenuItem key={c.value} value={c.value}>
                 {c.classLevel}. Sınıf / {c.semester}. Dönem
@@ -632,6 +644,11 @@ export default function RecordFormPage() {
             <Typography>
               Seçilen sınıf: <b>{chosen ? `${chosen.classLevel}. sınıf (${chosen.semester}. dönem)` : '-'}</b>
             </Typography>
+            {classWarningText && (
+              <Typography color="error" sx={{ fontWeight: 600 }}>
+                {classWarningText} Kayıt engellenmez; karar komisyonundur.
+              </Typography>
+            )}
           </>
         )}
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>

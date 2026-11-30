@@ -35,5 +35,19 @@ export function defaultChoice(type: TransferType | undefined): string {
   return FIRST_CLASS
 }
 
+// S3: seçilen sınıf sistemin önerisinden (sayılan krediye ya da türün sabit sınıfına göre) farklıysa kırmızı uyarı.
+// Kayıt engellenmez; karar komisyonundur.
+export function classWarning(
+  chosen: ClassChoice | null,
+  suggested: { classLevel: number; semester: number } | undefined,
+): string | null {
+  if (!chosen || !suggested) return null
+  if (chosen.classLevel === suggested.classLevel && chosen.semester === suggested.semester) return null
+  return (
+    `Seçilen sınıf (${chosen.classLevel}. sınıf, ${chosen.semester}. dönem) sistemin önerisinden ` +
+    `(${suggested.classLevel}. sınıf, ${suggested.semester}. dönem) farklı.`
+  )
+}
+
 // Sınıfın ders planı yılı: kaydın yılı 2026 iken 1. sınıf 2026, 2. sınıf 2025, 3. sınıf 2024 girişlilerin planı.
 export const planStartYear = (recordYear: number, classLevel: number) => recordYear - (classLevel - 1)
