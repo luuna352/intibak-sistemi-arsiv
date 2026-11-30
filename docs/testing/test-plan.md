@@ -231,22 +231,23 @@ ya da sabit sınıf/dönem (bkz. 4.12). Kredi virgülden sonra en fazla 1 hane o
 | PL-05 | 59.9 | YATAY | 2 / 3 | ⬜ |
 | PL-06 | 60 | YATAY | 2 / 3 | ⬜ |
 | PL-07 | 60.1 | YATAY | 3 / 5 | ⬜ |
-| PL-08 | 240 | YATAY | 3 / 5 (4. sınıf önerilmez) | ❓ 4. sınıf hiç önerilmeyecek mi? |
+| PL-08 | 240 | YATAY | 3 / 5 (4. sınıf önerilmez) | ✅ Cevap: 4. sınıf hiç yok. Yatay Geçiş Yönergesi'ne göre lisansın son iki yarıyılına yatay geçiş yapılamaz (Madde 6/1, kurumlar arası için de aynı). Hesap 60'tan fazla krediyle 3 / 5 önerir (`placementThresholds`) |
 | PL-09 | 0 | DGS | 3 / 5 | ✅ (`placementThresholds`; DGS'nin sınıfı artık Ayarlar > Kayıt Türleri'nden gelir) |
 | PL-10 | 100 | DGS | 3 / 5 | ✅ (sabit sınıflı tür kredi ne olursa olsun kendi sınıfı: `fixedTypeFromSettingsPlacesAtItsOwnClass`) |
 | PL-11 | 45 | AF, YOS, OSYS | 2 / 3 | ✅ (krediye göre türler Yatay gibi yerleşir; Ayarlar'dan eklenen tür için KT-04) |
 
-**Komisyonun elle kararı** (`RecordService.checkPlacement`): sınıf 1–4, dönem o sınıfın iki döneminden biri.
-2.5'ten sonra formda sadece üç seçenek var (1. sınıf 1. dönem, 2. sınıf 3. dönem, 3. sınıf 5. dönem); sunucu yine
-1–4'ü kabul ediyor, bu yüzden PL-13…16 API ile denenir.
+**Komisyonun elle kararı** (`RecordService.checkPlacement`): boş ya da formdaki üç seçenekten biri (1. sınıf
+1. dönem, 2. sınıf 3. dönem, 3. sınıf 5. dönem). 4. sınıf yok (PL-08). Kayıt türünün sabit sınıfı da aynı kuralla
+kontrol edilir (KT-13). Hata mesajı: "Sınıf/dönem kararı 1. sınıf 1. dönem, 2. sınıf 3. dönem ya da 3. sınıf 5. dönem
+olmalı."
 
 | ID | Sınıf / dönem | Beklenen | Teknik | Durum |
 |---|---|---|---|---|
-| PL-12 | boş / boş | Kabul (sistem önerisi kullanılır) | EP | ⬜ |
-| PL-13 | 1/1, 1/2, 4/7, 4/8 | Kabul | BVA (sınırlar) | ⬜ |
-| PL-14 | 0/1, 5/9 | 400 | BVA (dışı) | ⬜ |
-| PL-15 | 2/2, 2/5 | 400 (dönem sınıfa ait değil) | EP | ⬜ |
-| PL-16 | 2 / boş | 400 (ikisi birlikte girilmeli) | EP | ⬜ |
+| PL-12 | boş / boş | Kabul (sistem önerisi kullanılır) | EP | ✅ `commissionCanOverrideSuggestedPlacement` |
+| PL-13 | 1/1, 2/3, 3/5 | Kabul | EP | ✅ `282b4d1` birim testi; test sitesinde 2/3 ile kayıt (201) |
+| PL-14 | 4/7, 4/8, 0/1, 5/9 | 400 | BVA (dışı) | ✅ `282b4d1` birim testi; test sitesinde 4/7, 4/8 → 400 |
+| PL-15 | 1/2, 2/4, 3/6, 2/5 | 400 (çift dönem ya da sınıfa ait olmayan dönem) | EP | ✅ `282b4d1` birim testi; test sitesinde 1/2, 2/4 → 400 |
+| PL-16 | 2 / boş, boş / 3 | 400 (ikisi birlikte girilmeli) | EP | ✅ `282b4d1` birim testi |
 
 **Sayılan krediye ne girer** (`evaluate`): sadece "sayıldı" işaretli ve eksik bilgisi olmayan satırlar. Kural uyarılı
 ama "sayıldı" işaretli satır **girer** (kural 8).

@@ -117,6 +117,9 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
   sınıfı seç" düğmesi çıkar. Kayıt engellenmez; karar komisyonundur.
 - Ayarlar > Kayıt Türleri'nde sabit sınıf da aynı üç seçenekle sınırlandı; sunucu da başkasını kabul etmiyor. Hazır
   türlerden sadece DGS sabit (3. sınıf 5. dönem), migration gerekmedi.
+- Sunucu, kayıttaki sınıf kararında da sadece bu üç seçeneği kabul ediyor (`282b4d1`). 4. sınıf yok: Yatay Geçiş
+  Yönergesi'ne göre lisansın son iki yarıyılına yatay geçiş yapılamaz. Ana veritabanındaki tek kayıtta elle seçilmiş
+  sınıf yok, bu yüzden hiçbir kayıt etkilenmedi.
 - Sınıf değiştirilince plan değişir ama daha önce eşleştirilmiş Yalova dersleri satırlarda kalır; kontrolü
   komisyondadır. Eşleştirme ekranı 3.x'te yeniden yapılacak.
 
@@ -208,7 +211,6 @@ Cevaplananlar:
 | A14 | UP-21, LEN-15, IT-10 test sitesinde dosya yüklenerek denenmedi (birim testleri var) | 0.3 |
 | A15 | Hazırlık ve bölüm dili formdan ve hesaptan kalktı ama veritabanı kolonları ve API alanları duruyor | Sonra migration ile silinir |
 | A16 | Ad-soyad, üniversite, fakülte / bölüm karakter sınırları (LEN-01…03) test sitesinde denenmedi | 0.3 |
-| A17 | Formda üç sınıf seçeneği var ama sunucu komisyon kararında 1–4. sınıfı kabul ediyor (eski kayıtlar için). 4. sınıf hiç seçilmeyecekse sunucu da sınırlanır | PL-08 sorusuyla birlikte |
 | A18 | Sınıf değişince plan değişiyor ama eski plandan eşleştirilmiş Yalova dersleri satırlarda kalıyor | 3.x eşleştirme ekranında |
 
 ## Sıradaki işler
@@ -218,6 +220,6 @@ Sırayla:
 2. 4.x (genel arayüz).
 3. 0.3–0.5 (altyapı).
 4. 5.x (sunum ve tez).
-5. Sonraya bırakılan sorular (S5, S8, S9, S10) ve açık kalanlar (A1–A18).
+5. Sonraya bırakılan sorular (S5, S8, S9, S10) ve açık kalanlar (A1–A16, A18).
 
 Sorular cevaplandıkça bekleyen adımlar araya alınır.
