@@ -89,7 +89,7 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 | 3.3 | "Sayıldı mı?" yerine onay tiki; elle girişte işaretli gelir | FE-C-14 | ✅ `66e8428` "Sayılır" sütununda küçük yeşil tik; yeni satırda işaretli gelir, komisyon dokunana kadar sistemin önerisini izler, dokununca komisyonun kararı kalır |
 | 3.4 | Toplam kredi ve sınıf en üstte sabit panelde, anında güncellenir | PL-01…08, PL-17…21, FE-C-09, AC-04 | ✅ `0ed3407` formun en üstünde, kaydırınca da görünen panel: sayılan kredi, önerilen sınıf ve gerekçesi, seçilen sınıf; öneriden farklıysa kırmızı ve "Önerilen sınıfı seç". Değerler ve gerekçe sunucudan gelir; ekrandaki sabit "<30 / 30-60 / >60" yazısı kaldırıldı. Alttaki "Yerleşim" bölümü panele taşındı. PL-01…08 ve PL-17…21 sınırları 3.6'da test edilecek |
 | 3.5 | AKTS / kredi kontrolü: karşı dersin kredisi Yalova dersininkinin yarısından azsa satır kırmızı olur (S1, geçici kural). Kırmızı satır engellenmez, uyarı verilir, karar komisyonda (S2) | DT-E7 | ✅ `371996e` hesap sunucuda (kural 6); çoğa-bir satırda krediler toplanır; bir tarafta kredi eksikse AKTS, o da eksikse kontrol yok; öneriyi ve kaydı etkilemez |
-| 3.6 | Eşleştirme kuralları ve not çevirme testleri | 4.3, 4.4, 4.6, 4.7, 4.8, 5.3 | ⬜ |
+| 3.6 | Eşleştirme kuralları ve not çevirme testleri | 4.3, 4.4, 4.6, 4.7, 4.8, 5.3 | ✅ `00d9204` `MatchRulesTest` (79 test): PT1 bütün sınırlar, PT2, PT3, iki adımlı çeviri, karar tablosu D1…D10 ve DT-E1…E5, ad karşılaştırma, çoğa-bir not, PL-01…08 ve PL-17…21, AC-04 (28 → 31 kredi); ekranda FE-C-12, FE-C-15. Komisyona sorulan ❓ durumlar (PT1-05, PT1-14/15, NM-06/08/09/10, CB-06/07) cevap bekliyor |
 
 ### 4. Genel arayüz
 

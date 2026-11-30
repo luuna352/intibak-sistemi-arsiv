@@ -226,12 +226,12 @@ ya da sabit sınıf/dönem (bkz. 4.12). Kredi virgülden sonra en fazla 1 hane o
 | ID | Sayılan kredi | Geçiş türü | Beklenen sınıf / dönem | Durum |
 |---|---|---|---|---|
 | PL-01 | 0 | YATAY | 1 / 1 | ✅ (`placementThresholds`, değerleri kontrol et) |
-| PL-02 | 29.9 | YATAY | 1 / 1 | ⬜ |
-| PL-03 | 30 | YATAY | 2 / 3 | ⬜ |
-| PL-04 | 30.1 | YATAY | 2 / 3 | ⬜ |
-| PL-05 | 59.9 | YATAY | 2 / 3 | ⬜ |
-| PL-06 | 60 | YATAY | 2 / 3 | ⬜ |
-| PL-07 | 60.1 | YATAY | 3 / 5 | ⬜ |
+| PL-02 | 29.9 | YATAY | 1 / 1 | ✅ `00d9204` (`MatchRulesTest`) |
+| PL-03 | 30 | YATAY | 2 / 3 | ✅ `00d9204` (`MatchRulesTest`) |
+| PL-04 | 30.1 | YATAY | 2 / 3 | ✅ `00d9204` (`MatchRulesTest`) |
+| PL-05 | 59.9 | YATAY | 2 / 3 | ✅ `00d9204` (`MatchRulesTest`) |
+| PL-06 | 60 | YATAY | 2 / 3 | ✅ `00d9204` (`MatchRulesTest`) |
+| PL-07 | 60.1 | YATAY | 3 / 5 | ✅ `00d9204` (`MatchRulesTest`) |
 | PL-08 | 240 | YATAY | 3 / 5 (4. sınıf önerilmez) | ✅ Cevap: 4. sınıf hiç yok. Yatay Geçiş Yönergesi'ne göre lisansın son iki yarıyılına yatay geçiş yapılamaz (Madde 6/1, kurumlar arası için de aynı). Hesap 60'tan fazla krediyle 3 / 5 önerir (`placementThresholds`) |
 | PL-09 | 0 | DGS | 3 / 5 | ✅ (`placementThresholds`; DGS'nin sınıfı artık Ayarlar > Kayıt Türleri'nden gelir) |
 | PL-10 | 100 | DGS | 3 / 5 | ✅ (sabit sınıflı tür kredi ne olursa olsun kendi sınıfı: `fixedTypeFromSettingsPlacesAtItsOwnClass`) |
@@ -255,11 +255,11 @@ ama "sayıldı" işaretli satır **girer** (kural 8).
 
 | ID | Durum | Beklenen | Durum |
 |---|---|---|---|
-| PL-17 | Satır sayıldı + eksik bilgi yok | Kredi toplama girer | ⬜ |
-| PL-18 | Satır sayılmadı | Girmez | ⬜ |
+| PL-17 | Satır sayıldı + eksik bilgi yok | Kredi toplama girer | ✅ `00d9204` (`MatchRulesTest`) |
+| PL-18 | Satır sayılmadı | Girmez | ✅ `00d9204` (`MatchRulesTest`) |
 | PL-19 | Satır sayıldı + not girilmemiş | Girmez (önizlemede), kaydetme 400 | ✅ (`rulesOnlySuggestButMissingDataBlocks`) |
-| PL-20 | Satır sayıldı + FF notu (kural uyarısı) | Girer | ⬜ |
-| PL-21 | Çoğa-bir satır: 2 Yalova dersi 3 + 4 kredi | 7 kredi eklenir (Yalova kredisi sayılır, karşı ders değil) | ⬜ |
+| PL-20 | Satır sayıldı + FF notu (kural uyarısı) | Girer | ✅ `00d9204` (`MatchRulesTest`) |
+| PL-21 | Çoğa-bir satır: 2 Yalova dersi 3 + 4 kredi | 7 kredi eklenir (Yalova kredisi sayılır, karşı ders değil) | ✅ `00d9204` (`MatchRulesTest`) |
 
 ### 4.3 Not çevirme: PT1 (100'lük) (`MatchCalculator.convert`)
 
@@ -271,19 +271,19 @@ Aniche'nin **on-point / off-point** yöntemi: her sınırın tam üstündeki de�
 
 | ID | Girdi | Beklenen | Teknik | Durum |
 |---|---|---|---|---|
-| PT1-01 | `100` | AA | BVA (üst sınır) | ⬜ |
-| PT1-02 | `90` | AA | BVA | ⬜ |
-| PT1-03 | `89` | BA | BVA | ⬜ |
+| PT1-01 | `100` | AA | BVA (üst sınır) | ✅ `00d9204` (`MatchRulesTest`) |
+| PT1-02 | `90` | AA | BVA | ✅ `00d9204` (`MatchRulesTest`) |
+| PT1-03 | `89` | BA | BVA | ✅ `00d9204` (`MatchRulesTest`) |
 | PT1-04 | `89.5` | AA (boşluk → üst) | BVA | ✅ (`scoreInGapGetsTheHigherGradeForTheStudent`) |
 | PT1-05 | `89.01` | AA | BVA + EG | ❓ 89.01 bile AA oluyor. Komisyon "yuvarlama" mı istiyor (89.4 → 89 → BA), "her zaman yukarı" mı? |
-| PT1-06 | `85`, `84`, `80`, `79`, `75`, `74`, `65`, `64`, `58`, `57`, `50`, `49`, `40`, `39` | Her biri kendi aralığının harfi | BVA (bütün iç sınırlar) | ⬜ (parameterized test) |
-| PT1-07 | `0` | FF | BVA (alt sınır) | ⬜ |
-| PT1-08 | `-1`, `-0.1` | Çevrilmez → "notu seçilen tabloda yok" | BVA (dışı) | ⬜ |
-| PT1-09 | `100.1`, `101` | Çevrilmez | BVA (dışı) | ⬜ |
-| PT1-10 | `72,5` (virgül) | CC | EG (Türkçe yazım) | ⬜ |
-| PT1-11 | `  85  ` | BA (kırpılır) | EG | ⬜ |
-| PT1-12 | `devamsız`, `DEVAMSIZ` | DZ (büyük/küçük harf farkı yok) | EP | ⬜ |
-| PT1-13 | `BA` (PT1 seçiliyken) | Çevrilmez → "başka PT tablosu seçin" | EP | ⬜ |
+| PT1-06 | `85`, `84`, `80`, `79`, `75`, `74`, `65`, `64`, `58`, `57`, `50`, `49`, `40`, `39` | Her biri kendi aralığının harfi | BVA (bütün iç sınırlar) | ✅ `00d9204` parameterized (`MatchRulesTest`) |
+| PT1-07 | `0` | FF | BVA (alt sınır) | ✅ `00d9204` (`MatchRulesTest`) |
+| PT1-08 | `-1`, `-0.1` | Çevrilmez → "notu seçilen tabloda yok" | BVA (dışı) | ✅ `00d9204` (`MatchRulesTest`) |
+| PT1-09 | `100.1`, `101` | Çevrilmez | BVA (dışı) | ✅ `00d9204` (`MatchRulesTest`) |
+| PT1-10 | `72,5` (virgül) | CC | EG (Türkçe yazım) | ✅ `00d9204` (`MatchRulesTest`) |
+| PT1-11 | `  85  ` | BA (kırpılır) | EG | ✅ `00d9204` (`MatchRulesTest`) |
+| PT1-12 | `devamsız`, `DEVAMSIZ` | DZ (büyük/küçük harf farkı yok) | EP | ✅ `00d9204` (`MatchRulesTest`) |
+| PT1-13 | `BA` (PT1 seçiliyken) | Çevrilmez → "başka PT tablosu seçin" | EP | ✅ `00d9204` (`MatchRulesTest`) |
 | PT1-14 | `1e2` | ❓ `BigDecimal("1e2")` = 100 → AA olur. Bilimsel yazım kabul edilmeli mi? | EG | ⬜ |
 | PT1-15 | `85.` / `.5` | ❓ Java `BigDecimal` ikisini de kabul eder | EG | ⬜ |
 
@@ -292,18 +292,18 @@ Aniche'nin **on-point / off-point** yöntemi: her sınırın tam üstündeki de�
 | ID | Tablo | Girdi | Beklenen | Teknik | Durum |
 |---|---|---|---|---|---|
 | PT2-01 | PT2 | `A-` | AA | EP | ✅ |
-| PT2-02 | PT2 | `a-` | AA (harf büyütülür) | EG | ⬜ |
-| PT2-03 | PT2 | `3.5` (sayı) | 3.30 ile 3.70 arası → üstteki A- → AA | BVA | ⬜ |
-| PT2-04 | PT2 | `3.30` / `3.29` | BA / B+ ile B arası → üst B+ → BA | BVA | ⬜ |
-| PT2-05 | PT2 | `F0` | DZ | EP | ⬜ (❓ F0 → DZ komisyona sorulacak, V7 notu) |
-| PT2-06 | PT2 | `4.01` | Çevrilmez | BVA | ⬜ |
-| PT3-01 | PT3 | `A1` … `F3` her biri | V3'teki karşılık | EP | ⬜ (parameterized) |
+| PT2-02 | PT2 | `a-` | AA (harf büyütülür) | EG | ✅ `00d9204` (`MatchRulesTest`) |
+| PT2-03 | PT2 | `3.5` (sayı) | 3.30 ile 3.70 arası → üstteki A- → AA | BVA | ✅ `00d9204` (`MatchRulesTest`) |
+| PT2-04 | PT2 | `3.30` / `3.29` | BA / B+ ile B arası → üst B+ → BA | BVA | ✅ `00d9204` (`MatchRulesTest`) |
+| PT2-05 | PT2 | `F0` | DZ | EP | ✅ `00d9204` (`MatchRulesTest`); ❓ tablodaki F0 → DZ satırı komisyona sorulacak (V7 notu) |
+| PT2-06 | PT2 | `4.01` | Çevrilmez | BVA | ✅ `00d9204` (`MatchRulesTest`) |
+| PT3-01 | PT3 | `A1` … `F3` her biri | V3'teki karşılık | EP | ✅ `00d9204` parameterized (`MatchRulesTest`) |
 | SC-01 | Öğrenci tablosu BB 73–80 + PT1 | `BB` | 80 → BB | EP | ✅ (`studentScaleTurnsLetterIntoTopScoreThenPt`) |
 | SC-02 | Öğrenci tablosu BB 73–80 + PT2 | `BB` | 80 puan PT2'de yok → "PT1 seçin" uyarısı | EP | ✅ (`studentScaleNeedsAScoreTable`) |
-| SC-03 | Öğrenci tablosu var, not tabloda yok (`XX`) | `XX` | Not doğrudan PT tablosunda aranır | EP | ⬜ |
-| SC-04 | Öğrenci tablosu var, not sayı (`85`) | `85` | Öğrenci tablosu atlanır, PT1 → BA | EP | ⬜ |
-| SC-05 | Öğrenci tablosu `bb 73-80`, not `BB` | | Eşleşir (harf büyütülür) | EG | ⬜ |
-| SC-06 | Öğrenci tablosu BB üst puanı 89.5 | `BB` | 89.5 → AA (boşluk kuralı ikinci adımda da işliyor) | EG | ⬜ |
+| SC-03 | Öğrenci tablosu var, not tabloda yok (`XX`) | `XX` | Not doğrudan PT tablosunda aranır | EP | ✅ `00d9204` (`MatchRulesTest`) |
+| SC-04 | Öğrenci tablosu var, not sayı (`85`) | `85` | Öğrenci tablosu atlanır, PT1 → BA | EP | ✅ `00d9204` (`MatchRulesTest`) |
+| SC-05 | Öğrenci tablosu `bb 73-80`, not `BB` | | Eşleşir (harf büyütülür) | EG | ✅ `00d9204` (`MatchRulesTest`) |
+| SC-06 | Öğrenci tablosu BB üst puanı 89.5 | `BB` | 89.5 → AA (boşluk kuralı ikinci adımda da işliyor) | EG | ✅ `00d9204` (`MatchRulesTest`) |
 
 **Öğrenci not tablosunun doğrulaması** (`RecordService.gradeScale`):
 
@@ -483,15 +483,17 @@ Koşullar ve sonuçlar `MatchCalculator.evaluate` ve `basis` metodundan. Bir sü
 | **Uyarı** | – | Dil (kural 1) | – | – (eskiden hazırlık) | – (eskiden hazırlık "bilgi girilmeli") | – | – | – | 5b "içeriği yok" | Başarısız not |
 | **suggestCounted** | E | H | E | E | E | E | E | E | H | H |
 
+Karar tablosunun D1…D10 sütunlarının hepsi `MatchRulesTest`te (`00d9204`) birer testle sınanıyor.
+
 Ek durumlar (EG):
 
 | ID | Durum | Beklenen | Durum |
 |---|---|---|---|
-| DT-E1 | Çoğa-bir: 2 karşı dersten biri TR, biri EN; Yalova dersi EN | Kural 1 uyarısı (en az biri Türkçe) | ⬜ |
-| DT-E2 | Çoğa-bir: Yalova tarafında 2 ders, biri Türk Dili biri değil | COMMON_COURSE değil (hepsi olmalı) | ⬜ |
-| DT-E3 | Birden çok Yalova dersi, sadece birinin karşı tarafta aynı adlısı var | CONTENT | ⬜ |
-| DT-E4 | Karşı ders yok / Yalova dersi yok | problems'a "girilmedi/seçilmedi", basis `null` | ⬜ |
-| DT-E5 | PT seçilmemiş | problems: "PT seçilmedi" | ⬜ |
+| DT-E1 | Çoğa-bir: 2 karşı dersten biri TR, biri EN; Yalova dersi EN | Kural 1 uyarısı (en az biri Türkçe) | ✅ `00d9204` (`MatchRulesTest`) |
+| DT-E2 | Çoğa-bir: Yalova tarafında 2 ders, biri Türk Dili biri değil | COMMON_COURSE değil (hepsi olmalı) | ✅ `00d9204` (`MatchRulesTest`) |
+| DT-E3 | Birden çok Yalova dersi, sadece birinin karşı tarafta aynı adlısı var | CONTENT | ✅ `00d9204` (`MatchRulesTest`) |
+| DT-E4 | Karşı ders yok / Yalova dersi yok | problems'a "girilmedi/seçilmedi", basis `null` | ✅ `00d9204` (`MatchRulesTest`) |
+| DT-E5 | PT seçilmemiş | problems: "PT seçilmedi" | ✅ `00d9204` (`MatchRulesTest`) |
 | DT-E6 | Ad aynı ama Yalova içeriği yok | 5b uyarısı **yok** (kural 4 geçerli) | ✅ (kontrol et) |
 | DT-E7 | Gelen kredi Yalova kredisinin yarısından az (kural 6, S1 geçici; engellenmez, S2) | `creditWarning` dolu, satır kırmızı; `suggestCounted` değişmez; tam yarısı uyarı vermez; kredi eksikse AKTS, o da eksikse kontrol yok | ✅ `371996e` MatchCalculatorTest (3 test), MatchBoard.test; test sitesinde Algoritmalar → BSM151 (4 kr, 7 AKTS): kredi 1 → kırmızı, 2 → normal, kredi boş + AKTS 2 → "AKTS uyumsuz" |
 
@@ -501,17 +503,17 @@ Ek durumlar (EG):
 |---|---|---|---|---|---|
 | NM-01 | `Veri Yapıları` | `veri  yapıları` | Aynı | EP | ✅ |
 | NM-02 | `Fizik I` | `Fizik 1` | Aynı | EP | ✅ |
-| NM-03 | `Fizik - II` | `fizik 2` | Aynı | EP | ⬜ |
-| NM-04 | `İŞLETİM SİSTEMLERİ` | `işletim sistemleri` | Aynı (Türkçe locale: İ → i) | EG | ⬜ |
-| NM-05 | `Fizik IV` | `Fizik 4` | Aynı | BVA (tablonun son elemanı) | ⬜ |
+| NM-03 | `Fizik - II` | `fizik 2` | Aynı | EP | ✅ `00d9204` (`MatchRulesTest`) |
+| NM-04 | `İŞLETİM SİSTEMLERİ` | `işletim sistemleri` | Aynı (Türkçe locale: İ → i) | EG | ✅ `00d9204` (`MatchRulesTest`) |
+| NM-05 | `Fizik IV` | `Fizik 4` | Aynı | BVA (tablonun son elemanı) | ✅ `00d9204` (`MatchRulesTest`) |
 | NM-06 | `Fizik V` | `Fizik 5` | ❗ **Farklı** çıkar (Roma tablosu IV'te bitiyor) | BVA (tablonun dışı) | ❗ |
-| NM-07 | `Programlama` | `Programlama I` | Farklı | EP | ⬜ |
+| NM-07 | `Programlama` | `Programlama I` | Farklı | EP | ✅ `00d9204` (`MatchRulesTest`) |
 | NM-08 | `Türk Dili I` | `Turk Dili 1` (ASCII) | ❗ Farklı çıkar; `isCommonCourse("Turk Dili")` da false | EG | ❗ ❓ |
 | NM-09 | `Ataturk Ilkeleri` (ASCII) | | ❗ Ortak ders sayılmaz | EG | ❗ ❓ |
 | NM-10 | `Object Oriented Programming` | `Object Oriented Programming 1` | Farklı (25 Kasım raporu, Sorun 2) | EP | ❓ |
-| NM-11 | `---` / `""` / `null` | | Çökmeden `""` | EG | ⬜ |
-| NM-12 | `Matematik I.` (sonda nokta) | `Matematik 1` | Aynı (noktalama boşluk olur) | EG | ⬜ |
-| NM-13 | Tek kelimelik ders adı `I` | | `"1"` olur; çökmez | EG | ⬜ |
+| NM-11 | `---` / `""` / `null` | | Çökmeden `""` | EG | ✅ `00d9204` (`MatchRulesTest`) |
+| NM-12 | `Matematik I.` (sonda nokta) | `Matematik 1` | Aynı (noktalama boşluk olur) | EG | ✅ `00d9204` (`MatchRulesTest`) |
+| NM-13 | Tek kelimelik ders adı `I` | | `"1"` olur; çökmez | EG | ✅ `00d9204` (`MatchRulesTest`) |
 
 **Property-based test fikri** (Aniche): rastgele üretilen her ad için `normalizeName(normalizeName(x)) ==
 normalizeName(x)` (idempotent) ve `normalizeName(x.toUpperCase(TR)) == normalizeName(x)` olmalı. Java'da `jqwik`
@@ -523,14 +525,14 @@ Kredi ağırlıklı ortalama, iki harf arasında kalırsa üstteki harf.
 
 | ID | Girdi (Yalova harfi, kredi) | Hesap | Beklenen | Durum |
 |---|---|---|---|---|
-| CB-01 | (AA, 3) | tek ders | AA | ⬜ |
-| CB-02 | (AA 4.00, 3) + (BB 3.00, 3) | 3.50 | BA (tam eşit) | ⬜ |
+| CB-01 | (AA, 3) | tek ders | AA | ✅ `00d9204` (`MatchRulesTest`) |
+| CB-02 | (AA 4.00, 3) + (BB 3.00, 3) | 3.50 | BA (tam eşit) | ✅ `00d9204` (`MatchRulesTest`) |
 | CB-03 | (AA, 3) + (BB, 2) | 3.60 | AA (üst harf) | ✅ (`manyToOneUsesCreditWeightedAverageRoundedUp`, değeri kontrol et) |
-| CB-04 | (AA, 3) + (BB, kredi yok) | Düz ortalama 3.50 | BA | ⬜ |
-| CB-05 | (AA, 0) + (BB, 3) | Kredi 0 → düz ortalama | BA | ⬜ |
+| CB-04 | (AA, 3) + (BB, kredi yok) | Düz ortalama 3.50 | BA | ✅ `00d9204` (`MatchRulesTest`) |
+| CB-05 | (AA, 0) + (BB, 3) | Kredi 0 → düz ortalama | BA | ✅ `00d9204` (`MatchRulesTest`) |
 | CB-06 | (FF, 3) + (AA, 3) | 2.00 | CC, başarısız uyarısı **yok** | ❓ Bir dersi FF olan çoğa-bir satır kabul mü? |
 | CB-07 | (DZ, 3) + (AA, 3) | 2.00 | CC (DZ yuvarlamada kullanılmaz ama ortalamaya 0 olarak girer) | ❓ |
-| CB-08 | Bir dersin notu çevrilemedi | | Birleşik not `null`, problems dolu | ⬜ |
+| CB-08 | Bir dersin notu çevrilemedi | | Birleşik not `null`, problems dolu | ✅ `00d9204` (`MatchRulesTest`) |
 
 ### 4.9 Not dönüşüm tablosu yönetimi (`GradeTableService`)
 
@@ -882,10 +884,10 @@ Element'ler `getByRole`, `getByLabelText` ile bulunur (`getByTestId` son çare).
 | FE-C-09 | Form | Ders eklenip çıkarılınca toplam kredi ve sınıf **sayfa yenilemeden** güncellenir | İstek 1 ve 4 | ✅ `0ed3407` test sitesinde: BSM151 (4 kredi) satırında "Sayılır" tiki işaretlenince üstteki panelde kredi 0 → 4 oldu, sayfa yenilenmedi. Birim testi: `PlacementPanel.test.tsx` |
 | FE-C-10 | Form | Yazarken her tuşta istek atılmaz (debounce); son yazılanın sonucu görünür (eski cevap yenisini ezmez) | `a81a292` "responsive while typing" düzeltmesinin regression testi | ⬜ |
 | FE-C-11 | MatchBoard | Otomatik eşleştirme **sadece düğmeyle** çalışır, yazarken çalışmaz | ✅ `71cf44b` MatchBoard.test |
-| FE-C-12 | MatchBoard | Komisyonun sildiği satır "Otomatik eşleştir"e tekrar basmadan geri gelmez | ⬜ |
+| FE-C-12 | MatchBoard | Komisyonun sildiği satır "Otomatik eşleştir"e tekrar basmadan geri gelmez | ✅ `00d9204` MatchBoard.test |
 | FE-C-13 | MatchBoard | Kural 5b: içeriksiz ve adı eşleşmeyen Yalova dersinin yanında kırmızı ünlem | ✅ `71cf44b` MatchBoard.test, test sitesinde listede ve seçilen dersin etiketinde |
 | FE-C-14 | MatchBoard | "Sayılır" tiki komisyon dokunana kadar sistemin önerisini izler, dokununca izlemez | 3.3 | ✅ `66e8428` MatchBoard.test, records.test; test sitesinde Türk Dili 1 → TDB101: not 40 (FD) → tik boşaldı, 85 → tik geldi, tike tıklayıp not 90 yapılınca tik boş kaldı |
-| FE-C-15 | MatchBoard | Uyarı ve eksik bilgi farklı görünür (uyarı engellemez, eksik bilgi engeller) | ⬜ |
+| FE-C-15 | MatchBoard | Uyarı ve eksik bilgi farklı görünür (uyarı engellemez, eksik bilgi engeller) | ✅ `00d9204` MatchBoard.test |
 | FE-C-16 | Not tabloları | Kaydetmeden başka tabloya geçince "Değişiklikler kaybolacak" uyarısı | İstek 5 | ✅ (GT-17, GT-18) |
 | FE-C-17 | Not tabloları | Aralık kutusuna harf yazılamaz | İstek 5 | ✅ anında kırmızı uyarı, kaydedilmez (GT-15) |
 | FE-C-18 | Ders planları | `bsm` yazınca `BSM` olur | İstek 3 | ✅ (DP-03) |
@@ -1064,10 +1066,10 @@ komisyon) birlikte yazılır. Biçim: **Given / When / Then**.
 - *Given* 3 sayılan dersli bir kayıt, toplam 28 kredi, öneri 1. sınıf
 - *When* 3 kredilik bir ders daha eşleştirilip sayılır
 - *Then* sayfanın **üstündeki** panelde toplam 31 olur ve öneri "2. sınıf / 3. dönem"e döner, sayfa yenilenmez
-- **Sonuç:** 🔶 `0ed3407`. Panel formun en üstünde ve sayfa kaydırılınca da görünüyor; değerler sunucudan geliyor ve
+- **Sonuç:** ✅ `0ed3407`. Panel formun en üstünde ve sayfa kaydırılınca da görünüyor; değerler sunucudan geliyor ve
   her değişiklikte yenileniyor (kredi 0 → 4 denendi). Sınıf seçimi 2. sınıf yapılınca panel kırmızı oldu, "Önerilen
-  sınıfı seç" 1. sınıfa döndürdü. 28 → 31 kredi sınırı (PL-03) test veritabanında yeterli kredili ders eşleştirilerek
-  henüz denenmedi; sınır testleri 3.6'da
+  sınıfı seç" 1. sınıfa döndürdü. 28 → 31 kredi geçişi (öneri 1. sınıftan 2. sınıf 3. döneme) birim testiyle sınandı
+  (`00d9204`, `MatchRulesTest.addingACourseMovesToSecondClass`)
 
 **AC-05: Yalova dersi seçme (autocomplete)**
 - *Given* eşleştirme satırı açık

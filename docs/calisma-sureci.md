@@ -22,14 +22,14 @@ Son güncelleme: 1 Aralık 2026.
 6. `git log --oneline -20` (dal: `feature/requirements-update`).
 
 ### Şu anki durum (1 Aralık 2026)
-- **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `371996e`). Asıl site
+- **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `00d9204`). Asıl site
   ile birleştirilmedi.
-- **Bitti:** 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1, 3.2, 3.3, 3.4, 3.5. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor).
-- **Testler:** backend 125, frontend 142 test geçiyor; lint ve tip kontrolü temiz.
+- **Bitti:** 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1, 3.2, 3.3, 3.4, 3.5, 3.6. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor).
+- **Testler:** backend 204, frontend 144 test geçiyor; lint ve tip kontrolü temiz.
 - **Veritabanı:** Flyway V1–V22. Test veritabanında V22'ye kadar uygulandı. Asıl veritabanı V19'da duruyor; V20, V21,
   V22 dal birleştirilince eklenir.
-- **Sıradaki iş:** 3.6 (eşleştirme kuralları ve not çevirme testleri; PL-01…08 sınırları ve AC-04'ün 28 → 31 kredi
-  hali dahil).
+- **Sıradaki iş:** 4.x (genel arayüz). Kullanıcı 1 Aralık'ta "sorun çıkmadığı sürece tüm adımları devam ettir" dedi:
+  adımlar onay beklemeden sırayla yapılır; karar gerektiren bir şey çıkarsa atlanıp not edilir ve sorulur.
 - **Test veritabanının ders planları:** 1 Aralık'ta asıl sitedeki üç plan (2021, 2022, 2025; içerikleri ve BSM800
   dahil) test veritabanına kopyalandı, asıl siteyle birebir aynı (plan numaraları da aynı: 4, 5, 6). Kopyadan önceki
   test veritabanının yedeği alındı.
@@ -195,6 +195,10 @@ Asıl veritabanında sadece okuma yapılır (karşılaştırma için `select`). 
 - Kredi uyumu: gelen kredi Yalova kredisinin yarısından azsa satır kırmızı, "Kredi uyumsuz" yazıyor; hesap sunucuda,
   öneriyi ve kaydı etkilemiyor (`371996e`). Kural belgesinde kural 6 güncellendi.
 
+### 1 Aralık: Eşleştirme ve not çevirme testleri (adım 3.6)
+- Test planındaki boş satırlar için 79 backend testi (`MatchRulesTest`) ve 2 ekran testi (`00d9204`). Hepsi ilk
+  çalıştırmada geçti: bu kuralların kodunda yeni hata bulunmadı.
+
 ---
 
 ## 5. Kararlar ve gerekçeleri
@@ -244,7 +248,7 @@ Kararların tam listesi `docs/roadmap.md` "Cevaplanan sorular"dadır. Burada ger
 
 ## 7. Açık kalanlar ve sonraki işler
 
-- **Sıradaki adımlar:** 3.6, sonra 4.x (genel arayüz), 0.3–0.5 (altyapı), 5.x (sunum ve tez).
+- **Sıradaki adımlar:** 4.x (genel arayüz), 0.3–0.5 (altyapı), 5.x (sunum ve tez).
 - **Cevap bekleyen sorular:** S1 (kredi oranı), S8 (BL, YT, M, YZ, BZ notları), S9 (aynı planda aynı kod), S15 (sınıf
   hesabı), S5 (kitap atıfları).
 - **Küçük işler:** `docs/roadmap.md` "Açık kalanlar" (A1–A16).
@@ -298,3 +302,11 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   açılmadı: Algoritmalar → BSM151 (4 kredi, 7 AKTS); kredi 1 → satır kırmızı ve uyarı; kredi 2 (tam yarısı) → normal;
   kredi boş, AKTS 2 → "AKTS uyumsuz". Test sunucusu yeni kodla yeniden başlatıldı (terminal sekmesi artık c15).
   Testler: backend 125, frontend 142. Sırada 3.6.
+- **1 Aralık 2026:** Kullanıcı "sorun çıkmadığı sürece tüm adımları devam ettir" dedi. 3.6 testleri (`00d9204`):
+  yeni `MatchRulesTest` (79 test). Not tabloları test veritabanındaki gerçek PT1, PT2, PT3 satırlarından alındı.
+  Kapsam: PT1'in bütün sınırları, virgül, boşluk, "devamsız"; PT2 katsayı aralığı ve küçük harf; PT3'ün bütün
+  harfleri; öğrenci not tablosuyla iki adım (SC-03…06); karar tablosu D1…D10 ve DT-E1…E5; ad karşılaştırma
+  (NM-03…13); çoğa-bir not (CB-01…08); sınıf sınırları PL-01…08; sayılan kredi PL-17…21; AC-04'ün 28 → 31 kredi
+  geçişi. Ekranda: kaldırılan eşleştirme geri gelmiyor (FE-C-12), eksik bilgi kırmızı / kural uyarısı sarı (FE-C-15).
+  Hepsi ilk seferde geçti. ❓ olanlar (PT1-05 89.01 → AA mı, PT1-14/15 "1e2" / "85.", NM-06 "Fizik V", NM-08/09
+  ASCII Türkçe, NM-10, CB-06/07) karar beklediği için yazılmadı. Testler: backend 204, frontend 144. Sırada 4.x.
