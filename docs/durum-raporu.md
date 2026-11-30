@@ -14,9 +14,9 @@ Yol haritasında 32 adım var.
 
 | Durum | Sayı | Adımlar |
 |---|---|---|
-| ✅ Bitti ve test sitesinde denendi | 19 | 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1, 4.2 |
+| ✅ Bitti ve test sitesinde denendi | 20 | 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3 |
 | 🔶 Yarım | 2 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, sonraya) |
-| ⬜ Başlanmadı | 11 | 0.3, 0.4, 0.5, 1.6, 2.4, 4.3, 5.1–5.5 |
+| ⬜ Başlanmadı | 10 | 0.3, 0.4, 0.5, 1.6, 2.4, 5.1–5.5 |
 
 Çalışma şekli:
 - Her ekran test sitesinde (frontend 5176, backend 8081, test veritabanı `intibak_sistemi_test`) baştan sona denenir.
@@ -202,6 +202,16 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
   listeler.
 - Not tablosunda ya da planda kaydedilmemiş bir değişiklik varken ekrandaki tablo değişmez; yazılan silinmez.
 
+### 4.3 Aynı anda çalışma, oturum, sunucu kapalı, çift tıklama ✅
+- İki kişi aynı kaydı açıp ikisi de kaydederse ikinci kaydeden, "Bu kayıt siz açtıktan sonra … tarafından
+  değiştirildi" uyarısını alır; birincinin değişikliği silinmez. Uyarı Kaydet düğmesinin hemen altında çıkar.
+- Aynı kayda aynı anda iki Word çıktısı alınabilir; çıktılar sırayla numaralanır, hata vermez.
+- Kaydet'e (ve Word, iptal, ekleme düğmelerine) hızlıca iki kez basmak işi iki kez yapmaz.
+- Oturum düşerse (sunucu yeniden başlatıldı ya da süre doldu) kullanıcı giriş ekranına atılmaz: sayfanın üstünde
+  şifre penceresi açılır, formda yazılanlar kalır, giriş yapınca kaydedilebilir.
+- Sunucu kapalıysa "Sunucuya ulaşılamıyor…" uyarısı çıkar; ekrandaki bilgiler silinmez.
+- Yeni kayıt, kaydedildiği andaki aktif yılı alır (A3 kapandı).
+
 ### Testler
 - API ile ve ekranda denendi:
   - GT-01…19 (not tabloları),
@@ -222,7 +232,6 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 | 0.5 | Bütün ekranlar için ortak uyarı yapısı; bozuk JSON ve tarih için Türkçe hata mesajı | Sırası gelmedi |
 | 1.6 | Üniversite / fakülte / bölüm listesi | Sırası gelmedi; kaynak: açık kaynak, ör. YÖK Atlas (S4) |
 | 2.4 | Üniversite / fakülte / bölüm yazarak aranır | 1.6'ya bağlı |
-| 4.3 | Aynı anda düzenleme, aynı anda iki Word çıktısı, oturum süresi, sunucu kapalı, çift tıklama | Sıradaki iş |
 | 5.1–5.5 | Test raporu, veritabanına bağlanma belgesi, tez bölümü, sunum rehberi, Word ve E2E testleri | Sırası gelmedi |
 
 ## Cevap bekleyen sorular
@@ -261,7 +270,6 @@ Cevaplananlar:
 |---|---|---|
 | A1 | Bozuk istekte (ör. `"abc"`, bozuk JSON) sunucu 400 veriyor ama mesaj Türkçe değil. Ekran bu değerleri göndermiyor | 0.5 |
 | A2 | Aktif yıl ekranında kaydetmeden başka sayfaya geçince uyarı yok | İstekte yok; ortak uyarı yapılırsa eklenir |
-| A3 | Aktif yıl değişirken aynı anda kayıt açılırsa hangi yılı alır | 4.3 |
 | A5 | Girişsiz değiştirme isteği 401 yerine 403 alıyor (yine reddediliyor) | Karar verilir |
 | A6 | 2000–2100 yıl sınırı plan yılında ve kayıt yılında denenmedi | 1.4 / 2.1 |
 | A7 | Görünen adda küçük sunucu ayrıntıları (içteki çift boşluk vb.) | İstekte yok |
@@ -277,10 +285,9 @@ Cevaplananlar:
 ## Sıradaki işler
 
 Sırayla:
-1. 4.3 (aynı anda düzenleme, oturum, çift tıklama).
-2. 4.x (genel arayüz).
-3. 0.3–0.5 (altyapı).
-4. 5.x (sunum ve tez).
-5. Sonraya bırakılan sorular (S5, S8, S9) ve açık kalanlar (A1–A16).
+1. 0.3–0.5 (altyapı: veritabanlı testler, otomatik kontrol, ortak hata yapısı).
+2. 1.6 ve 2.4 (üniversite listesi).
+3. 5.x (sunum ve tez).
+4. Sonraya bırakılan sorular (S5, S8, S9) ve açık kalanlar (A1–A16).
 
 Sorular cevaplandıkça bekleyen adımlar araya alınır.

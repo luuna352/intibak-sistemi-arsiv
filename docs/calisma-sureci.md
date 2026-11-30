@@ -22,13 +22,13 @@ Son güncelleme: 1 Aralık 2026.
 6. `git log --oneline -20` (dal: `feature/requirements-update`).
 
 ### Şu anki durum (1 Aralık 2026)
-- **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `d1c3f3e`). Asıl site
+- **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `36089a2`). Asıl site
   ile birleştirilmedi.
-- **Bitti:** 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1, 4.2. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor).
-- **Testler:** backend 204, frontend 152 test geçiyor; lint ve tip kontrolü temiz.
-- **Veritabanı:** Flyway V1–V22. Test veritabanında V22'ye kadar uygulandı. Asıl veritabanı V19'da duruyor; V20, V21,
-  V22 dal birleştirilince eklenir.
-- **Sıradaki iş:** 4.3 (aynı anda düzenleme, oturum süresi, sunucu kapalı, çift tıklama). Kullanıcı 1 Aralık'ta "sorun çıkmadığı sürece tüm adımları devam ettir" dedi:
+- **Bitti:** 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor).
+- **Testler:** backend 205, frontend 161 test geçiyor; lint ve tip kontrolü temiz.
+- **Veritabanı:** Flyway V1–V23. Test veritabanında V23'e kadar uygulandı. Asıl veritabanı V19'da duruyor; V20–V23
+  dal birleştirilince eklenir.
+- **Sıradaki iş:** 0.3 (Testcontainers: gerçek veritabanıyla otomatik testler), sonra 0.4, 0.5. Kullanıcı 1 Aralık'ta "sorun çıkmadığı sürece tüm adımları devam ettir" dedi:
   adımlar onay beklemeden sırayla yapılır; karar gerektiren bir şey çıkarsa atlanıp not edilir ve sorulur.
 - **Test veritabanının ders planları:** 1 Aralık'ta asıl sitedeki üç plan (2021, 2022, 2025; içerikleri ve BSM800
   dahil) test veritabanına kopyalandı, asıl siteyle birebir aynı (plan numaraları da aynı: 4, 5, 6). Kopyadan önceki
@@ -206,6 +206,11 @@ Asıl veritabanında sadece okuma yapılır (karşılaştırma için `select`). 
 - Başka bir üyenin değişikliği açık sayfalara yenilemeden geliyor (`d1c3f3e`): kayıt listesi, kayıt türleri, not
   tabloları, ders planları, formdaki açılır listeler. Kaydedilmemiş değişiklik varken ekrandaki tablo bozulmuyor.
 
+### 1 Aralık: Aynı anda çalışma, oturum, sunucu kapalı, çift tıklama (adım 4.3)
+- Kayda sürüm numarası (V23): iki kişi aynı kaydı değiştirirse ikincisi uyarı alır, değişiklik kaybolmaz (`4cf60ad`).
+  Word çıktısında kayıt kilitlenir; aynı anda iki çıktı çakışmaz. Sonuç mesajı Kaydet'in altında (`c50b8ea`). Çift tıklama
+  korunuyor (`9f4bc02`). Oturum düşünce yeniden giriş penceresi, sunucu kapalıyken Türkçe uyarı (`36089a2`).
+
 ---
 
 ## 5. Kararlar ve gerekçeleri
@@ -228,6 +233,13 @@ Kararların tam listesi `docs/roadmap.md` "Cevaplanan sorular"dadır. Burada ger
   çünkü o yarıyılın toplamları bu gruplarla hesaplanır.
 - **S13 ve S14: kayıt koruması.** Sadece ad düzeltilip kaydedilince notlar değişmemeli; Word'ü alınmış kayıt
   kilitlenmeli, çünkü resmi belgeyle sistemdeki kayıt ayrışmamalı.
+- **4.3 Aynı anda değiştirme: son kaydeden kazanmaz, ikinci kaydeden uyarılır.** Kayda sürüm numarası eklendi
+  (V23, JPA `@Version`); ekran açtığı sürümü gönderir. Kilitleyip başkasını bekletmek yerine bu yol seçildi, çünkü
+  kayıt açık bırakılıp unutulabilir. Uyarı kimin değiştirdiğini söyler; kullanıcı yenileyip değişikliğini yeniden
+  yapar. Word çıktısında ise kısa süreli satır kilidi kullanıldı (çıktı numarası sırayla verilsin).
+- **4.3 Oturum düşünce giriş ekranına atmak yerine pencere.** Test planı "giriş ekranına düşer, sessizce veri kaybı
+  olmaz" diyordu. Giriş sayfasına gidilince formda yazılanlar silinirdi; bu yüzden sayfa yerinde kalıp üstünde
+  aynı rolle yeniden giriş penceresi açılıyor. "Giriş ekranına dön" düğmesiyle giriş sayfasına da gidilebilir.
 - **3.1 Word düzeni.** Komisyon resmi formu satır satır okur; ekran aynı düzende olunca karşılaştırma kolaylaşır.
   Veri yapısı değişmedi (öğrenci dersleri ve eşleştirmeler ayrı listeler), sadece ekran yeniden yazıldı.
 
@@ -250,12 +262,16 @@ Kararların tam listesi `docs/roadmap.md` "Cevaplanan sorular"dadır. Burada ger
 | Kodu yazıp Enter'a basınca ders seçilmiyordu | Test sitesinde elle deneme | Listede hiçbir satır işaretli gelmiyordu; ilk uyan ders işaretli geliyor (`autoHighlight`) |
 | Planları test veritabanına kopyalama ilk denemede durdu ("identity column") | Kopyalama komutu | Plan numaraları veritabanınca verilen sütunlar; numaraları aynen almak için `OVERRIDING SYSTEM VALUE` eklendi. İlk deneme tek işlem olduğu için geri alındı, test veritabanı değişmedi |
 | İçerikler dolunca seçmeli sekmelerinde tablo 4 px taşıyor | Kopyadan sonra 1366 px'te ölçüm | Ders adı kutusunun en küçük genişliği 172 → 164 px (`54c8710`); üç planın altı sekmesinde de taşma 0 |
+| Kaydetme hatası sayfanın en üstünde çıkıyordu; Kaydet en altta olduğu için görünmüyordu | 4.3 çakışma denemesi | Sonuç mesajı Kaydet düğmesinin altında (`c50b8ea`) |
+| Sunucu yeniden başlayınca 30 sn içinde giriş ekranına atılıyor, formda yazılanlar kayboluyordu | 4.3 incelemesi | Yeniden giriş penceresi (`36089a2`) |
+| Kaydet'e iki kez hızlı basılınca yeni kayıt iki kez oluşabiliyordu | 4.3 incelemesi | Çift tıklama koruması (`9f4bc02`) |
+| Kaydedilen kaydın sürümü ekrana bir eksik dönebilirdi (sonraki kaydetmede yanlış uyarı) | Kod okurken | Kaydetme sonunda veritabanına yazılıp sürüm öyle okunuyor; test sitesinde art arda iki kaydetme sorunsuz |
 
 ---
 
 ## 7. Açık kalanlar ve sonraki işler
 
-- **Sıradaki adımlar:** 4.x (genel arayüz), 0.3–0.5 (altyapı), 5.x (sunum ve tez).
+- **Sıradaki adımlar:** 0.3–0.5 (altyapı), 1.6 ve 2.4 (üniversite listesi), 5.x (sunum ve tez).
 - **Cevap bekleyen sorular:** S1 (kredi oranı), S8 (BL, YT, M, YZ, BZ notları), S9 (aynı planda aynı kod), S15 (sınıf
   hesabı), S5 (kitap atıfları).
 - **Küçük işler:** `docs/roadmap.md` "Açık kalanlar" (A1–A16).
@@ -338,3 +354,14 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   sunucu kayıt listesini okumaya devam ediyordu (başka bir pencerede test sitesi açık görünüyor). O şifreye
   dokunulmadı. Commit mesajına otomatik eklenen ortak yazar satırı kurala aykırı olduğu için reddedildi; satırsız
   commit atıldı. Sırada 4.3.
+- **1 Aralık 2026:** 4.3 aynı anda çalışma, oturum, sunucu kapalı, çift tıklama. Dört kod commit'i:
+  `4cf60ad` kayda sürüm numarası (V23) ve Word çıktısında satır kilidi; `c50b8ea` kaydetme sonucu Kaydet'in altında; `9f4bc02`
+  çift tıklama koruması (`useBusy`: kayıt formu, kayıt türü ekleme, not tablosu oluşturma, plan yükleme);
+  `36089a2` oturum düşünce yeniden giriş penceresi ve sunucu kapalıyken Türkçe uyarı. Test sitesinde: test backend'i
+  V23 için yeniden başlatıldı; iki ayrı oturumla aynı kayıt değiştirildi (ikinci kaydeden 409, birincinin değişikliği
+  kaldı); aynı anda iki Word çıktısı (ikisi de 200, sürümler 1 ve 2); ekranda çakışma uyarısı Kaydet'in altında
+  göründü; iki hızlı tıklamada tek istek gitti; art arda iki kaydetme yanlış uyarı vermedi; formda ad değiştirilip
+  backend durduruldu, Kaydet "Sunucuya ulaşılamıyor" dedi, backend yeniden başlayınca yeniden giriş penceresi açıldı,
+  ad yerinde kaldı, giriş yapılıp kaydedildi. CC-04: yeni kayıt kaydedildiği andaki aktif yılı alıyor (var olan test).
+  Deneme kaydı (no 7) ve çıktıları test veritabanından silindi, girişler temizlendi; test veritabanında yine 0 kayıt.
+  Backend 205, frontend 161 test. Sırada 0.3.

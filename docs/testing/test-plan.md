@@ -767,10 +767,10 @@ Hedef: `MatchCalculator` ve `TcNo` için mutation score ≥ %85. `pitest-maven` 
 
 | ID | Senaryo | Şu anki davranış | Beklenen | Durum |
 |---|---|---|---|---|
-| CC-01 | Başkan ve Üye 1 aynı kaydı açar; ikisi de değiştirip "Kaydet"e basar | ❗ Kayıtta `@Version` yok. İkinci kaydeden, birincinin değişikliğini **sessizce siler** (lost update) | İkinci kaydeden "kayıt siz açtıktan sonra değişti, sayfayı yenileyin" uyarısı alır (409) | ❗ |
+| CC-01 | Başkan ve Üye 1 aynı kaydı açar; ikisi de değiştirip "Kaydet"e basar | ❗ Kayıtta `@Version` yok. İkinci kaydeden, birincinin değişikliğini **sessizce siler** (lost update) | İkinci kaydeden "kayıt siz açtıktan sonra değişti, sayfayı yenileyin" uyarısı alır (409) | ✅ `4cf60ad` V23 ile kayda sürüm numarası (`@Version`). İkinci kaydeden 409 ve "siz açtıktan sonra … tarafından değiştirildi, değişiklikleriniz kaydedilmedi" uyarısı alır; birincinin değişikliği kalır. Test sitesinde iki oturumla ve ekrandan denendi · `RecordServiceTest.rejectsSaveWhenSomeoneElseChangedTheRecordMeanwhile` |
 | CC-02 | Şifresiz hesaba iki giriş aynı anda, farklı şifrelerle | `setPasswordIfEmpty` conditional UPDATE: sadece biri yazar | Biri giriş yapar, diğeri 401 | ⬜ |
-| CC-03 | Aynı kayda iki Word aynı anda | Sürüm numarası iki kez aynı hesaplanabilir → UNIQUE hatası → 500 | 409 ya da sürüm doğru artar | ⬜ ❓ |
-| CC-04 | Aktif yıl değişirken başka biri kayıt açar | Yeni kayıt hangi yılı alır? | Değişiklik anındaki aktif yıl | ⬜ |
+| CC-03 | Aynı kayda iki Word aynı anda | Sürüm numarası iki kez aynı hesaplanabilir → UNIQUE hatası → 500 | 409 ya da sürüm doğru artar | ✅ `4cf60ad` Word çıktısında kayıt satırı kilitlenir; ikinci çıktı birincinin bitmesini bekler. Test sitesinde aynı anda iki çıktı: ikisi de 200, sürümler 1 ve 2 |
+| CC-04 | Aktif yıl değişirken başka biri kayıt açar | Yeni kayıt hangi yılı alır? | Değişiklik anındaki aktif yıl | ✅ Yeni kayıt, kaydedildiği andaki aktif yılı sunucuda alır (formdan yıl gönderilmez) · `RecordServiceTest` yıl testi. Formda görünen yıl 4.2'den beri en geç 30 sn'de güncellenir |
 
 CC-01 için test şöyle yazılır: kaydı iki ayrı transaction'da okuyup ikisinde farklı alan değiştirip sırayla kaydet,
 sonra veritabanından oku ve ilk değişikliğin kaybolduğunu göster. Bu test bugün "kırmızı" olur; çözüm
@@ -902,6 +902,8 @@ Element'ler `getByRole`, `getByLabelText` ile bulunur (`getByTestId` son çare).
 | FE-C-28 | Bütün listeler | Başka bir üyenin eklediği / sildiği kayıt türü, açık sayfada yenilemeden görünür (pencereye dönünce hemen, yoksa en geç 30 sn) | 4.2 | ✅ `d1c3f3e` test sitesinde: eklenen tür pencereye dönünce geldi, silinen tür 13 sn sonra kendiliğinden gitti · `autoRefresh.test.tsx` |
 | FE-C-29 | Not tablosu / plan | Kaydedilmemiş değişiklik varken yenileme ekrandaki tabloyu değiştirmez, sadece listeyi yeniler | 4.2 | ✅ `d1c3f3e` `GradeTablesPage.test`; test sitesinde "91-100" yazılıyken pencereye dönüldü, yazılan kaldı, sadece liste istendi |
 | FE-C-30 | Not tablosu | Kaydedilmemiş değişiklik yokken başka üyenin değiştirdiği tablo yenilemeden görünür | 4.2 | ✅ `d1c3f3e` `GradeTablesPage.test` |
+| FE-C-31 | Kayıt formu | Kaydet'e hızlıca iki kez basılınca istek bir kez gider (yeni kayıt iki kez oluşmaz); Word, iptal, Ekle (kayıt türü), Oluştur (not tablosu), Yükle (plan) da aynı | 4.3 | ✅ `9f4bc02` `busy.test`; test sitesinde iki tıklamada tek istek |
+| FE-C-32 | Kayıt formu | Kaydetme / iptal sonucu (başarı ya da hata) Kaydet düğmesinin hemen altında görünür; sayfanın en üstünde, görünmeyen yerde kalmaz | 4.3 | ✅ `c50b8ea` test sitesinde |
 | FE-C-24 | MatchBoard | Aynı Yalova dersi ikinci bir derse seçilince iki ders tek satırda birleşir (çoğa-bir); "Satırdan ayır" ayırır; kayıt yeniden açılınca birleşik satır yerinde | 3.1 | ✅ `71cf44b` MatchBoard.test; test sitesinde Programming I + Programming Lab → BSM151, ayrılıp yeniden birleşti, kaydedildi |
 
 ### 9.3 API mock'u
@@ -926,8 +928,8 @@ Araç: **Playwright** (`frontend/e2e/` klasörü). Gerçek backend + Testcontain
 | E2E-04 | E2E-03'teki kaydı aç, bir notu değiştir, kaydet | Durum "Değiştiriliyor", sınıf önerisi güncel |
 | E2E-05 | İptal → listede görünmez → "İptal edilenleri göster" → geri al | Eski durumuna döner |
 | E2E-06 | Transkript ve içerik belgesi yükle → "Belgede bul" | Karşı dersin içeriği kutuya gelir |
-| E2E-07 | İki tarayıcı sekmesi, iki farklı rol, aynı kayıt (CC-01'in kullanıcı gözünden hali) | Kayıp değişiklik olmamalı |
-| E2E-08 | Oturum açıkken backend yeniden başlatılır | Sonraki işlemde giriş ekranına düşer, sessizce veri kaybı olmaz |
+| E2E-07 | İki tarayıcı sekmesi, iki farklı rol, aynı kayıt (CC-01'in kullanıcı gözünden hali) | Kayıp değişiklik olmamalı | ✅ `4cf60ad` CC-01 ile aynı: iki oturum, aynı kayıt; ikinci kaydedene uyarı, kayıp yok. Uyarı Kaydet düğmesinin altında çıkar (`c50b8ea`) |
+| E2E-08 | Oturum açıkken backend yeniden başlatılır | Sonraki işlemde giriş ekranına düşer, sessizce veri kaybı olmaz | ✅ `36089a2` Oturum düşünce giriş ekranına atılmaz: sayfanın üstünde yeniden giriş penceresi açılır, formda yazılanlar kalır; giriş yapınca kaydedilir. Sunucu kapalıyken "Sunucuya ulaşılamıyor…" uyarısı. Test sitesinde backend durdurulup yeniden başlatılarak denendi · `SessionLostDialog.test`, `AuthProvider.test`, `client.test` |
 | E2E-09 | Çıkış → geri tuşu | Korumalı sayfa açılmaz |
 
 Tarayıcılar: Chrome ve Edge (üniversitede büyük ihtimalle bunlar), isteğe bağlı Firefox. Playwright'ın `trace` ve
