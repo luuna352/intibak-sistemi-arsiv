@@ -1,5 +1,5 @@
 // records.ts yardımcılarının testleri: konu satırları, belgede bölüm bulma, sayı çevirme, kayda gidecek biçim ve
-// "Sayıldı mı?" önerisinin uygulanması.
+// "Sayılır" tiki önerisinin uygulanması.
 import { describe, expect, it } from 'vitest'
 import {
   applySuggestions,
@@ -100,6 +100,16 @@ describe('applySuggestions', () => {
     const m = { ...emptyMatch(), counted: true }
     const next = applySuggestions([m], [m.key], [view({ suggestCounted: false })])
     expect(next[0].counted).toBe(false)
+  })
+
+  it('yeni satırda tik işaretli gelir; dokunulmadıkça öneri değiştikçe izler (3.3, FE-C-14)', () => {
+    const m = emptyMatch()
+    expect(m).toMatchObject({ counted: true, countedTouched: false })
+    const off = applySuggestions([m], [m.key], [view({ suggestCounted: false })])
+    expect(off[0].counted).toBe(false)
+    // Kural uyarısı kalkınca (örneğin not düzeltildi) tik yeniden işaretlenir.
+    const on = applySuggestions(off, [m.key], [view({ suggestCounted: true })])
+    expect(on[0].counted).toBe(true)
   })
 
   it('komisyonun dokunduğu ya da eksik bilgili satıra dokunmaz; değişiklik yoksa aynı dizi döner', () => {

@@ -62,6 +62,18 @@ describe('MatchBoard', () => {
     expect(lastMatches[0].yalovaTopics['BSM101|Programlamaya Giriş'].text).toBe('Döngüler')
   })
 
+  it('eşleşen satırda Sayılır tiki işaretli gelir; komisyon tıklayınca karar onun olur (3.3, FE-C-14)', async () => {
+    render(<Board initial={[source('Algoritmalar')]} courses={[plan('BSM101', 'Programlamaya Giriş')]} />)
+    expect(screen.queryByRole('checkbox', { name: 'Sayılır' })).not.toBeInTheDocument()
+    await pick(0, 'BSM', /BSM101/)
+    const tick = screen.getByRole('checkbox', { name: 'Sayılır' })
+    expect(tick).toBeChecked()
+    expect(lastMatches[0].countedTouched).toBe(false)
+    await userEvent.click(tick)
+    expect(tick).not.toBeChecked()
+    expect(lastMatches[0]).toMatchObject({ counted: false, countedTouched: true })
+  })
+
   it('aynı Yalova dersi ikinci derse seçilince iki ders tek satırda birleşir (çoğa-bir)', async () => {
     render(<Board initial={[source('Programlama I'), source('Programlama Lab.')]}
       courses={[plan('BSM101', 'Programlamaya Giriş', 'Döngüler')]} />)

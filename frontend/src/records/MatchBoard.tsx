@@ -9,12 +9,15 @@ import IconButton from '@mui/material/IconButton'
 import MenuItem from '@mui/material/MenuItem'
 import Paper from '@mui/material/Paper'
 import TextField from '@mui/material/TextField'
+import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
+import CheckCircle from '@mui/icons-material/CheckCircle'
 import CompareArrows from '@mui/icons-material/CompareArrows'
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined'
 import ExpandLess from '@mui/icons-material/ExpandLess'
 import ExpandMore from '@mui/icons-material/ExpandMore'
 import LinkOff from '@mui/icons-material/LinkOff'
+import RadioButtonUnchecked from '@mui/icons-material/RadioButtonUnchecked'
 import ContentComparison from './ContentComparison'
 import NoContentMark from './NoContentMark'
 import { courseNumberError } from './courseNumber'
@@ -186,7 +189,7 @@ function MatchBoard({ sources, onSourcesChange, matches, onMatchesChange, result
             </Box>
             <Header text="Yalova Üniversitesi'ndeki karşılığı" />
             <Header text="Not" />
-            <Header text="Sayıldı" />
+            <Header text="Sayılır" />
             <Header text="" />
           </Box>
           {blocks.map((b) => (
@@ -305,9 +308,14 @@ const BlockRow = memo(function BlockRow(props: BlockProps) {
         </Typography>
         <Box>
           {m && m.yalova.length > 0 && (
-            <Checkbox size="small" checked={m.counted} disabled={disabled}
-              onChange={(e) => onUpdate(m.key, { counted: e.target.checked, countedTouched: true })}
-              slotProps={{ input: { 'aria-label': 'Sayıldı' } }} />
+            // Onay tiki (3.3): yeni satırda işaretli gelir; komisyon dokunana kadar sistemin önerisini izler
+            // (records.ts applySuggestions), dokununca komisyonun kararı kalır.
+            <Tooltip title={m.counted ? 'Sayılır. Saymamak için tıklayın.' : 'Sayılmaz. Saymak için tıklayın.'}>
+              <Checkbox size="small" color="success" checked={m.counted} disabled={disabled}
+                icon={<RadioButtonUnchecked fontSize="small" />} checkedIcon={<CheckCircle fontSize="small" />}
+                onChange={(e) => onUpdate(m.key, { counted: e.target.checked, countedTouched: true })}
+                slotProps={{ input: { 'aria-label': 'Sayılır' } }} />
+            </Tooltip>
           )}
         </Box>
         <Box>
@@ -330,7 +338,7 @@ const BlockRow = memo(function BlockRow(props: BlockProps) {
       {m && r && r.warnings.length > 0 && (
         <Alert severity={m.counted ? 'info' : 'warning'} sx={{ mt: 0.5, py: 0 }}>
           Kurala göre sayılmaz önerisi: {r.warnings.join(' ')}
-          {m.counted ? ' Komisyon kararıyla sayılıyor.' : ' Komisyon yine de saymak isterse "Sayıldı" kutusunu işaretleyebilir.'}
+          {m.counted ? ' Komisyon kararıyla sayılıyor.' : ' Komisyon yine de saymak isterse "Sayılır" tikini işaretleyebilir.'}
         </Alert>
       )}
       {contentShown && m && (

@@ -246,7 +246,7 @@ export default function RecordFormPage() {
             setEvaluation(e)
             // Ekranda artık şu anki tablolarla hesap var; "kayıttaki sonuç farklı" uyarısı geçerli değil.
             setOutdated(false)
-            // Komisyonun dokunmadığı satırlarda "Sayıldı mı?" sistemin önerisini izler.
+            // Komisyonun dokunmadığı satırlarda "Sayılır" tiki sistemin önerisini izler.
             setMatches((current) => applySuggestions(current, keys, e.matches))
           })
         })
@@ -671,7 +671,7 @@ export default function RecordFormPage() {
           {cancelled && <Button onClick={() => changeStatus('restore')}>İptali geri al</Button>}
         </Box>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          Onay kutusu işaretlenmeden kayıt yapılamaz ve Word çıktısı alınamaz. Word'e sadece &quot;Sayıldı&quot; işaretli
+          Onay kutusu işaretlenmeden kayıt yapılamaz ve Word çıktısı alınamaz. Word'e sadece &quot;Sayılır&quot; tiki işaretli
           eşleştirmeler girer.
         </Typography>
       </Paper>

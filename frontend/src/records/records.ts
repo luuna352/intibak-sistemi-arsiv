@@ -131,7 +131,7 @@ export type YalovaCourse = {
 // işaretli konuların metinleri. Metin ayrı tutulur ki yazarken boş satır (yeni konu) kaybolmasın.
 export type YalovaTopics = { text: string; covered: string[] }
 
-// countedTouched: komisyon "Sayıldı mı?" kutusuna kendisi dokundu mu? Dokunmadıysa kutu sistemin önerisini izler;
+// countedTouched: komisyon "Sayılır" tikine kendisi dokundu mu? Dokunmadıysa kutu sistemin önerisini izler;
 // dokunduysa (ya da kayıt açıldıysa) komisyonun kararı korunur. yalovaTopics: Yalova derslerinin konuları
 // (anahtar: courseKey).
 export type EditMatch = {
@@ -276,7 +276,7 @@ export function toMatchInput(m: EditMatch, indexOf: (sourceKey: number) => numbe
 }
 
 /**
- * Komisyonun dokunmadığı satırlarda "Sayıldı mı?" kutusunu sistemin önerisine getirir (kural 8: sistem önerir,
+ * Komisyonun dokunmadığı satırlarda "Sayılır" tikini sistemin önerisine getirir (kural 8: sistem önerir,
  * komisyon karar verir). keys: önizleme istenirken satırların sırası; cevap gelene kadar satır silinmiş olabilir,
  * bu yüzden satırlar sıra numarasıyla değil key ile eşleştirilir. Eksik bilgili satırda öneri yoktur, kutuya
  * dokunulmaz. Değişiklik yoksa aynı dizi döner (React gereksiz yere yeniden hesaplatmasın).
