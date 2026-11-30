@@ -21,11 +21,16 @@ import {
   MAX_TYPE_NAME,
   toTypeForm,
   toTypeInput,
-  typeFormError,
+  typeFormErrors,
   type ClassRule,
   type TransferType,
   type TypeForm,
 } from '../settings/transferTypes'
+import ErrorSummary from '../components/ErrorSummary'
+import { useErrorSummary, type Problem } from '../components/problems'
+
+const NAME_FIELD = 'tur-adi'
+const CHOICE_FIELD = 'tur-sinif'
 
 // Ayarlar > Kayıt Türleri (S11). Yeni bir tür (ör. yeni bir af) veritabanına girmeden buradan eklenir. Her türün
 // sınıf kuralı vardır: krediye göre ya da sabit sınıf/dönem (DGS: 3. sınıf, 5. dönem). Kayıtta kullanılan tür
@@ -35,7 +40,6 @@ export default function TransferTypesPage() {
   // Üstteki kutu: yeni tür ya da düzenlenen tür (editing: düzenlenen türün kimliği).
   const [form, setForm] = useState<TypeForm>(EMPTY_TYPE)
   const [editing, setEditing] = useState<TransferType | null>(null)
-  const [tried, setTried] = useState(false)
   // Ekle / Güncelle: biri sürerken ikincisi başlamaz (çift tıklama aynı türü iki kez eklemesin).
   const { busy, run } = useBusy()
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
@@ -53,27 +57,32 @@ export default function TransferTypesPage() {
   // dokunulmaz (sadece liste yenilenir).
   useAutoRefresh(() => void load())
 
-  const error = typeFormError(form)
-  const shownError = tried ? error : null
+  // Alanlar Ekle / Kaydet'e basılınca kırmızı olur (boş formda baştan kırmızı olmasın); üstte özet çıkar (0.5).
+  const summary = useErrorSummary()
+  const errors = typeFormErrors(form)
+  const shown = summary.tried ? errors : { name: null, fixedChoice: null }
+  const problems: Problem[] = [
+    ...(errors.name ? [{ field: NAME_FIELD, text: errors.name }] : []),
+    ...(errors.fixedChoice ? [{ field: CHOICE_FIELD, text: errors.fixedChoice }] : []),
+  ]
 
   function reset() {
     setForm(EMPTY_TYPE)
     setEditing(null)
-    setTried(false)
+    summary.reset()
   }
 
   function startEdit(t: TransferType) {
     setEditing(t)
     setForm(toTypeForm(t))
-    setTried(false)
+    summary.reset()
     setMessage(null)
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
   async function save() {
-    setTried(true)
-    if (error) return
     setMessage(null)
+    if (!summary.check(problems)) return
     try {
       const saved = editing
         ? await api<TransferType>(`/api/transfer-types/${editing.id}`, {
@@ -147,6 +156,9 @@ export default function TransferTypesPage() {
           {message.text}
         </Alert>
       )}
+      <Box sx={{ maxWidth: 820 }}>
+        <ErrorSummary problems={summary.tried ? problems : []} attempt={summary.attempt} />
+      </Box>
 
       <Paper
         component="form"
@@ -161,9 +173,9 @@ export default function TransferTypesPage() {
           {editing ? `Türü düzenle: ${editing.name}` : 'Yeni tür ekle'}
         </Typography>
         <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'flex-start' }}>
-          <TextField label="Tür adı" value={form.name} onChange={set('name')} sx={{ flex: '1 1 240px' }}
-            error={shownError?.startsWith('Tür adı') ?? false}
-            helperText={shownError?.startsWith('Tür adı') ? shownError : 'Örn. Yatay geçiş, Dikey geçiş (DGS), Af'}
+          <TextField id={NAME_FIELD} label="Tür adı" value={form.name} onChange={set('name')} sx={{ flex: '1 1 240px' }}
+            error={shown.name !== null}
+            helperText={shown.name ?? 'Örn. Yatay geçiş, Dikey geçiş (DGS), Af'}
             slotProps={{ htmlInput: { maxLength: MAX_TYPE_NAME + 1 } }} />
           <TextField select label="Sınıf kuralı" value={form.classRule} onChange={set('classRule')}
             sx={{ width: 180 }}>
@@ -175,9 +187,9 @@ export default function TransferTypesPage() {
           </TextField>
           {/* Seçenekler formdaki "Yerleşeceği sınıf / dönem" ile aynı. */}
           {form.classRule === 'FIXED' && (
-            <TextField select label="Sınıf / dönem" value={form.fixedChoice} onChange={set('fixedChoice')}
-              sx={{ width: 220 }} error={shownError === 'Sınıf / dönem seçilmeli'}
-              helperText={shownError === 'Sınıf / dönem seçilmeli' ? shownError : ' '}>
+            <TextField select id={CHOICE_FIELD} label="Sınıf / dönem" value={form.fixedChoice}
+              onChange={set('fixedChoice')} sx={{ width: 220 }} error={shown.fixedChoice !== null}
+              helperText={shown.fixedChoice ?? ' '}>
               {(form.fixedChoice === '' ? CLASS_CHOICES : choicesWith(form.fixedChoice)).map((c) => (
                 <MenuItem key={c.value} value={c.value}>
                   {c.classLevel}. Sınıf / {c.semester}. Dönem

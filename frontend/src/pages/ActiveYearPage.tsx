@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import Alert from '@mui/material/Alert'
+import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Paper from '@mui/material/Paper'
 import Table from '@mui/material/Table'
@@ -10,7 +11,11 @@ import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { api } from '../api/client'
+import ErrorSummary from '../components/ErrorSummary'
+import { useErrorSummary, type Problem } from '../components/problems'
 import { MAX_YEAR, MIN_YEAR, useActiveYear, yearError, type ActiveYear } from '../settings/activeYear'
+
+const YEAR_FIELD = 'aktif-yil'
 
 // Ayarlar > Aktif eğitim-öğretim yılı (mockup: ekran 7). İlk yıl yazılır, ikinci yıl otomatik bir fazlasıdır.
 export default function ActiveYearPage() {
@@ -27,10 +32,17 @@ export default function ActiveYearPage() {
   const year = invalid ? null : Number(text.trim())
   // Yazarken canlı önizleme: 2026 -> 2026-2027. Hatalı yılda önizleme yok.
   const preview = year === null ? '' : `${year}-${year + 1}`
+  const summary = useErrorSummary()
+  const problems: Problem[] = invalid ? [{ field: YEAR_FIELD, text: `İlk yıl: ${invalid}` }] : []
 
   async function save() {
-    if (year === null) return
     setMessage(null)
+    // Hatalı yılda hiçbir şey gönderilmez; kutu kırmızı olur, üstte özet çıkar (0.5).
+    if (!summary.check(problems) || year === null) {
+      setInput(text) // kutu kırmızı görünsün
+      return
+    }
+    summary.reset()
     try {
       const saved = await api<ActiveYear>('/api/settings/active-year', {
         method: 'PUT',
@@ -56,8 +68,11 @@ export default function ActiveYearPage() {
           {message.text}
         </Alert>
       )}
+      <Box sx={{ maxWidth: 620 }}>
+        <ErrorSummary problems={summary.tried ? problems : []} attempt={summary.attempt} />
+      </Box>
 
-      {/* form: kutudayken Enter da kaydeder (Güncelle'ye basmakla aynı). Hatalı yılda save() hiçbir şey yapmaz. */}
+      {/* form: kutudayken Enter da kaydeder (Güncelle'ye basmakla aynı). Hatalı yılda save() bir şey göndermez. */}
       <Paper
         component="form"
         noValidate
@@ -70,6 +85,7 @@ export default function ActiveYearPage() {
         {/* type="number" değil: tarayıcı 2026.5 ve 2e3'ü sessizce kabul ediyordu. Metin alınır, kurala göre denetlenir.
             Uzunluk sınırı da yok: 2026.5 sessizce 2026'ya kesilmesin, uyarı görünsün. */}
         <TextField
+          id={YEAR_FIELD}
           label="İlk yıl"
           fullWidth
           value={text}
@@ -84,7 +100,8 @@ export default function ActiveYearPage() {
         <Typography variant="h5" sx={{ fontWeight: 700, mb: 2 }}>
           {preview || '-'}
         </Typography>
-        <Button type="submit" variant="contained" disabled={year === null}>
+        {/* Sadece yıl daha yüklenmemişken kapalı; hatalı yılda açık kalır, basınca ne yapılacağı söylenir. */}
+        <Button type="submit" variant="contained" disabled={activeYear === null && input === null}>
           Güncelle
         </Button>
         {activeYear?.updatedByName && activeYear.updatedAt && (

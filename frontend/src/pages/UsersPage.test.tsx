@@ -41,12 +41,19 @@ describe('UsersPage', () => {
     const box = await screen.findByDisplayValue('Üye 2')
     await userEvent.clear(box)
     expect(screen.getByText('Görünen ad girilmeli')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Güncelle' })).toBeDisabled()
+    // Düğme açık kalır (0.5): basınca ne yapılacağı söylenir.
+    expect(screen.getByRole('button', { name: 'Güncelle' })).toBeEnabled()
 
     // Üye 1 geçerli bir ada değişse de, Üye 2 hatalıyken hiçbiri kaydedilmez (KU-18).
     const first = screen.getByDisplayValue('Üye 1')
     await userEvent.clear(first)
     await userEvent.type(first, 'Dr. Yeni Ad{Enter}')
+    expect(puts()).toHaveLength(0)
+    expect(screen.getByText('Kaydedilmedi. Şunları düzeltin:')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Üye 2: Görünen ad girilmeli' }))
+    expect(box).toHaveFocus()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Güncelle' }))
     expect(puts()).toHaveLength(0)
   })
 

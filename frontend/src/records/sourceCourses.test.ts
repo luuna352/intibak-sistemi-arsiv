@@ -9,7 +9,9 @@ import {
   noContentNoName,
   normalizeName,
   sendPlan,
+  sourceFieldId,
   sourceNames,
+  sourceProblems,
   type EditSource,
   type PlanCourse,
 } from './sourceCourses'
@@ -101,5 +103,18 @@ describe('sendPlan', () => {
     const blank = emptySource()
     const used = { ...emptyMatch(), incoming: [{ key: 1, sourceKey: blank.key, content: '' }] }
     expect(sendPlan([blank], [used]).list).toEqual([blank])
+  })
+})
+
+describe('sourceProblems (0.5)', () => {
+  it('kredi ve AKTS hatalarını satır ve dersle söyler, kutunun id’sini verir', () => {
+    const ok = { ...emptySource(), code: 'FIZ101', name: 'Fizik I', credit: '4', ects: '6' }
+    const bad = { ...emptySource(), code: 'MAT101', name: 'Matematik', credit: '-3', ects: '5.55' }
+    const unnamed = { ...emptySource(), credit: 'abc' }
+    expect(sourceProblems([ok, bad, unnamed])).toEqual([
+      { field: sourceFieldId(bad.key, 'credit'), text: 'Öğrencinin dersleri, 2. satır (MAT101 Matematik): Kredi: Negatif olamaz' },
+      { field: sourceFieldId(bad.key, 'ects'), text: 'Öğrencinin dersleri, 2. satır (MAT101 Matematik): AKTS: En fazla 1 ondalık hane' },
+      { field: sourceFieldId(unnamed.key, 'credit'), text: 'Öğrencinin dersleri, 3. satır (adsız ders): Kredi: Sayı olmalı' },
+    ])
   })
 })

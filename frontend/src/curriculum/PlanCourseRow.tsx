@@ -12,7 +12,7 @@ import KeyboardArrowDown from '@mui/icons-material/KeyboardArrowDown'
 import KeyboardArrowRight from '@mui/icons-material/KeyboardArrowRight'
 
 import { courseNumberError } from '../records/courseNumber'
-import { topicCount, topicsOf, type EditRow } from './planRow'
+import { NUMBER_FIELDS, numberFieldId, topicCount, topicsOf, type EditRow } from './planRow'
 
 const NUMBER_LABELS = { theory: 'T', practice: 'U', credit: 'Kredi', ects: 'AKTS' } as const
 // Sayı kutularının genişliği: ders saatleri (T, U) tek-iki haneli; kredi ve AKTS'de ondalık olabilir (7.5).
@@ -133,10 +133,11 @@ function PlanCourseRow({ row: r, semesters, showGroup, open, onChange, onToggle,
             <MenuItem value="EN">EN</MenuItem>
           </TextField>
         </TableCell>
-        {(['theory', 'practice', 'credit', 'ects'] as const).map((field) => (
+        {NUMBER_FIELDS.map((field) => (
           <TableCell key={field}>
             {/* Negatif, 999.9'dan büyük ya da iki ondalıklı sayı anında kırmızı; açıklama üzerine gelince görünür. */}
             <TextField
+              id={numberFieldId(r.key, field)}
               size="small"
               value={r[field]}
               error={!!courseNumberError(r[field])}

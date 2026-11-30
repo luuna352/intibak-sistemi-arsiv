@@ -57,6 +57,31 @@ describe('PlansPage', () => {
     expect(screen.queryByRole('button', { name: 'Kaydet' })).not.toBeInTheDocument()
   })
 
+  it('hatalı kredi varken Güncelle göndermez; özetteki madde dersin sekmesini açıp kutuya götürür (0.5)', async () => {
+    const twoClasses = {
+      ...plan,
+      courses: [
+        ...plan.courses,
+        { ...plan.courses[0], semester: 3, code: 'BSM201', name: 'Veri Yapıları' },
+      ],
+    }
+    const { puts } = renderPage(twoClasses)
+    await screen.findByDisplayValue('BSM101')
+    // 2. sınıftaki dersin kredisi bozulur, sonra 1. sınıfa dönülür.
+    await userEvent.click(screen.getByRole('tab', { name: '2. Sınıf' }))
+    const credit = screen.getByRole('textbox', { name: 'Kredi' })
+    await userEvent.clear(credit)
+    await userEvent.type(credit, '-3')
+    await userEvent.click(screen.getByRole('tab', { name: '1. Sınıf' }))
+
+    await userEvent.click(screen.getByRole('button', { name: 'Güncelle' }))
+    expect(puts()).toHaveLength(0)
+    const item = screen.getByRole('button', { name: '2. Sınıf, BSM201 Veri Yapıları: Kredi: Negatif olamaz' })
+    await userEvent.click(item)
+    expect(screen.getByRole('tab', { name: '2. Sınıf' })).toHaveAttribute('aria-selected', 'true')
+    await vi.waitFor(() => expect(screen.getByRole('textbox', { name: 'Kredi' })).toHaveFocus())
+  })
+
   it('sütun başlıkları kaydırınca sabit kalır', async () => {
     renderPage()
     await screen.findByDisplayValue('BSM101')

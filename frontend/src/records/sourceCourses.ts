@@ -10,6 +10,8 @@ import {
   type Language,
   type YalovaCourse,
 } from './records'
+import type { Problem } from '../components/problems'
+import { courseNumberError } from './courseNumber'
 
 // Backend SourceCourseView.
 export type SourceCourseView = {
@@ -88,6 +90,20 @@ export const toSourceInput = (s: EditSource) => ({
 
 // "BL": önceki üniversitede alınıp notsuz geçirilmiş ders; gerçek harf önceki kaydın transkriptinden yazılır.
 export const isBL = (grade: string) => grade.trim().toLocaleUpperCase('tr') === 'BL'
+
+// 0.5: öğrencinin ders listesindeki kredi ve AKTS kutuları. Kutunun id'si ve hata özetindeki maddeler.
+export const sourceFieldId = (key: number, field: 'credit' | 'ects') => `ders-${key}-${field}`
+export function sourceProblems(sources: EditSource[]): Problem[] {
+  return sources.flatMap((s, i) =>
+    (['credit', 'ects'] as const).flatMap((field) => {
+      const error = courseNumberError(s[field])
+      if (!error) return []
+      const course = [s.code, s.name].filter((x) => x.trim() !== '').join(' ') || 'adsız ders'
+      const label = field === 'credit' ? 'Kredi' : 'AKTS'
+      return [{ field: sourceFieldId(s.key, field), text: `Öğrencinin dersleri, ${i + 1}. satır (${course}): ${label}: ${error}` }]
+    }),
+  )
+}
 
 // Sondaki Roma rakamı sayıya çevrilir ("Fizik II" = "Fizik 2"); backend MatchCalculator.ROMAN ile aynı. Türkçe küçük
 // harfte "I" -> "ı" olduğu için iki yazım da var.

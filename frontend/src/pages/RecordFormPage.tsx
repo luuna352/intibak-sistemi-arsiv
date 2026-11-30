@@ -37,6 +37,7 @@ import { selectableTypes, type TransferType } from '../settings/transferTypes'
 import { FIRST_CLASS, choicesWith, classWarning, defaultChoice, parseChoice, planStartYear } from '../records/placement'
 import {
   sendPlan,
+  sourceProblems,
   toEditSource,
   toSourceInput,
   type EditSource,
@@ -54,6 +55,8 @@ import {
   todayInTurkey,
 } from '../records/studentInfo'
 import { useActiveYear } from '../settings/activeYear'
+import ErrorSummary from '../components/ErrorSummary'
+import { useErrorSummary, type Problem } from '../components/problems'
 
 type GradeTableSummary = { id: number; code: string; name: string }
 type PlanSummary = { id: number; startYear: number; label: string }
@@ -138,6 +141,7 @@ const INFO_LABELS: Record<InfoField, string> = {
   registrationDate: 'Kayıt tarihi',
   transferType: 'Geçiş türü',
 }
+const infoFieldId = (field: InfoField) => `ogrenci-${field}`
 
 // Yeni intibak formu (/yeni-form) ve var olan kaydın formu (/kayitlar/:id): öğrenci bilgileri, ders eşleştirme,
 // otomatik sınıf/dönem, "Kontrol ettim / Onaylıyorum" kutusu ve Word çıktısı.
@@ -367,19 +371,22 @@ export default function RecordFormPage() {
   const shownError = (field: InfoField) => (touched[field] || form[field] !== '' ? infoErrors[field] : null)
   const touch = (field: InfoField) => () => setTouched((t) => ({ ...t, [field]: true }))
 
+  // 0.5: Kaydet'e basılınca hata varsa hiçbir şey gönderilmez; alanlar kırmızı olur, üstte özet çıkar. Özette
+  // öğrenci bilgileri ve öğrencinin ders listesindeki kredi / AKTS hataları var; maddeye tıklanınca o kutuya gidilir.
+  const summary = useErrorSummary()
+  const problems: Problem[] = [
+    ...(Object.keys(INFO_LABELS) as InfoField[])
+      .filter((f) => infoErrors[f])
+      .map((f) => ({ field: infoFieldId(f), text: `${INFO_LABELS[f]}: ${infoErrors[f]}` })),
+    ...sourceProblems(sources),
+  ]
+
   // thenWord: kaydettikten sonra Word'e de aktarılır ("Kaydet ve Word'e aktar"). Word her zaman kaydedilmiş halden
   // üretildiği için önce kaydedilir; böylece ekranda görülen ile Word'deki aynı olur.
   async function save(thenWord = false) {
     setMessage(null)
-    // Öğrenci bilgilerinde hata varsa hiçbir şey gönderilmez: alanlar kırmızı olur, üstte özet çıkar.
-    const problems = (Object.keys(INFO_LABELS) as InfoField[]).filter((f) => infoErrors[f])
-    if (problems.length > 0) {
+    if (!summary.check(problems)) {
       setTouched(Object.fromEntries(Object.keys(INFO_LABELS).map((f) => [f, true])))
-      setMessage({
-        type: 'error',
-        text: `Öğrenci bilgilerinde hata var: ${problems.map((f) => `${INFO_LABELS[f]}: ${infoErrors[f]}`).join('; ')}.`,
-      })
-      window.scrollTo({ top: 0, behavior: 'smooth' })
       return
     }
     const { list, indexOf } = sendPlan(sources, matches)
@@ -411,6 +418,7 @@ export default function RecordFormPage() {
       // dosya Belgeler bölümünden tekrar yüklenir.
       const uploadError = record ? null : await uploadPending(saved.id, pendingDocs)
       if (!record) setPendingDocs(EMPTY_PENDING)
+      summary.reset()
       show(saved)
       // Word'e aktarma ayrıca denenir: aktarılamazsa kayıt yine kaydedilmiş olur, mesaj bunu söyler.
       let wordError: string | null = null
@@ -488,6 +496,7 @@ export default function RecordFormPage() {
           {message.text}
         </Alert>
       )}
+      <ErrorSummary problems={summary.tried ? problems : []} attempt={summary.attempt} />
       {cancelled && (
         <Alert severity="warning" sx={{ mb: 2 }}>
           Bu kayıt iptal edilmiş. Değiştirmek için önce iptali geri alın.
@@ -534,24 +543,24 @@ export default function RecordFormPage() {
         {/* İki sütunlu düzen; dar ekranda tek sütun. */}
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
           {/* Boşluklar silinir (yapıştırılan "100 000 001 46" da olur); 11 haneden uzun yazılırsa kesilmez, uyarı çıkar. */}
-          <TextField label="TC Kimlik No" value={form.tcNo} disabled={readOnly}
+          <TextField id={infoFieldId('tcNo')} label="TC Kimlik No" value={form.tcNo} disabled={readOnly}
             onChange={(e) => setForm({ ...form, tcNo: e.target.value.replace(/\s/g, '') })} onBlur={touch('tcNo')}
             error={!!shownError('tcNo')} helperText={shownError('tcNo')}
             slotProps={{ htmlInput: { inputMode: 'numeric' } }} />
-          <TextField label="Ad-Soyad" value={form.fullName} onChange={set('fullName')} onBlur={touch('fullName')}
+          <TextField id={infoFieldId('fullName')} label="Ad-Soyad" value={form.fullName} onChange={set('fullName')} onBlur={touch('fullName')}
             error={!!shownError('fullName')} helperText={shownError('fullName')} disabled={readOnly} />
-          <TextField label="Geldiği üniversite" value={form.university} onChange={set('university')}
+          <TextField id={infoFieldId('university')} label="Geldiği üniversite" value={form.university} onChange={set('university')}
             onBlur={touch('university')} error={!!shownError('university')} helperText={shownError('university')}
             disabled={readOnly} />
-          <TextField label="Fakülte / Bölüm" value={form.facultyDepartment} onChange={set('facultyDepartment')}
+          <TextField id={infoFieldId('facultyDepartment')} label="Fakülte / Bölüm" value={form.facultyDepartment} onChange={set('facultyDepartment')}
             onBlur={touch('facultyDepartment')} error={!!shownError('facultyDepartment')}
             helperText={shownError('facultyDepartment')} disabled={readOnly} />
           {/* Takvimde 2010'dan öncesi ve bugünden sonrası seçilemez; elle yazılırsa kırmızı olur. */}
-          <TextField label="Kayıt tarihi" type="date" value={form.registrationDate} onChange={set('registrationDate')}
+          <TextField id={infoFieldId('registrationDate')} label="Kayıt tarihi" type="date" value={form.registrationDate} onChange={set('registrationDate')}
             onBlur={touch('registrationDate')} error={!!shownError('registrationDate')}
             helperText={shownError('registrationDate')} disabled={readOnly}
             slotProps={{ inputLabel: { shrink: true }, htmlInput: { min: MIN_REGISTRATION_DATE, max: today } }} />
-          <TextField select label="Geçiş türü" value={form.transferType} onChange={(e) => chooseType(e.target.value)}
+          <TextField select id={infoFieldId('transferType')} label="Geçiş türü" value={form.transferType} onChange={(e) => chooseType(e.target.value)}
             // Seçim kutusunda menü açılınca odak kaybolur; boş uyarısı sadece Kaydet'e basınca çıkar.
             error={!!shownError('transferType')} helperText={shownError('transferType')}
             disabled={readOnly}>

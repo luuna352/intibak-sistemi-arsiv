@@ -34,6 +34,10 @@ import {
   type GradeRow,
   type GradeSystem,
 } from '../grades/gradeTable'
+import ErrorSummary from '../components/ErrorSummary'
+import { useErrorSummary, type Problem } from '../components/problems'
+
+const sourceField = (row: number) => `not-satiri-${row}`
 
 // Backend'deki GradeTableService kayıtlarıyla aynı alanlar.
 type Summary = { id: number; code: string; name: string; system: GradeSystem; rowCount: number }
@@ -137,7 +141,17 @@ export default function GradeTablesPage() {
   // 100'lük tabloda aralık kutularının ve tablonun bütününün (0-100 boşluksuz, çakışmasız) uyarıları.
   const isScore = detail?.system === 'SCORE'
   const coverageError = isScore ? scoreCoverageError(rows) : null
-  const hasErrors = isScore && (coverageError !== null || rows.some((r) => scoreSourceError(r.source)))
+  // Güncelle hiç kapanmaz: hata varken basılırsa gönderilmez, üstte özet çıkar (0.5).
+  const problems: Problem[] = isScore
+    ? [
+        ...rows.flatMap((r, i) => {
+          const error = scoreSourceError(r.source)
+          return error ? [{ field: sourceField(i), text: `${i + 1}. satır: ${error}` }] : []
+        }),
+        ...(coverageError ? [{ text: `Puan aralıkları 0-100 arasını eksiksiz ve çakışmadan kapsamalı: ${coverageError}` }] : []),
+      ]
+    : []
+  const summary = useErrorSummary()
 
   const pointsOf = (letter: string) => {
     const g = grades.find((x) => x.letter === letter)
@@ -153,8 +167,10 @@ export default function GradeTablesPage() {
   }
 
   async function save() {
-    if (!detail || hasErrors) return
+    if (!detail) return
     setMessage(null)
+    if (!summary.check(problems)) return
+    summary.reset()
     try {
       const saved = await api<Detail>(`/api/grade-tables/${detail.id}`, {
         method: 'PUT',
@@ -177,6 +193,7 @@ export default function GradeTablesPage() {
       })
       setNewOpen(false)
       setNewName('')
+      summary.reset()
       setNewSystem('')
       await reloadList()
       setSelectedId(created.id)
@@ -195,7 +212,8 @@ export default function GradeTablesPage() {
       const error = scoreSourceError(r.source)
       return (
         <TableCell align="center">
-          <TextField size="small" value={r.source} placeholder="90-100 ya da DEVAMSIZ" error={error !== null}
+          <TextField id={sourceField(i)} size="small" value={r.source} placeholder="90-100 ya da DEVAMSIZ"
+            error={error !== null}
             helperText={error} onChange={(e) => updateRow(i, 'source', e.target.value)} sx={{ width: 200 }} />
         </TableCell>
       )
@@ -232,7 +250,9 @@ export default function GradeTablesPage() {
           label="Tablo"
           value={selectedId ?? ''}
           onChange={(e) => {
-            if (canLeave()) setSelectedId(Number(e.target.value))
+            if (!canLeave()) return
+            summary.reset()
+            setSelectedId(Number(e.target.value))
           }}
           sx={{ minWidth: 300 }}
         >
@@ -252,10 +272,11 @@ export default function GradeTablesPage() {
           {message.text}
         </Alert>
       )}
+      <ErrorSummary problems={summary.tried ? problems : []} attempt={summary.attempt} />
 
       {detail && (
-        // Form: bir kutuda Enter'a basınca tablo kaydedilir (Güncelle ile aynı). Hatalı satır varken Güncelle kapalı
-        // olduğu için Enter de göndermez.
+        // Form: bir kutuda Enter'a basınca tablo kaydedilir (Güncelle ile aynı). Hatalı satır varken Enter da
+        // Güncelle de bir şey göndermez; üstte özet çıkar.
         <Box
           component="form"
           noValidate
@@ -327,7 +348,7 @@ export default function GradeTablesPage() {
             <Button variant="outlined" onClick={() => setRows([...rows, emptyEditRow()])}>
               + Satır ekle
             </Button>
-            <Button type="submit" variant="contained" disabled={hasErrors}>
+            <Button type="submit" variant="contained">
               Güncelle
             </Button>
           </Box>

@@ -1,6 +1,10 @@
 // Kayıt türü kutularının kuralları ve formdaki seçim listesi (test planı KT-01, KT-02, KT-08, KT-09, KT-13).
 import { describe, expect, it } from 'vitest'
-import { selectableTypes, toTypeInput, typeFormError, type TransferType } from './transferTypes'
+import { selectableTypes, toTypeInput, typeFormErrors, type TransferType } from './transferTypes'
+
+const nameError = (name: string) => typeFormErrors({ name, classRule: 'BY_CREDIT', fixedChoice: '' }).name
+const choiceError = (fixedChoice: string) =>
+  typeFormErrors({ name: 'DGS', classRule: 'FIXED', fixedChoice }).fixedChoice
 
 const type = (id: number, active: boolean): TransferType => ({
   id, name: `Tür ${id}`, classRule: 'BY_CREDIT', fixedClassLevel: null, fixedSemester: null,
@@ -8,18 +12,22 @@ const type = (id: number, active: boolean): TransferType => ({
   updatedAt: null,
 })
 
-describe('typeFormError', () => {
+describe('typeFormErrors', () => {
   it('ad zorunlu ve en fazla 100 karakter', () => {
-    expect(typeFormError({ name: '  ', classRule: 'BY_CREDIT', fixedChoice: '' })).toBe('Tür adı girilmeli')
-    expect(typeFormError({ name: 'x'.repeat(101), classRule: 'BY_CREDIT', fixedChoice: '' }))
-      .toContain('en fazla 100')
-    expect(typeFormError({ name: 'Af', classRule: 'BY_CREDIT', fixedChoice: '' })).toBeNull()
+    expect(nameError('  ')).toBe('Tür adı girilmeli')
+    expect(nameError('x'.repeat(101))).toContain('en fazla 100')
+    expect(nameError('Af')).toBeNull()
   })
 
   it('sabit sınıfta formdaki üç seçenekten biri seçilmeli', () => {
-    expect(typeFormError({ name: 'DGS', classRule: 'FIXED', fixedChoice: '' })).toBe('Sınıf / dönem seçilmeli')
-    expect(typeFormError({ name: 'DGS', classRule: 'FIXED', fixedChoice: '3-6' })).toBe('Sınıf / dönem seçilmeli')
-    expect(typeFormError({ name: 'DGS', classRule: 'FIXED', fixedChoice: '3-5' })).toBeNull()
+    expect(choiceError('')).toBe('Sınıf / dönem seçilmeli')
+    expect(choiceError('3-6')).toBe('Sınıf / dönem seçilmeli')
+    expect(choiceError('3-5')).toBeNull()
+  })
+
+  it('ad boş ve sınıf seçilmemişse ikisi ayrı ayrı söylenir (0.5)', () => {
+    expect(typeFormErrors({ name: '', classRule: 'FIXED', fixedChoice: '' }))
+      .toEqual({ name: 'Tür adı girilmeli', fixedChoice: 'Sınıf / dönem seçilmeli' })
   })
 })
 

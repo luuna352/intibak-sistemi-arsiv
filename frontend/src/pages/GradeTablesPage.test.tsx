@@ -73,11 +73,15 @@ describe('GradeTablesPage', () => {
     await userEvent.clear(box)
     await userEvent.type(box, '0-8a')
     expect(screen.getByText('Aralık tam sayı olmalı (örn. 85-89)')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Güncelle' })).toBeDisabled()
+    // Düğme açık kalır (0.5); basınca gönderilmez, üstte hangi satırın hatalı olduğu yazar.
+    await userEvent.click(screen.getByRole('button', { name: 'Güncelle' }))
+    expect(puts()).toHaveLength(0)
+    expect(screen.getByText('Kaydedilmedi. Şunları düzeltin:')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /^\d+\. satır: Aralık tam sayı olmalı/ })).toBeInTheDocument()
 
     await userEvent.clear(box)
-    await userEvent.type(box, '0-88.5')
-    expect(screen.getByText('Aralık tam sayı olmalı (örn. 85-89)')).toBeInTheDocument()
+    await userEvent.type(box, '0-88.5{Enter}')
+    expect(screen.getByRole('button', { name: /^\d+\. satır: Aralık tam sayı olmalı/ })).toBeInTheDocument()
     expect(puts()).toHaveLength(0)
   })
 
@@ -87,11 +91,14 @@ describe('GradeTablesPage', () => {
     await userEvent.clear(box)
     await userEvent.type(box, '0-88')
     expect(screen.getByText(/89 puan hiçbir nota karşılık gelmiyor/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Güncelle' })).toBeDisabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Güncelle' }))
+    // Tablonun altında ve üstteki özette.
+    expect(screen.getAllByText(/89 puan hiçbir nota karşılık gelmiyor/)).toHaveLength(2)
 
+    // Düzeltince ikisi de kaybolur.
     await userEvent.type(box, '{Backspace}9')
     expect(screen.queryByText(/hiçbir nota karşılık gelmiyor/)).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Güncelle' })).toBeEnabled()
+    expect(screen.queryByText('Kaydedilmedi. Şunları düzeltin:')).not.toBeInTheDocument()
   })
 
   it('kaydedilmemiş değişiklik varken başka tabloya geçmeden sorar (AC-07)', async () => {

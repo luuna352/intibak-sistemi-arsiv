@@ -34,14 +34,18 @@ export const toTypeForm = (t: TransferType): TypeForm => ({
   fixedChoice: t.fixedClassLevel === null || t.fixedSemester === null ? '' : `${t.fixedClassLevel}-${t.fixedSemester}`,
 })
 
-// Backend'in kurallarıyla aynı (TransferTypeService.validate); ad tekrarını backend denetler.
-export function typeFormError(f: TypeForm): string | null {
+// Backend'in kurallarıyla aynı (TransferTypeService.validate); ad tekrarını backend denetler. Alan başına ayrı hata
+// verir (0.5: her hatalı alan ayrı kırmızı olur ve özette ayrı madde olur).
+export function typeFormErrors(f: TypeForm): { name: string | null; fixedChoice: string | null } {
   const name = f.name.trim()
-  if (name === '') return 'Tür adı girilmeli'
-  if (name.length > MAX_TYPE_NAME) return `Tür adı en fazla ${MAX_TYPE_NAME} karakter olabilir`
-  if (f.classRule === 'BY_CREDIT') return null
-  if (!CLASS_CHOICES.some((c) => c.value === f.fixedChoice)) return 'Sınıf / dönem seçilmeli'
-  return null
+  return {
+    name: name === ''
+      ? 'Tür adı girilmeli'
+      : name.length > MAX_TYPE_NAME ? `Tür adı en fazla ${MAX_TYPE_NAME} karakter olabilir` : null,
+    fixedChoice: f.classRule === 'FIXED' && !CLASS_CHOICES.some((c) => c.value === f.fixedChoice)
+      ? 'Sınıf / dönem seçilmeli'
+      : null,
+  }
 }
 
 // Backend'e giden gövde: krediye göre kuralda sınıf/dönem gönderilmez.

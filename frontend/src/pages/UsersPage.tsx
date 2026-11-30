@@ -15,6 +15,10 @@ import { api } from '../api/client'
 import { useAuth, type Role, type User } from '../auth/auth'
 import { ME_REFRESH_MS } from '../auth/AuthProvider'
 import { displayNameErrors } from '../auth/displayName'
+import ErrorSummary from '../components/ErrorSummary'
+import { useErrorSummary, type Problem } from '../components/problems'
+
+const nameField = (role: string) => `gorunen-ad-${role}`
 
 // Ayarlar > Kullanıcılar (mockup: ekran 4). 4 sabit rol; görünen ad değiştirilir, şifre sıfırlanır.
 export default function UsersPage() {
@@ -44,7 +48,10 @@ export default function UsersPage() {
   const saved = Object.fromEntries(users.map((u) => [u.role, u.displayName]))
   // Yazarken anında gösterilen hatalar (rol -> mesaj).
   const errors = displayNameErrors(names, saved)
-  const hasErrors = Object.keys(errors).length > 0
+  const problems: Problem[] = users
+    .filter((u) => errors[u.role] !== undefined)
+    .map((u) => ({ field: nameField(u.role), text: `${u.roleLabel}: ${errors[u.role]}` }))
+  const summary = useErrorSummary()
   const dirty = users.some((u) => names[u.role] !== u.displayName)
 
   // Başka bir üye ad değiştirirse tablo da yenilemeden güncellensin; ama kullanıcı bir şey yazmışsa yazdığı silinmesin
@@ -70,9 +77,10 @@ export default function UsersPage() {
   }, [dirty])
 
   async function saveNames() {
-    // Bir satır bile hatalıysa hiçbiri gönderilmez: yarısı kaydedilip yarısı kalmasın.
-    if (hasErrors) return
+    // Bir satır bile hatalıysa hiçbiri gönderilmez: yarısı kaydedilip yarısı kalmasın. Üstte özet çıkar (0.5).
     setMessage(null)
+    if (!summary.check(problems)) return
+    summary.reset()
     const changed = users.filter((u) => names[u.role] !== u.displayName)
     const done: string[] = []
     try {
@@ -128,6 +136,7 @@ export default function UsersPage() {
           {message.text}
         </Alert>
       )}
+      <ErrorSummary problems={summary.tried ? problems : []} attempt={summary.attempt} />
 
       <Paper sx={{ overflowX: 'auto', mb: 2 }}>
         <Table size="small">
@@ -145,6 +154,7 @@ export default function UsersPage() {
                 <TableCell>{u.roleLabel}</TableCell>
                 <TableCell>
                   <TextField
+                    id={nameField(u.role)}
                     size="small"
                     fullWidth
                     // Kutu sıkışıp okunmaz hale gelmesin; ama 700 px'lik pencerede tablo yana kaymasın (A8). Telefonda
@@ -181,7 +191,8 @@ export default function UsersPage() {
           </TableBody>
         </Table>
       </Paper>
-      <Button type="submit" variant="contained" disabled={hasErrors} sx={{ mb: 3 }}>
+      {/* Hata varken de açık: basınca hiçbir ad gönderilmez, üstte neyin düzeltileceği yazar. */}
+      <Button type="submit" variant="contained" sx={{ mb: 3 }}>
         Güncelle
       </Button>
 

@@ -40,15 +40,27 @@ describe('ActiveYearPage', () => {
     expect(setActiveYear).toHaveBeenCalledWith(year(2027))
   })
 
-  it('hatalı yılda Enter istek göndermez, düğme pasif kalır', async () => {
+  it('hatalı yılda Enter istek göndermez; düğme açık kalır, üstte özet çıkar (0.5)', async () => {
     const { fetch } = renderPage()
     const field = screen.getByLabelText('İlk yıl')
     await userEvent.clear(field)
-    await userEvent.type(field, '2026.5{Enter}')
-
-    expect(fetch).not.toHaveBeenCalled()
+    await userEvent.type(field, '2026.5')
+    // Yazarken kutu kırmızı ve açıklaması altında; özet henüz yok.
     expect(screen.getByText('Tam sayı olmalı')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Güncelle' })).toBeDisabled()
+    expect(screen.queryByText('Kaydedilmedi. Şunları düzeltin:')).not.toBeInTheDocument()
+
+    await userEvent.type(field, '{Enter}')
+    expect(fetch).not.toHaveBeenCalled()
+    expect(screen.getByText('Kaydedilmedi. Şunları düzeltin:')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'İlk yıl: Tam sayı olmalı' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Güncelle' })).toBeEnabled()
+
+    // Özetteki maddeye basınca kutuya gidilir; düzeltince özet kendiliğinden kaybolur.
+    await userEvent.click(screen.getByRole('button', { name: 'İlk yıl: Tam sayı olmalı' }))
+    expect(field).toHaveFocus()
+    await userEvent.clear(field)
+    await userEvent.type(field, '2027')
+    expect(screen.queryByText('Kaydedilmedi. Şunları düzeltin:')).not.toBeInTheDocument()
   })
 
   it('yıl yüklenirken boş kutudan "0-1" önizlemesi çıkmaz, düğme pasif kalır', () => {

@@ -24,7 +24,10 @@ import { useBusy } from '../api/busy'
 import { api } from '../api/client'
 import ContentImportDialog, { type ContentProposal } from '../curriculum/ContentImportDialog'
 import PlanCourseRow from '../curriculum/PlanCourseRow'
-import type { EditRow, ElectiveType } from '../curriculum/planRow'
+import { NUMBER_FIELDS, NUMBER_NAMES, numberFieldId, type EditRow, type ElectiveType } from '../curriculum/planRow'
+import ErrorSummary from '../components/ErrorSummary'
+import { useErrorSummary, type Problem } from '../components/problems'
+import { courseNumberError } from '../records/courseNumber'
 import { useActiveYear } from '../settings/activeYear'
 
 // Backend'deki CurriculumService kayıtlarıyla aynı alanlar.
@@ -334,6 +337,8 @@ export default function PlansPage() {
   async function save() {
     if (!detail) return
     setMessage(null)
+    if (!summary.check(problems)) return
+    summary.reset()
     try {
       const saved = await api<Detail>(`/api/plans/${detail.id}`, {
         method: 'PUT',
@@ -396,6 +401,20 @@ export default function PlansPage() {
   const uploadYearNumber = parseInt(uploadYear, 10)
   const replacing = plans.find((p) => p.startYear === uploadYearNumber)
   const visible = rows.filter((r) => tabOf(r) === tab)
+
+  // 0.5: sayı kutularındaki hatalar. Güncelle'ye basılınca hata varsa gönderilmez, üstte özet çıkar. Ders başka
+  // sekmedeyse özetteki maddeye tıklanınca önce o sekmeye geçilir.
+  const summary = useErrorSummary()
+  const problems: Problem[] = rows.flatMap((r) =>
+    NUMBER_FIELDS.flatMap((f) => {
+      const error = courseNumberError(r[f])
+      if (!error) return []
+      const where = TABS.find((t) => t.key === tabOf(r))?.label ?? ''
+      const course = [r.code, r.name].filter((x) => x.trim() !== '').join(' ') || 'adsız ders'
+      return [{ field: numberFieldId(r.key, f), text: `${where}, ${course}: ${NUMBER_NAMES[f]}: ${error}`,
+        reveal: () => setTab(tabOf(r)) }]
+    }),
+  )
   // Grup sütunu sadece bu sekmede grubu yazılı bir ders varsa görünür (örn. 8. yarıyıl İME grupları, seçmeli havuzları).
   // Sadece ekranda gizlenir; grup verisi olduğu gibi kalır ve kaydedilir.
   const showGroup = visible.some((r) => r.groupName.trim() !== '')
@@ -415,7 +434,10 @@ export default function PlansPage() {
           size="small"
           label="Plan"
           value={selectedId ?? ''}
-          onChange={(e) => setSelectedId(Number(e.target.value))}
+          onChange={(e) => {
+            summary.reset()
+            setSelectedId(Number(e.target.value))
+          }}
           sx={{ minWidth: 240 }}
         >
           {plans.map((p) => (
@@ -454,6 +476,7 @@ export default function PlansPage() {
           {message.text}
         </Alert>
       )}
+      <ErrorSummary problems={summary.tried ? problems : []} attempt={summary.attempt} />
 
       {plans.length === 0 && !message && <Alert severity="info">Henüz plan yok. "Excel'den İçeri Aktar" ile ilk planı ekleyin.</Alert>}
 

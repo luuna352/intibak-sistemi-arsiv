@@ -47,6 +47,7 @@ import {
   emptySource,
   isBL,
   noContentNoName,
+  sourceFieldId,
   sourceNames,
   type EditSource,
   type PlanCourse,
@@ -494,9 +495,9 @@ function SourceLine({ s, match, sections, canDetach, disabled, onField, onDelete
         <TextField {...field('semester')} slotProps={{ htmlInput: { 'aria-label': 'Yarıyıl' } }} />
         <TextField {...field('name')} slotProps={{ htmlInput: { 'aria-label': 'Ders adı' } }} />
         {/* Negatif, 999.9'dan büyük ya da iki ondalıklı sayı anında kırmızı; açıklama üzerine gelince görünür. */}
-        <TextField {...field('credit')} error={!!creditError}
+        <TextField {...field('credit')} id={sourceFieldId(s.key, 'credit')} error={!!creditError}
           slotProps={{ htmlInput: { 'aria-label': 'Kredi', title: creditError ?? undefined } }} />
-        <TextField {...field('ects')} error={!!ectsError}
+        <TextField {...field('ects')} id={sourceFieldId(s.key, 'ects')} error={!!ectsError}
           slotProps={{ htmlInput: { 'aria-label': 'AKTS', title: ectsError ?? undefined } }} />
         <TextField {...field('grade')} error={isBL(s.grade)} slotProps={{ htmlInput: { 'aria-label': 'Not' } }} />
         <TextField {...field('language')} select slotProps={{ htmlInput: { 'aria-label': 'Dil' } }}>
