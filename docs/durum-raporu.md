@@ -15,8 +15,8 @@ Yol haritasında 32 adım var.
 | Durum | Sayı | Adımlar |
 |---|---|---|
 | ✅ Bitti ve test sitesinde denendi | 20 | 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3 |
-| 🔶 Yarım | 2 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, sonraya) |
-| ⬜ Başlanmadı | 10 | 0.3, 0.4, 0.5, 1.6, 2.4, 5.1–5.5 |
+| 🔶 Yarım | 3 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, sonraya), 0.5 (sunucu tarafı bitti, ekran tarafı sürüyor) |
+| ⬜ Başlanmadı | 9 | 0.3, 0.4, 1.6, 2.4, 5.1–5.5 |
 
 Çalışma şekli:
 - Her ekran test sitesinde (frontend 5176, backend 8081, test veritabanı `intibak_sistemi_test`) baştan sona denenir.
@@ -212,6 +212,14 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 - Sunucu kapalıysa "Sunucuya ulaşılamıyor…" uyarısı çıkar; ekrandaki bilgiler silinmez.
 - Yeni kayıt, kaydedildiği andaki aktif yılı alır (A3 kapandı).
 
+### 0.5 Türkçe hata mesajları (sunucu tarafı) 🔶
+- Bozuk ya da yanlış bilgi gönderilirse sunucu hangi alanın neden geçersiz olduğunu Türkçe söyler: "Yıl" tam sayı
+  olmalı, sayı çok büyük, "Kayıt tarihi" takvimde olan bir gün olmalı (2026-02-30), "Kredi" sayı olmalı, istek boş
+  ya da bozuk (A1 kapandı).
+- Beklenmeyen bir hatada kullanıcıya iç ayrıntı gitmez; Türkçe genel bir mesaj gider, ayrıntı sunucu günlüğüne yazılır.
+- Ekranlardaki ortak uyarı yapısı (alan kırmızısı + üstte özet) ve menüden çıkarken kaydedilmemiş değişiklik uyarısı
+  (A9) sırada.
+
 ### Testler
 - API ile ve ekranda denendi:
   - GT-01…19 (not tabloları),
@@ -268,7 +276,6 @@ Cevaplananlar:
 
 | # | Konu | Ne olacak |
 |---|---|---|
-| A1 | Bozuk istekte (ör. `"abc"`, bozuk JSON) sunucu 400 veriyor ama mesaj Türkçe değil. Ekran bu değerleri göndermiyor | 0.5 |
 | A2 | Aktif yıl ekranında kaydetmeden başka sayfaya geçince uyarı yok | İstekte yok; ortak uyarı yapılırsa eklenir |
 | A5 | Girişsiz değiştirme isteği 401 yerine 403 alıyor (yine reddediliyor) | Karar verilir |
 | A6 | 2000–2100 yıl sınırı plan yılında ve kayıt yılında denenmedi | 1.4 / 2.1 |

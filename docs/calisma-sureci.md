@@ -22,13 +22,14 @@ Son güncelleme: 1 Aralık 2026.
 6. `git log --oneline -20` (dal: `feature/requirements-update`).
 
 ### Şu anki durum (1 Aralık 2026)
-- **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `36089a2`). Asıl site
+- **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `733ec30`). Asıl site
   ile birleştirilmedi.
-- **Bitti:** 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor).
-- **Testler:** backend 205, frontend 161 test geçiyor; lint ve tip kontrolü temiz.
+- **Bitti:** 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3. Yarım: 0.5 (sunucu tarafı bitti), 1.3 (S8 bekliyor), 1.4 (S9 bekliyor).
+- **Testler:** backend 210, frontend 161 test geçiyor; lint ve tip kontrolü temiz.
 - **Veritabanı:** Flyway V1–V23. Test veritabanında V23'e kadar uygulandı. Asıl veritabanı V19'da duruyor; V20–V23
   dal birleştirilince eklenir.
-- **Sıradaki iş:** 0.3 (Testcontainers: gerçek veritabanıyla otomatik testler), sonra 0.4, 0.5. Kullanıcı 1 Aralık'ta "sorun çıkmadığı sürece tüm adımları devam ettir" dedi:
+- **Sıradaki iş:** 0.5'in ekran tarafı (ortak uyarı yapısı, A9). 0.3 (Testcontainers) ve 0.4 (GitHub Actions)
+  internetten indirme gerektirdiği için kullanıcıya soruldu; 1.6 ve 2.4 üniversite listesinin kaynağını (S4) bekliyor. Kullanıcı 1 Aralık'ta "sorun çıkmadığı sürece tüm adımları devam ettir" dedi:
   adımlar onay beklemeden sırayla yapılır; karar gerektiren bir şey çıkarsa atlanıp not edilir ve sorulur.
 - **Test veritabanının ders planları:** 1 Aralık'ta asıl sitedeki üç plan (2021, 2022, 2025; içerikleri ve BSM800
   dahil) test veritabanına kopyalandı, asıl siteyle birebir aynı (plan numaraları da aynı: 4, 5, 6). Kopyadan önceki
@@ -211,6 +212,9 @@ Asıl veritabanında sadece okuma yapılır (karşılaştırma için `select`). 
   Word çıktısında kayıt kilitlenir; aynı anda iki çıktı çakışmaz. Sonuç mesajı Kaydet'in altında (`c50b8ea`). Çift tıklama
   korunuyor (`9f4bc02`). Oturum düşünce yeniden giriş penceresi, sunucu kapalıyken Türkçe uyarı (`36089a2`).
 
+### 1 Aralık: Türkçe hata mesajları, sunucu tarafı (adım 0.5'in yarısı)
+- Bozuk istek, yanlış değer, olmayan tarih ve beklenmeyen hata için Türkçe, alan adını söyleyen mesaj (`733ec30`).
+
 ---
 
 ## 5. Kararlar ve gerekçeleri
@@ -365,3 +369,13 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   ad yerinde kaldı, giriş yapılıp kaydedildi. CC-04: yeni kayıt kaydedildiği andaki aktif yılı alıyor (var olan test).
   Deneme kaydı (no 7) ve çıktıları test veritabanından silindi, girişler temizlendi; test veritabanında yine 0 kayıt.
   Backend 205, frontend 161 test. Sırada 0.3.
+- **1 Aralık 2026:** 0.3 ve 0.4 atlandı: ikisi de internetten indirme gerektiriyor (Testcontainers kütüphaneleri ve
+  Docker imajı; GitHub Actions'ın GitHub'da çalışması). Kural gereği kullanıcıya soruldu. 0.5'in sunucu tarafı
+  yapıldı (`733ec30`): `ApiExceptionHandler`'a bozuk istek (`HttpMessageNotReadableException`), adreste yanlış değer ve
+  genel hata yakalayıcıları. Mesaj alan adını Türkçe söylüyor (Yıl, Kayıt tarihi, Kredi…). Genel yakalayıcı Spring'in
+  kendi 4xx hatalarını (404, 405) kendi kodlarıyla bırakıyor, yetki hatalarını güvenlik katmanına geri atıyor.
+  Test sitesinde (backend yeniden başlatıldı) curl ile: "abc", 99999999999, yarım JSON, boş gövde, 2026-02-30,
+  "iki" kredi, /api/records/abc denendi; hepsi Türkçe 400, hiçbiri kaydedilmedi (aktif yıl 2026'da kaldı, kayıt 0).
+  İlk denemede giriş 401 verdi: Başkan şifresi temizlikten sonra yeniden konmuştu (test sitesi başka pencerede
+  kullanılıyor olabilir); şifre yeniden boşaltıldı. 5 yeni backend testi (`ApiErrorsTest`), backend 210.
+  Sırada 0.5'in ekran tarafı.

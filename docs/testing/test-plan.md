@@ -336,7 +336,7 @@ olarak test edilecek ve belgelenecek. Bu tablo o belgenin kendisi.
 | NUM-06 | `1.25` | 400 (2 ondalık) | ✅ |
 | NUM-07 | `1.50` | Kabul (`stripTrailingZeros` → 1.5) | ✅ |
 | NUM-08 | `null` | T/U'da kabul (değer yok); kredi ve AKTS'de 400 "kredi ve AKTS girilmeli" | ✅ |
-| NUM-09 | JSON'da `"abc"` | 400, anlaşılır Türkçe mesaj | ❗ `HttpMessageNotReadableException` için handler yok; Spring'in genel 400'ü döner, mesaj Türkçe değil |
+| NUM-09 | JSON'da `"abc"` | 400, anlaşılır Türkçe mesaj | ✅ `733ec30` 400, '"Yıl" geçersiz: tam sayı olmalı.' (alan adı Türkçe) · `ApiErrorsTest`; test sitesinde |
 
 **Metin uzunlukları** (her biri için `max` ve `max+1` denenir; ayrıca boş ve sadece boşluk):
 
@@ -385,7 +385,7 @@ veritabanında denendi. "İlk" sütunu ilk denemenin sonucu, "Son" sütunu düze
 | AY-04 | API: `2026.5`, `2026.0` | 400 | ❌ 2026 kaydedildi | ✅ `f09da30` | `ActiveYearControllerTest.nonIntegerYearIsRejected` |
 | AY-05 | API: `"2026"` (metin) | 400 | ❌ 2026 kaydedildi | ✅ `f09da30` | aynı test |
 | AY-06 | API: `2e3` | 400 | ❌ 2000 kaydedildi | ✅ `f09da30` | aynı test |
-| AY-07 | API: `"abc"`, 99999999999, bozuk JSON, boş gövde | 400 ve Türkçe mesaj | ❌ 400, İngilizce genel hata | ❌ 400 ama mesaj yok; yol haritası 0.5 | |
+| AY-07 | API: `"abc"`, 99999999999, bozuk JSON, boş gövde | 400 ve Türkçe mesaj | ❌ 400, İngilizce genel hata | ❌ 400 ama mesaj yok; yol haritası 0.5 | ✅ `733ec30` "abc" → tam sayı olmalı, 99999999999 → sayı çok büyük, bozuk JSON → "İstek okunamadı", boş gövde → "İstek boş geldi" · `ApiErrorsTest`; test sitesinde |
 | AY-08 | API: CSRF token'sız, girişsiz | Reddedilir | ✅ 403 | ✅ 403 | elle |
 | AY-09 | Ekran: kutuyu boşaltmak | Anında kırmızı, "Yıl girilmeli"; önizleme yok, düğme pasif | ❌ uyarı yok | ✅ `8686fa4` | `activeYear.test.ts` |
 | AY-10 | Ekran: 1999, -5, 20266 | Anında kırmızı, "2000 ile 2100 arasında olmalı" | ❌ önizleme "-5--4", "20266-20267" | ✅ `8686fa4` | `activeYear.test.ts` |
@@ -463,7 +463,7 @@ yapıldıktan sonraki durumdur.
 | DT-02 | Yarın | **400** ("ileri tarih girilemez") | Kabul ediliyordu | ✅ `03ec3cf` 400 "Kayıt tarihi bugünden ileri olamaz"; `7348395` takvimde `max` = bugün, elle yazılınca kırmızı |
 | DT-03 | 2030-01-01 | 400 | Kabul ediliyordu | ✅ `03ec3cf` |
 | DT-04 | 1900-01-01 | 400: kayıt tarihi 2010'dan eski olamaz (S12) | Kabul ediliyordu | ✅ `d7af6c0` 400 "Kayıt tarihi 2010'dan eski olamaz."; sınır: 2009-12-31 red, 2010-01-01 kabul; `a095487` takvimde `min` = 2010-01-01, elle yazılınca kırmızı |
-| DT-05 | `2026-02-30` | 400 | Spring 400 döner, mesaj Türkçe değil | ❗ (NUM-09 ile aynı kök) |
+| DT-05 | `2026-02-30` | 400 | Spring 400 döner, mesaj Türkçe değil | ✅ `733ec30` 400, '"Kayıt tarihi" geçersiz: tarih YYYY-AA-GG biçiminde ve takvimde olan bir gün olmalı' · test sitesinde |
 | DT-06 | Boş | 400: kayıt tarihi zorunlu (S12) | Kabul ediliyordu | ✅ `d7af6c0` 400 "Kayıt tarihi girilmeli."; `a095487` Kaydet'te kırmızı |
 
 ### 4.6 Eşleştirme kuralları: decision table (kural 1, 2, 3, 4, 5, 5b)
@@ -807,7 +807,7 @@ MockMvc ile, Spring Security açık. Her uç nokta için en az şu 4 kontrol:
 | API-16 | `PUT /api/users/{role}/display-name` | `role=ADMIN` (enum'da yok) → 400 | ⬜ |
 | API-17 | `POST /api/users/{role}/reset-password` | Kendi şifresini sıfırlayabiliyor mu? | ❓ | ⬜ |
 | API-18 | `GET /api/health` | Girişsiz 200; DB kapalıyken ne döner? | ⬜ |
-| API-19 | Bilinmeyen hata (ör. DB kapalı) | ❗ Genel `@ExceptionHandler(Exception.class)` yok; Spring'in varsayılan hata gövdesi döner. Stack trace dönmediğini test et | ❗ |
+| API-19 | Bilinmeyen hata (ör. DB kapalı) | ❗ Genel `@ExceptionHandler(Exception.class)` yok; Spring'in varsayılan hata gövdesi döner. Stack trace dönmediğini test et | ✅ `733ec30` 500, Türkçe genel mesaj; iç ayrıntı ve yığın izi dönmez, sunucu günlüğüne yazılır · `ApiErrorsTest.unexpectedErrorHidesInternalDetails` |
 
 ---
 

@@ -55,7 +55,7 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 | 0.2 | Test ortamı: ayrı test veritabanı `intibak_sistemi_test` (aynı Docker PostgreSQL içinde), bu dalın backend'i 8081'de (`SERVER_PORT`, `SPRING_DATASOURCE_URL`), frontend'i 5176'da (`API_TARGET=http://localhost:8081`) | | ✅ |
 | 0.3 | Backend integration testleri için Testcontainers; şema ve migration testleri | 6.1, 6.2 (DB-01…08) | ⬜ |
 | 0.4 | GitHub Actions CI | 15 | ⬜ |
-| 0.5 | Ortak uyarı yapısı: alan kırmızısı, açıklama ve üstte hata özeti. Bütün ekranlar bunu kullanır. Bozuk JSON ve tarih için Türkçe hata mesajı | NUM-09, DT-05, API-19, AY-07 | ⬜ |
+| 0.5 | Ortak uyarı yapısı: alan kırmızısı, açıklama ve üstte hata özeti. Bütün ekranlar bunu kullanır. Bozuk JSON ve tarih için Türkçe hata mesajı | NUM-09, DT-05, API-19, AY-07 | 🔶 `733ec30` sunucu tarafı bitti: bozuk JSON, boş gövde, sayı yerine yazı, çok büyük sayı, olmayan tarih, adreste yanlış değer için hangi alanın neden geçersiz olduğunu söyleyen Türkçe 400; beklenmeyen hatada iç ayrıntı vermeyen Türkçe 500 (A1 kapandı). Ekranlardaki ortak uyarı yapısı ve A9 sırada |
 
 ### 1. Ayarlar ekranları
 
@@ -121,7 +121,6 @@ Bir adım biterken yapılmadan bırakılan ya da başka adıma taşınan işler.
 
 | # | Konu | Nerede bulundu | Ne olacak |
 |---|---|---|---|
-| A1 | Bozuk istekte (2026.5, `"abc"`, bozuk JSON, boş gövde) sunucu 400 dönüyor ama Türkçe mesaj vermiyor. Ekran bu değerleri göndermiyor | AY-07 (1.1) | 0.5'te bütün ekranlar için birlikte |
 | A2 | Aktif yıl ekranında kaydetmeden başka sayfaya geçince uyarı yok | AY-17 (1.1) | İstek listesinde yok, yapılmadı. 1.3'teki "Değişiklikler kaybolacak" uyarısı ortak yapılırsa buraya da eklenip eklenmeyeceğine karar verilir |
 | A5 | Girişsiz değiştirme isteği 401 yerine 403 alıyor (CSRF kontrolü önce çalışıyor). İstek yine reddediliyor | AY-08 (1.1) | Küçük; değiştirilmesi gerekip gerekmediğine karar verilir |
 | A6 | 2000–2100 yıl sınırı sadece aktif yılda denendi; plan yılında ve kaydın yılında denenmedi | YR-01…04 (1.1) | 1.4 (plan yılı), 2.1 (kayıt yılı) |
