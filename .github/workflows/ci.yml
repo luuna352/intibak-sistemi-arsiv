@@ -1,0 +1,70 @@
+# 0.4: her push'ta ve pull request'te bütün testler GitHub'da kendiliğinden çalışır. Bir test bozulursa commit'in
+# yanında kırmızı çarpı görünür. Gerçek veri kullanılmaz: backend testleri her seferinde boş bir PostgreSQL
+# container'ı açar (Testcontainers), frontend testleri sahte sunucuyla çalışır. Gizli bilgi (şifre, .env) gerekmez.
+name: CI
+
+on:
+  push:
+    branches: [main, 'feature/**']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# Aynı dala art arda push edilirse eski çalışma durdurulur, sadece sonuncusu çalışır.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    name: Backend (Java 21, Maven, gerçek PostgreSQL)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      # Birim testleri + Testcontainers ile gerçek veritabanı testleri (GitHub'ın Linux makinesinde Docker hazır).
+      - name: Testler
+        run: ./mvnw -B test
+      # Test düşerse ayrıntılı raporlar indirilebilir olsun.
+      - name: Test raporları
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: backend-test-raporlari
+          path: backend/target/surefire-reports/
+          retention-days: 7
+
+  frontend:
+    name: Frontend (lint, tip, test, build)
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: frontend
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Bağımlılıklar
+        run: npm ci
+      - name: Lint
+        run: npm run lint
+      - name: Tip kontrolü
+        run: npx tsc -b --noEmit
+      - name: Testler
+        run: npm test
+      - name: Build
+        run: npm run build
