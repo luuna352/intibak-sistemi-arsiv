@@ -1105,7 +1105,9 @@ ya da component testine çevrilir.
 
 ## 15. Regression ve CI
 
-Bu repoda henüz CI yok. `.github/workflows/ci.yml` her push'ta şunları çalıştırmalı:
+CI kuruldu (`e6afc03`): `.github/workflows/ci.yml` her push'ta (`main` ve `feature/**`) ve pull request'te şunları
+çalıştırır. Backend ve frontend iki ayrı iş olarak aynı anda çalışır; aynı dala art arda push edilirse eski çalışma
+durdurulur. Backend testi düşerse ayrıntılı raporlar 7 gün indirilebilir kalır.
 
 | Adım | Komut | Ne yapar |
 |---|---|---|
@@ -1123,6 +1125,11 @@ kalıcı kalır; hata geri gelirse CI kırmızı olur. Son commit'lerden bunun i
 - `c4ddaf8` büyük kayıt açılınca sayfa kilitleniyordu → FE-C-23
 - `a81a292` yazarken form takılıyordu → FE-C-10
 - `1b4495d` karşı ders sıra numarasıyla bağlıydı, kayıyordu → IT-02
+
+**Dil ayarı:** GitHub'ın makinesinin dili İngilizce. CI'ın ilk çalışmasında Word okuma testi düştü: "büyük harf"
+biçimli yazıyı okuyan kütüphane (POI) bilgisayarın diliyle büyütüyordu, "Öğrenci" → "ÖĞRENCI" oldu. Test
+(`f496f0a`) ve ders içeriği okuma (`ba7ab3f`) Türkçe okuyacak şekilde düzeltildi. Yerelde aynı durumu denemek için:
+`./mvnw test -DargLine="-Duser.language=en -Duser.country=US"` (222 test geçiyor).
 
 ---
 

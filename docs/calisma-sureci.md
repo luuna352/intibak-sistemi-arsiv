@@ -22,14 +22,14 @@ Son güncelleme: 1 Aralık 2026.
 6. `git log --oneline -20` (dal: `feature/requirements-update`).
 
 ### Şu anki durum (1 Aralık 2026)
-- **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `ed732d5`). Asıl site
+- **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `ba7ab3f`). Asıl site
   ile birleştirilmedi.
-- **Bitti:** 0.1, 0.2, 0.3, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3. Yarım: 0.5 (sunucu tarafı bitti), 1.3 (S8 bekliyor), 1.4 (S9 bekliyor).
-- **Testler:** backend 221 (11'i gerçek PostgreSQL ile, Docker gerekir), frontend 161 test geçiyor; lint ve tip kontrolü temiz.
+- **Bitti:** 0.1, 0.2, 0.3, 0.4, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3. Yarım: 0.5 (sunucu tarafı bitti), 1.3 (S8 bekliyor), 1.4 (S9 bekliyor).
+- **Testler:** backend 222 (11'i gerçek PostgreSQL ile, Docker gerekir), frontend 161 test geçiyor; lint ve tip kontrolü temiz.
+  GitHub Actions (CI) her push'ta hepsini çalıştırıyor; son çalışma yeşil.
 - **Veritabanı:** Flyway V1–V24. Test veritabanında V24'e kadar uygulandı. Asıl veritabanı V19'da duruyor; V20–V24
   dal birleştirilince eklenir.
-- **Sıradaki iş:** 0.5'in ekran tarafı (ortak uyarı yapısı, A9). 0.4 (GitHub Actions) GitHub'da çalışacağı için
-  kullanıcıya sorulacak; 1.6 ve 2.4 üniversite listesinin kaynağını (S4) bekliyor. Kullanıcı 1 Aralık'ta "sorun çıkmadığı sürece tüm adımları devam ettir" dedi:
+- **Sıradaki iş:** 0.5'in ekran tarafı (ortak uyarı yapısı, A9); 1.6 ve 2.4 üniversite listesinin kaynağını (S4) bekliyor. Kullanıcı 1 Aralık'ta "sorun çıkmadığı sürece tüm adımları devam ettir" dedi:
   adımlar onay beklemeden sırayla yapılır; karar gerektiren bir şey çıkarsa atlanıp not edilir ve sorulur.
 - **Test veritabanının ders planları:** 1 Aralık'ta asıl sitedeki üç plan (2021, 2022, 2025; içerikleri ve BSM800
   dahil) test veritabanına kopyalandı, asıl siteyle birebir aynı (plan numaraları da aynı: 4, 5, 6). Kopyadan önceki
@@ -219,6 +219,10 @@ Asıl veritabanında sadece okuma yapılır (karşılaştırma için `select`). 
 - Testcontainers ile 11 test (`ed732d5`): migration'lar, başlangıç verisi, kısıtlar, aynı anda kaydetme ve Word çıktısı.
   TC için eksik veritabanı kısıtı V24 ile eklendi.
 
+### 1 Aralık: GitHub'da otomatik testler (adım 0.4)
+- `.github/workflows/ci.yml` (`e6afc03`): her push'ta backend ve frontend testleri GitHub'da çalışıyor.
+- İlk çalışma Word'deki "büyük harf" yazının Türkçe olmayan bilgisayarda yanlış okunmasını yakaladı (`f496f0a`, `ba7ab3f`).
+
 ---
 
 ## 5. Kararlar ve gerekçeleri
@@ -273,6 +277,7 @@ Kararların tam listesi `docs/roadmap.md` "Cevaplanan sorular"dadır. Burada ger
 | Kaydetme hatası sayfanın en üstünde çıkıyordu; Kaydet en altta olduğu için görünmüyordu | 4.3 çakışma denemesi | Sonuç mesajı Kaydet düğmesinin altında (`c50b8ea`) |
 | Sunucu yeniden başlayınca 30 sn içinde giriş ekranına atılıyor, formda yazılanlar kayboluyordu | 4.3 incelemesi | Yeniden giriş penceresi (`36089a2`) |
 | Kaydet'e iki kez hızlı basılınca yeni kayıt iki kez oluşabiliyordu | 4.3 incelemesi | Çift tıklama koruması (`9f4bc02`) |
+| Word'deki "büyük harf" biçimli yazı, dili Türkçe olmayan bilgisayarda "İ" yerine "I" ile okunuyordu ("ÖĞRENCI", "GIRIŞ"). Yerelde Windows Türkçe olduğu için görünmüyordu | 0.4, CI'ın ilk çalışması | Okuyucu kütüphane (POI) büyütürken bilgisayarın dilini kullanıyor. Okuma süresince Türkçe veriliyor: Word formu testi (`f496f0a`) ve ders içeriği yükleme (`ba7ab3f`, yeni test İngilizce dille deniyor). Bütün backend testleri İngilizce dille de geçiyor |
 | `tc_no` sütununda biçim kısıtı yoktu; 10 haneli TC doğrudan SQL ile girilebiliyordu | 0.3, DB-03 | V24: `chk_intibak_record_tc_no` (11 hane, 0 ile başlamaz). Asıl veritabanındaki tek kayıt kurala uyuyor (salt okuma sorgusu); birleştirmede migration sorun çıkarmaz (`ed732d5`) |
 | Kaydedilen kaydın sürümü ekrana bir eksik dönebilirdi (sonraki kaydetmede yanlış uyarı) | Kod okurken | Kaydetme sonunda veritabanına yazılıp sürüm öyle okunuyor; test sitesinde art arda iki kaydetme sorunsuz |
 
@@ -393,3 +398,12 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   başarılı, sürümler 1 ve 2. Test container'ı test sonunda silindi. Test backend'i yeniden başlatıldı, V24 test
   veritabanına uygulandı, site çalışıyor. Backend 221 test. Not: `mvnw test` artık Docker açık olmadan geçmez.
   Sırada 0.5'in ekran tarafı; 0.4 için kullanıcıya sorulacak.
+- **1 Aralık 2026:** Kullanıcı 0.4'ü onayladı ("Yes, set up 0.4"). `e6afc03`: `.github/workflows/ci.yml` (backend:
+  Java 21, `./mvnw -B test`, Testcontainers; frontend: Node 24, npm ci, lint, tsc, test, build) ve `mvnw`'ye
+  çalıştırma izni. Önce adımlar yerelde denendi (`npm ci` hariç; çalışan test sitesi bozulmasın diye). İlk CI
+  çalışmasında frontend geçti, backend'de 221 testten 1'i düştü: `WordFormExporterTest` "DENEME ÖĞRENCİ" yerine
+  "DENEME ÖĞRENCI" buldu. Neden: POI "büyük harf" biçimli yazıyı bilgisayarın diliyle büyütüyor; GitHub'ın makinesi
+  İngilizce. Testte okuma Türkçe yapıldı (`f496f0a`). Aynı okuma ders içeriği yüklemede (`ContentDocument`) de var;
+  önce sorunu gösteren test yazıldı (yerelde "GIRIŞ" çıktı), sonra okuma süresince Türkçe verildi (`ba7ab3f`). Bütün
+  backend testleri İngilizce dille çalıştırıldı: 222 geçti. İkinci CI çalışması yeşil. Asıl siteye dokunulmadı.
+  Sırada 0.5'in ekran tarafı.

@@ -14,9 +14,9 @@ Yol haritasında 32 adım var.
 
 | Durum | Sayı | Adımlar |
 |---|---|---|
-| ✅ Bitti ve test sitesinde denendi | 21 | 0.1, 0.2, 0.3, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3 |
+| ✅ Bitti ve test sitesinde denendi | 22 | 0.1, 0.2, 0.3, 0.4, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3 |
 | 🔶 Yarım | 3 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, sonraya), 0.5 (sunucu tarafı bitti, ekran tarafı sürüyor) |
-| ⬜ Başlanmadı | 8 | 0.4, 1.6, 2.4, 5.1–5.5 |
+| ⬜ Başlanmadı | 7 | 1.6, 2.4, 5.1–5.5 |
 
 Çalışma şekli:
 - Her ekran test sitesinde (frontend 5176, backend 8081, test veritabanı `intibak_sistemi_test`) baştan sona denenir.
@@ -226,6 +226,14 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 - Sınananlar: başlangıç verisi (4 rol, not tabloları, kayıt türleri), veritabanı kısıtları, aynı kaydı iki kişinin
   aynı anda kaydetmesi ve aynı anda iki Word çıktısı.
 - Bulunan eksik: TC Kimlik No için veritabanında biçim kısıtı yoktu; eklendi (11 hane, 0 ile başlamaz).
+
+### 0.4 GitHub'da otomatik testler (CI) ✅
+- Her push'ta GitHub bütün testleri kendisi çalıştırır: backend (gerçek veritabanı testleri dahil) ve ekran tarafı
+  (kod denetimi, tip kontrolü, testler, derleme). Bir şey bozulursa commit'in yanında kırmızı çarpı görünür.
+- Gerçek veri ve şifre kullanılmaz; her çalıştırmada boş bir veritabanı açılır.
+- İlk çalışmada bir hata yakalandı: Word dosyasındaki "büyük harf" biçimli yazı, dili Türkçe olmayan bir
+  bilgisayarda "İ" yerine "I" ile okunuyordu ("ÖĞRENCI", "GIRIŞ"). Ders içeriği yüklemede de aynı sorun vardı;
+  ikisi de düzeltildi.
 
 ### Testler
 - API ile ve ekranda denendi:
