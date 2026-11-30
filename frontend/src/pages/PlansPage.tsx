@@ -22,7 +22,7 @@ import Typography from '@mui/material/Typography'
 import { api } from '../api/client'
 import ContentImportDialog, { type ContentProposal } from '../curriculum/ContentImportDialog'
 import PlanCourseRow from '../curriculum/PlanCourseRow'
-import type { EditRow } from '../curriculum/planRow'
+import type { EditRow, ElectiveType } from '../curriculum/planRow'
 import { useActiveYear } from '../settings/activeYear'
 
 // Backend'deki CurriculumService kayıtlarıyla aynı alanlar.
@@ -40,6 +40,8 @@ type Course = {
   ects: number
   // Dersin içeriği, her satır bir konu (boşsa girilmemiş).
   content: string | null
+  // Seçmeli havuzu dersinin türü; yarıyıl dersinde null.
+  electiveType: ElectiveType | null
 }
 type Detail = {
   id: number
@@ -56,19 +58,25 @@ type Resolution = { requestedYear: number; requestedLabel: string; planId: numbe
 
 // Ekranda düzenlenen ders satırı (EditRow) ve konu sayma curriculum/planRow.ts'te.
 
-// Sekmeler: 1-4. sınıf (her sınıf 2 yarıyıl) ve yarıyılı olmayan seçmeli havuzları.
-type TabKey = '1' | '2' | '3' | '4' | 'S'
+// Sekmeler: 1-4. sınıf (her sınıf 2 yarıyıl) ve yarıyılı olmayan seçmeli havuzları, türüne göre iki sekme: teknik
+// seçmeliler (T) ve sosyal seçmeliler (S; 2025-2026 planında adı "üniversite seçmeli").
+type TabKey = '1' | '2' | '3' | '4' | 'T' | 'S'
 const TABS: { key: TabKey; label: string }[] = [
   { key: '1', label: '1. Sınıf' },
   { key: '2', label: '2. Sınıf' },
   { key: '3', label: '3. Sınıf' },
   { key: '4', label: '4. Sınıf' },
-  { key: 'S', label: 'Seçmeli havuzları' },
+  { key: 'T', label: 'Teknik seçmeliler' },
+  { key: 'S', label: 'Sosyal seçmeliler' },
 ]
+const isPoolTab = (tab: TabKey) => tab === 'T' || tab === 'S'
+const POOL_TYPE: Record<'T' | 'S', ElectiveType> = { T: 'TEKNIK', S: 'SOSYAL' }
 
 // Her sekmede seçilebilecek yarıyıllar: sınıf sekmesinde sadece o sınıfın iki yarıyılı, havuz sekmesinde "Havuz".
 // Ders başka sınıfa taşınacaksa o sınıfın sekmesinde yeniden eklenir.
-const SEMESTERS: Record<TabKey, string[]> = { '1': ['1', '2'], '2': ['3', '4'], '3': ['5', '6'], '4': ['7', '8'], S: [''] }
+const SEMESTERS: Record<TabKey, string[]> = {
+  '1': ['1', '2'], '2': ['3', '4'], '3': ['5', '6'], '4': ['7', '8'], T: [''], S: [''],
+}
 
 let nextKey = 1
 const str = (n: number | null) => (n === null ? '' : String(n))
@@ -86,14 +94,15 @@ const toEdit = (c: Course): EditRow => ({
   credit: str(c.credit),
   ects: str(c.ects),
   content: c.content ?? '',
+  electiveType: c.electiveType ?? '',
 })
 
 // "3,5" gibi Türkçe virgüllü yazımı da kabul eder; boş kutu = değer yok (null).
 const toNumber = (s: string): number | null => (s.trim() === '' ? null : Number(s.replace(',', '.')))
 
-// Bir satırın hangi sekmede görüneceği: 1-2. yarıyıl -> 1. sınıf ...; yarıyıl boşsa seçmeli havuzu.
+// Bir satırın hangi sekmede görüneceği: 1-2. yarıyıl -> 1. sınıf ...; yarıyıl boşsa türüne göre seçmeli sekmesi.
 function tabOf(row: EditRow): TabKey {
-  if (row.semester === '') return 'S'
+  if (row.semester === '') return row.electiveType === 'TEKNIK' ? 'T' : 'S'
   return String(Math.ceil(Number(row.semester) / 2)) as TabKey
 }
 
@@ -126,7 +135,7 @@ const PLAN_TABLE_SX = {
 } as const
 
 function semesterTotals(rows: EditRow[], tab: TabKey): Total[] {
-  if (tab === 'S') return []
+  if (isPoolTab(tab)) return []
   const totals: Total[] = []
   const first = Number(tab) * 2 - 1
   const perSemester: Total[][] = []
@@ -250,23 +259,27 @@ export default function PlansPage() {
   }, [])
 
   function addRow() {
-    // Sınıf sekmesinde o sınıfın ilk yarıyılına, havuz sekmesinde son havuzun adıyla eklenir.
-    const lastGroup = [...rows].reverse().find((r) => r.semester === '')?.groupName ?? 'Seçmeli'
+    // Sınıf sekmesinde o sınıfın ilk yarıyılına, seçmeli sekmesinde o sekmenin türüyle ve son havuzunun adıyla
+    // eklenir.
+    const pool = isPoolTab(tab)
+    const lastGroup = [...rows].reverse().find((r) => tabOf(r) === tab)?.groupName
+      ?? (tab === 'T' ? 'Teknik seçmeli' : 'Sosyal seçmeli')
     setRows([
       ...rows,
       {
         key: nextKey++,
-        semester: tab === 'S' ? '' : String(Number(tab) * 2 - 1),
-        groupName: tab === 'S' ? lastGroup : '',
+        semester: pool ? '' : String(Number(tab) * 2 - 1),
+        groupName: pool ? lastGroup : '',
         code: '',
         name: '',
-        zs: tab === 'S' ? 'S' : 'Z',
+        zs: pool ? 'S' : 'Z',
         language: 'TR',
         theory: '',
         practice: '',
         credit: '',
         ects: '',
         content: '',
+        electiveType: pool ? POOL_TYPE[tab as 'T' | 'S'] : '',
       },
     ])
   }
@@ -305,6 +318,7 @@ export default function PlansPage() {
             credit: toNumber(r.credit),
             ects: toNumber(r.ects),
             content: r.content,
+            electiveType: r.semester === '' && r.electiveType !== '' ? r.electiveType : null,
           })),
         },
       })
@@ -434,7 +448,7 @@ export default function PlansPage() {
               <TableHead>
                 <TableRow>
                   <TableCell padding="checkbox" />
-                  <TableCell>Yarıyıl</TableCell>
+                  <TableCell>{isPoolTab(tab) ? 'Tür' : 'Yarıyıl'}</TableCell>
                   {showGroup && <TableCell>Grup</TableCell>}
                   <TableCell>Kod</TableCell>
                   <TableCell className="plan-name">Ders adı</TableCell>
@@ -499,7 +513,8 @@ export default function PlansPage() {
           </Typography>
           <Typography variant="body2" color="text.secondary">
             Seçmeli yer tutucuları (örn. "BSM4XX Teknik Seçmeli Ders 4") yarıyıl dersi olarak girilir, çünkü o yarıyılın
-            toplamına dahildir. Havuz dersleri yarıyıl "Havuz" seçilip grup adıyla girilir; toplamlara katılmaz.
+            toplamına dahildir. Seçmeli havuzu dersleri "Teknik seçmeliler" ya da "Sosyal seçmeliler" sekmesinde grup adıyla
+            eklenir; toplamlara katılmaz. Dersin türü "Tür" kutusundan değiştirilince ders öbür sekmeye geçer.
           </Typography>
         </Box>
       )}

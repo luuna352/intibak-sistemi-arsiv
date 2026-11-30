@@ -1,5 +1,5 @@
 // PlansPage testleri: düğmeler ("Excel'den İçeri Aktar", dışarı aktarma yok), kaydırınca sabit kalan başlık, Enter ile
-// kaydetme ve boşsa gizlenen Grup sütunu.
+// kaydetme, boşsa gizlenen Grup sütunu ve seçmelilerin Teknik / Sosyal sekmelere ayrılması.
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -16,8 +16,9 @@ const plan = {
   updatedByName: null,
   updatedAt: null,
   courses: [
-    { semester: 1, groupName: null as string | null, code: 'BSM101', name: 'Programlama', compulsory: true, language: 'TR',
-      theoryHours: 3, practiceHours: 0, credit: 3, ects: 5, content: 'Değişkenler\nDöngüler' },
+    { semester: 1 as number | null, groupName: null as string | null, code: 'BSM101', name: 'Programlama',
+      compulsory: true, language: 'TR', theoryHours: 3, practiceHours: 0, credit: 3, ects: 5,
+      content: 'Değişkenler\nDöngüler' as string | null, electiveType: null as string | null },
   ],
 }
 
@@ -68,6 +69,38 @@ describe('PlansPage', () => {
     expect(screen.getByRole('columnheader', { name: 'Kod' })).toBeInTheDocument()
     expect(screen.queryByRole('columnheader', { name: 'Grup' })).not.toBeInTheDocument()
   })
+
+  it('seçmeliler türüne göre Teknik ve Sosyal sekmelerinde; tür değişince ders öbür sekmeye geçer ve öyle kaydedilir',
+    async () => {
+      const pool = (code: string, name: string, groupName: string, electiveType: string) => ({
+        ...plan.courses[0], semester: null, code, name, groupName, compulsory: false, content: null, electiveType,
+      })
+      const { puts } = renderPage({ ...plan, courses: [...plan.courses,
+        pool('BSM329', 'Siber Güvenliğin Temelleri', '5-6. yarıyıl teknik seçmeli', 'TEKNIK'),
+        pool('SSD101', 'Satranç', 'üniversite seçmeli', 'SOSYAL')] })
+      await screen.findByDisplayValue('BSM101')
+
+      await userEvent.click(screen.getByRole('tab', { name: 'Teknik seçmeliler' }))
+      expect(screen.getByDisplayValue('BSM329')).toBeInTheDocument()
+      expect(screen.queryByDisplayValue('SSD101')).not.toBeInTheDocument()
+      expect(screen.getByRole('columnheader', { name: 'Tür' })).toBeInTheDocument()
+
+      await userEvent.click(screen.getByRole('tab', { name: 'Sosyal seçmeliler' }))
+      expect(screen.getByDisplayValue('SSD101')).toBeInTheDocument()
+      expect(screen.queryByDisplayValue('BSM329')).not.toBeInTheDocument()
+
+      // SSD101'in türü Teknik yapılınca Teknik sekmesine geçer.
+      await userEvent.click(screen.getByRole('combobox', { name: 'Seçmeli türü' }))
+      await userEvent.click(screen.getByRole('option', { name: 'Teknik' }))
+      expect(screen.queryByDisplayValue('SSD101')).not.toBeInTheDocument()
+      await userEvent.click(screen.getByRole('tab', { name: 'Teknik seçmeliler' }))
+      expect(screen.getByDisplayValue('SSD101')).toBeInTheDocument()
+
+      await userEvent.click(screen.getByRole('button', { name: 'Güncelle' }))
+      const sent = JSON.parse(puts()[0][1].body as string).courses as { code: string; electiveType: string | null }[]
+      expect(sent.map((c) => [c.code, c.electiveType])).toEqual([['BSM101', null], ['BSM329', 'TEKNIK'],
+        ['SSD101', 'TEKNIK']])
+    })
 
   it('grubu yazılı bir ders varsa Grup sütunu görünür', async () => {
     const elective = { ...plan.courses[0], code: 'BSM102', name: 'Veri Yapıları', groupName: "İME'ye gidenler" }

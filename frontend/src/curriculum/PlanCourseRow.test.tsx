@@ -11,11 +11,13 @@ import type { EditRow } from './planRow'
 
 const empty: EditRow = {
   key: 1, semester: '1', groupName: '', code: '', name: 'Ders', zs: 'Z', language: 'TR',
-  theory: '', practice: '', credit: '3', ects: '5', content: '',
+  theory: '', practice: '', credit: '3', ects: '5', content: '', electiveType: '',
 }
 
-function Harness({ semesters = ['1', '2'], content = '' }: { semesters?: string[]; content?: string }) {
-  const [row, setRow] = useState({ ...empty, content })
+function Harness({ semesters = ['1', '2'], content = '', pool = false }:
+  { semesters?: string[]; content?: string; pool?: boolean }) {
+  const [row, setRow] = useState<EditRow>(
+    pool ? { ...empty, content, semester: '', electiveType: 'TEKNIK' } : { ...empty, content })
   const [open, setOpen] = useState(false)
   return (
     <Table>
@@ -62,10 +64,10 @@ describe('PlanCourseRow', () => {
     expect(theory).toHaveAttribute('title', 'Negatif olamaz')
   })
 
-  it('havuz sekmesinde sadece "Havuz" seçilebilir', async () => {
-    render(<Harness semesters={['']} />)
-    await userEvent.click(screen.getAllByRole('combobox')[0])
+  it('seçmeli havuzu dersinde yarıyıl yerine tür (Teknik / Sosyal) seçilir', async () => {
+    render(<Harness semesters={['']} pool />)
+    await userEvent.click(screen.getByRole('combobox', { name: 'Seçmeli türü' }))
     const options = within(screen.getByRole('listbox')).getAllByRole('option').map((o) => o.textContent)
-    expect(options).toEqual(['Havuz'])
+    expect(options).toEqual(['Teknik', 'Sosyal'])
   })
 })

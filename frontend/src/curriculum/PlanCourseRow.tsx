@@ -51,19 +51,34 @@ function PlanCourseRow({ row: r, semesters, showGroup, open, onChange, onToggle,
           </IconButton>
         </TableCell>
         <TableCell>
-          <TextField
-            select
-            size="small"
-            value={r.semester}
-            onChange={(e) => onChange(r.key, 'semester', e.target.value)}
-            sx={{ width: 78 }}
-          >
-            {semesters.map((s) => (
-              <MenuItem key={s} value={s}>
-                {s === '' ? 'Havuz' : s}
-              </MenuItem>
-            ))}
-          </TextField>
+          {r.semester === '' ? (
+            // Seçmeli havuzu dersinde yarıyıl yok; yerine türü seçilir. Tür değişince ders öbür seçmeli sekmesine geçer.
+            <TextField
+              select
+              size="small"
+              value={r.electiveType}
+              slotProps={{ htmlInput: { 'aria-label': 'Seçmeli türü' } }}
+              onChange={(e) => onChange(r.key, 'electiveType', e.target.value)}
+              sx={{ width: 92 }}
+            >
+              <MenuItem value="TEKNIK">Teknik</MenuItem>
+              <MenuItem value="SOSYAL">Sosyal</MenuItem>
+            </TextField>
+          ) : (
+            <TextField
+              select
+              size="small"
+              value={r.semester}
+              onChange={(e) => onChange(r.key, 'semester', e.target.value)}
+              sx={{ width: 78 }}
+            >
+              {semesters.map((s) => (
+                <MenuItem key={s} value={s}>
+                  {s}
+                </MenuItem>
+              ))}
+            </TextField>
+          )}
         </TableCell>
         {showGroup && (
           <TableCell>
@@ -71,7 +86,7 @@ function PlanCourseRow({ row: r, semesters, showGroup, open, onChange, onToggle,
               size="small"
               value={r.groupName}
               onChange={(e) => onChange(r.key, 'groupName', e.target.value)}
-              sx={{ width: 140 }}
+              sx={{ width: 116 }}
             />
           </TableCell>
         )}
@@ -90,7 +105,7 @@ function PlanCourseRow({ row: r, semesters, showGroup, open, onChange, onToggle,
             size="small"
             value={r.name}
             onChange={(e) => onChange(r.key, 'name', e.target.value)}
-            sx={{ minWidth: 180 }}
+            sx={{ minWidth: 172 }}
             fullWidth
           />
         </TableCell>

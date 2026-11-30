@@ -15,7 +15,11 @@ export type EditRow = {
   credit: string
   ects: string
   content: string
+  // Seçmeli havuzu dersinin türü (hangi sekmede görüneceği); yarıyıl dersinde boş.
+  electiveType: ElectiveType | ''
 }
+
+export type ElectiveType = 'TEKNIK' | 'SOSYAL'
 
 // İçerikteki konular: her satır bir konu, boş satırlar atlanır.
 export const topicsOf = (content: string) => content.split('\n').map((x) => x.trim()).filter((x) => x !== '')
