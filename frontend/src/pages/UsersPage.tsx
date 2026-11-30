@@ -17,6 +17,7 @@ import { ME_REFRESH_MS } from '../auth/AuthProvider'
 import { displayNameErrors } from '../auth/displayName'
 import ErrorSummary from '../components/ErrorSummary'
 import { useErrorSummary, type Problem } from '../components/problems'
+import { useUnsavedChanges } from '../components/unsaved'
 
 const nameField = (role: string) => `gorunen-ad-${role}`
 
@@ -53,6 +54,8 @@ export default function UsersPage() {
     .map((u) => ({ field: nameField(u.role), text: `${u.roleLabel}: ${errors[u.role]}` }))
   const summary = useErrorSummary()
   const dirty = users.some((u) => names[u.role] !== u.displayName)
+  // Kaydedilmemiş ad varken sayfadan çıkmadan önce sorulur (A9).
+  useUnsavedChanges(dirty)
 
   // Başka bir üye ad değiştirirse tablo da yenilemeden güncellensin; ama kullanıcı bir şey yazmışsa yazdığı silinmesin
   // diye sadece kaydedilmemiş değişiklik yokken okunur.

@@ -1,6 +1,7 @@
 // UsersPage testleri: anında uyarı, hatalıyken hiçbir adın gönderilmemesi, Enter ve Güncelle (KU-15…KU-18).
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { renderWithRouter } from '../test/renderWithRouter'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import UsersPage from './UsersPage'
 import { AuthContext, type AuthState, type User } from '../auth/auth'
@@ -24,7 +25,7 @@ function renderPage() {
   })
   vi.stubGlobal('fetch', fetch)
   const auth = { refreshMe } as unknown as AuthState
-  render(
+  renderWithRouter(
     <AuthContext.Provider value={auth}>
       <UsersPage />
     </AuthContext.Provider>,

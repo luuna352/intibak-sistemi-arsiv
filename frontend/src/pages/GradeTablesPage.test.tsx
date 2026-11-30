@@ -1,7 +1,8 @@
 // GradeTablesPage testleri: 100'lük aralıkta anında uyarı, kapsama uyarısı ve kaydedilmemiş değişiklik sorusu
 // (FE-C-16, FE-C-17, AC-06, AC-07) ve Enter ile kaydetme.
-import { render, screen, within } from '@testing-library/react'
+import { act, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { renderWithRouter } from '../test/renderWithRouter'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import GradeTablesPage from './GradeTablesPage'
 
@@ -29,9 +30,10 @@ function renderPage() {
     return body(tables[Number(path.split('/').pop()) as 1 | 2])
   })
   vi.stubGlobal('fetch', fetch)
-  render(<GradeTablesPage />)
+  const { router } = renderWithRouter(<GradeTablesPage />, '/ayarlar/not-tablolari',
+    [{ path: '/kayitlar', element: <p>Kayıt listesi</p> }])
   const puts = () => fetch.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'PUT')
-  return { puts }
+  return { puts, router }
 }
 
 async function chooseTable(name: RegExp) {
@@ -115,6 +117,23 @@ describe('GradeTablesPage', () => {
     confirm.mockReturnValue(true)
     await chooseTable(/PT2/)
     expect(await screen.findByDisplayValue('A1')).toBeInTheDocument()
+  })
+
+  it('kaydedilmemiş değişiklik varken menüden başka sayfaya geçmeden sorar (A9)', async () => {
+    const { router } = renderPage()
+    const box = await screen.findByDisplayValue('0-89')
+    await userEvent.clear(box)
+    await userEvent.type(box, '0-88')
+
+    const confirm = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    await act(() => router.navigate('/kayitlar'))
+    expect(confirm).toHaveBeenCalledWith('Değişiklikler kaybolacak, emin misiniz?')
+    expect(router.state.location.pathname).toBe('/ayarlar/not-tablolari')
+    expect(screen.getByDisplayValue('0-88')).toBeInTheDocument()
+
+    confirm.mockReturnValue(true)
+    await act(() => router.navigate('/kayitlar'))
+    expect(await screen.findByText('Kayıt listesi')).toBeInTheDocument()
   })
 
   it('kutuda Enter tabloyu kaydeder; hatalıyken Enter göndermez', async () => {

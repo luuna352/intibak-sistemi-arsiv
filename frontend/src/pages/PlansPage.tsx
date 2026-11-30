@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
@@ -27,6 +27,7 @@ import PlanCourseRow from '../curriculum/PlanCourseRow'
 import { NUMBER_FIELDS, NUMBER_NAMES, numberFieldId, type EditRow, type ElectiveType } from '../curriculum/planRow'
 import ErrorSummary from '../components/ErrorSummary'
 import { useErrorSummary, type Problem } from '../components/problems'
+import { UNSAVED_WARNING, useUnsavedChanges } from '../components/unsaved'
 import { courseNumberError } from '../records/courseNumber'
 import { useActiveYear } from '../settings/activeYear'
 
@@ -368,6 +369,7 @@ export default function PlansPage() {
   }
 
   function openUpload() {
+    if (!canLeave()) return
     setUploadYear(String(activeYear?.startYear ?? ''))
     setUploadFile(null)
     setUploadOpen(true)
@@ -405,6 +407,11 @@ export default function PlansPage() {
   // 0.5: sayı kutularındaki hatalar. Güncelle'ye basılınca hata varsa gönderilmez, üstte özet çıkar. Ders başka
   // sekmedeyse özetteki maddeye tıklanınca önce o sekmeye geçilir.
   const summary = useErrorSummary()
+
+  // A9: kaydedilmemiş değişiklik varken başka plana geçmeden, yeni plan yüklemeden ya da sayfadan çıkmadan sorulur.
+  const dirty = useMemo(() => detail !== null && planEdited(rows, detail), [rows, detail])
+  useUnsavedChanges(dirty)
+  const canLeave = () => !dirty || window.confirm(UNSAVED_WARNING)
   const problems: Problem[] = rows.flatMap((r) =>
     NUMBER_FIELDS.flatMap((f) => {
       const error = courseNumberError(r[f])
@@ -435,6 +442,7 @@ export default function PlansPage() {
           label="Plan"
           value={selectedId ?? ''}
           onChange={(e) => {
+            if (!canLeave()) return
             summary.reset()
             setSelectedId(Number(e.target.value))
           }}

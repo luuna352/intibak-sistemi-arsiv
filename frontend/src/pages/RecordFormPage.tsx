@@ -1,4 +1,4 @@
-import { startTransition, useEffect, useMemo, useRef, useState } from 'react'
+import { startTransition, useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from 'react'
 import { useNavigate, useParams } from 'react-router'
 import Alert from '@mui/material/Alert'
 import Box from '@mui/material/Box'
@@ -57,6 +57,7 @@ import {
 import { useActiveYear } from '../settings/activeYear'
 import ErrorSummary from '../components/ErrorSummary'
 import { useErrorSummary, type Problem } from '../components/problems'
+import { useUnsavedChanges } from '../components/unsaved'
 
 type GradeTableSummary = { id: number; code: string; name: string }
 type PlanSummary = { id: number; startYear: number; label: string }
@@ -178,6 +179,27 @@ export default function RecordFormPage() {
   // Plan sınıfa uysun mu: yeni kayıtta ve sınıf değiştirilince evet; açılan kayıtta kayıttaki plan kalır.
   const planFollowsClass = useRef(true)
   const [confirmed, setConfirmed] = useState(false)
+  // A9: kullanıcı formda bir şey değiştirdi ama kaydetmedi. Sadece kullanıcının yaptığı değişiklik sayılır; formun
+  // kendiliğinden yaptığı ayarlar (varsayılan tablo, plan, sınıf) sayılmaz, yoksa boş form da uyarı verirdi.
+  const [edited, setEdited] = useState(false)
+  const { markSaved } = useUnsavedChanges(edited)
+  // Alt bileşenlere verilenler: kimlikleri sabit kalsın (her tuşta bütün tablo yeniden çizilmesin).
+  const editSources = useCallback((v: SetStateAction<EditSource[]>) => {
+    setEdited(true)
+    setSources(v)
+  }, [])
+  const editMatches = useCallback((v: SetStateAction<EditMatch[]>) => {
+    setEdited(true)
+    setMatches(v)
+  }, [])
+  const editScale = useCallback((v: SetStateAction<EditScale[]>) => {
+    setEdited(true)
+    setScale(v)
+  }, [])
+  const editPending = useCallback((v: PendingDocuments) => {
+    setEdited(true)
+    setPendingDocs(v)
+  }, [])
   // at: 'actions' -> mesaj Kaydet düğmelerinin hemen altında çıkar (düğme sayfanın en altında; üstte çıksa görülmezdi).
   // Kaydet / Word / iptal / düzenlemeyi aç: biri sürerken ikincisi başlamaz (çift tıklama).
   const { busy, run } = useBusy()
@@ -305,18 +327,21 @@ export default function RecordFormPage() {
   // Sınıf değiştirilince plan da yeni sınıfa göre gelir.
   function chooseClass(value: string) {
     if (value === placementChoice) return
+    setEdited(true)
     planFollowsClass.current = true
     setPlacementChoice(value)
   }
 
   // Geçiş türü değişince sınıf türün varsayılanına döner (DGS: 3. sınıf 5. dönem, diğerleri 1. sınıf).
   function chooseType(value: string) {
+    setEdited(true)
     setForm({ ...form, transferType: value })
     chooseClass(defaultChoice(types.find((t) => String(t.id) === value)))
   }
 
   function show(d: Detail) {
     setRecord(d)
+    setEdited(false)
     setPlanId(d.planId === null ? '' : String(d.planId))
     // Kayıttaki plan kalır; planı olmayan eski kayıtta plan sınıftan bulunur.
     planFollowsClass.current = d.planId === null
@@ -354,8 +379,10 @@ export default function RecordFormPage() {
     )
   }
 
-  const set = (field: keyof Form) => (e: React.ChangeEvent<HTMLInputElement>) =>
+  const set = (field: keyof Form) => (e: React.ChangeEvent<HTMLInputElement>) => {
+    setEdited(true)
     setForm({ ...form, [field]: e.target.value })
+  }
 
   // Öğrenci bilgilerinin anında uyarıları (TC algoritması, ad, kayıt tarihi). Sunucu aynı kuralları yine kontrol eder.
   const today = todayInTurkey()
@@ -419,6 +446,8 @@ export default function RecordFormPage() {
       const uploadError = record ? null : await uploadPending(saved.id, pendingDocs)
       if (!record) setPendingDocs(EMPTY_PENDING)
       summary.reset()
+      // Kaydedildi: hemen aşağıdaki yeni kayıt adresine geçiş "değişiklikler kaybolacak" diye sorulmasın.
+      markSaved()
       show(saved)
       // Word'e aktarma ayrıca denenir: aktarılamazsa kayıt yine kaydedilmiş olur, mesaj bunu söyler.
       let wordError: string | null = null
@@ -544,7 +573,10 @@ export default function RecordFormPage() {
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
           {/* Boşluklar silinir (yapıştırılan "100 000 001 46" da olur); 11 haneden uzun yazılırsa kesilmez, uyarı çıkar. */}
           <TextField id={infoFieldId('tcNo')} label="TC Kimlik No" value={form.tcNo} disabled={readOnly}
-            onChange={(e) => setForm({ ...form, tcNo: e.target.value.replace(/\s/g, '') })} onBlur={touch('tcNo')}
+            onChange={(e) => {
+              setEdited(true)
+              setForm({ ...form, tcNo: e.target.value.replace(/\s/g, '') })
+            }} onBlur={touch('tcNo')}
             error={!!shownError('tcNo')} helperText={shownError('tcNo')}
             slotProps={{ htmlInput: { inputMode: 'numeric' } }} />
           <TextField id={infoFieldId('fullName')} label="Ad-Soyad" value={form.fullName} onChange={set('fullName')} onBlur={touch('fullName')}
@@ -607,7 +639,10 @@ export default function RecordFormPage() {
             )}
             {resolution.planId !== null && String(resolution.planId) !== planId && planId !== '' && (
               <Button size="small" sx={{ ml: 1 }} disabled={readOnly}
-                onClick={() => setPlanId(String(resolution.planId))}>
+                onClick={() => {
+                  setEdited(true)
+                  setPlanId(String(resolution.planId))
+                }}>
                 Güncel planı kullan ({resolution.planLabel})
               </Button>
             )}
@@ -621,7 +656,7 @@ export default function RecordFormPage() {
         <Typography variant="h6" sx={{ mb: 1 }}>
           Belgeler
         </Typography>
-        <RecordDocuments recordId={record?.id ?? null} pending={pendingDocs} onPendingChange={setPendingDocs}
+        <RecordDocuments recordId={record?.id ?? null} pending={pendingDocs} onPendingChange={editPending}
           onSections={setSections} disabled={readOnly} />
       </Paper>
 
@@ -631,7 +666,10 @@ export default function RecordFormPage() {
         </Typography>
         <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mb: 2 }}>
           <TextField select size="small" label="Not dönüşüm tablosu" value={gradeTableId} disabled={readOnly}
-            onChange={(e) => setGradeTableId(e.target.value)} sx={{ minWidth: 260 }}>
+            onChange={(e) => {
+              setEdited(true)
+              setGradeTableId(e.target.value)
+            }} sx={{ minWidth: 260 }}>
             {gradeTables.map((g) => (
               <MenuItem key={g.id} value={String(g.id)}>
                 {g.code} · {g.name}
@@ -639,14 +677,14 @@ export default function RecordFormPage() {
             ))}
           </TextField>
         </Box>
-        <GradeScaleTable rows={scale} onChange={setScale} grades={grades} disabled={readOnly} />
+        <GradeScaleTable rows={scale} onChange={editScale} grades={grades} disabled={readOnly} />
         {plans.length === 0 && (
           <Alert severity="warning" sx={{ mb: 2 }}>
             Henüz ders planı yüklenmemiş. Ayarlar &gt; Ders planları'ndan yükleyin.
           </Alert>
         )}
         {/* Word formu düzeninde: solda öğrencinin dersi, karşısında Yalova dersi (3.1). */}
-        <MatchBoard sources={sources} onSourcesChange={setSources} matches={matches} onMatchesChange={setMatches}
+        <MatchBoard sources={sources} onSourcesChange={editSources} matches={matches} onMatchesChange={editMatches}
           results={evaluation?.matches ?? NO_RESULTS} planCourses={planCourses} sections={sections}
           disabled={readOnly} />
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>

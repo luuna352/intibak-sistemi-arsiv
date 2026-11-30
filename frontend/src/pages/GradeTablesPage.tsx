@@ -36,6 +36,7 @@ import {
 } from '../grades/gradeTable'
 import ErrorSummary from '../components/ErrorSummary'
 import { useErrorSummary, type Problem } from '../components/problems'
+import { UNSAVED_WARNING, useUnsavedChanges } from '../components/unsaved'
 
 const sourceField = (row: number) => `not-satiri-${row}`
 
@@ -106,16 +107,11 @@ export default function GradeTablesPage() {
     (name !== detail.name ||
       JSON.stringify(filled(rows)) !== JSON.stringify(filled(detail.rows.map((r) => toEditRow(detail.system, r)))))
 
-  // Sayfa yenilenir ya da kapatılırsa tarayıcı da sorar.
-  useEffect(() => {
-    if (!dirty) return
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault()
-    window.addEventListener('beforeunload', warn)
-    return () => window.removeEventListener('beforeunload', warn)
-  }, [dirty])
+  // Menüden başka sayfaya geçerken, çıkış yaparken, sayfa yenilenip kapatılırken sorulur (A9).
+  useUnsavedChanges(dirty)
 
   // Kaydedilmemiş değişiklik varsa başka tabloya geçmeden sorulur; vazgeçilirse ekran olduğu gibi kalır.
-  const canLeave = () => !dirty || window.confirm('Değişiklikler kaybolacak, emin misiniz?')
+  const canLeave = () => !dirty || window.confirm(UNSAVED_WARNING)
 
   // 4.2: başka bir üyenin değişikliği sayfa yenilemeden gelir. Tablo listesi her zaman yenilenir; açık tablo sadece
   // kaydedilmemiş değişiklik yokken (yazılanlar silinmesin). Cevap gelince de bakılır: bu arada yazmaya

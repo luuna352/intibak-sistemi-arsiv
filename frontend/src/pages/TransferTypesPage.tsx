@@ -28,6 +28,7 @@ import {
 } from '../settings/transferTypes'
 import ErrorSummary from '../components/ErrorSummary'
 import { useErrorSummary, type Problem } from '../components/problems'
+import { UNSAVED_WARNING, useUnsavedChanges } from '../components/unsaved'
 
 const NAME_FIELD = 'tur-adi'
 const CHOICE_FIELD = 'tur-sinif'
@@ -59,6 +60,9 @@ export default function TransferTypesPage() {
 
   // Alanlar Ekle / Kaydet'e basılınca kırmızı olur (boş formda baştan kırmızı olmasın); üstte özet çıkar (0.5).
   const summary = useErrorSummary()
+  // Üstteki kutuda kaydedilmemiş bir şey varsa sayfadan çıkmadan ya da başka türü düzenlemeye geçmeden sorulur (A9).
+  const dirty = JSON.stringify(form) !== JSON.stringify(editing ? toTypeForm(editing) : EMPTY_TYPE)
+  useUnsavedChanges(dirty)
   const errors = typeFormErrors(form)
   const shown = summary.tried ? errors : { name: null, fixedChoice: null }
   const problems: Problem[] = [
@@ -73,6 +77,7 @@ export default function TransferTypesPage() {
   }
 
   function startEdit(t: TransferType) {
+    if (dirty && !window.confirm(UNSAVED_WARNING)) return
     setEditing(t)
     setForm(toTypeForm(t))
     summary.reset()

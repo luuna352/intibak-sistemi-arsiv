@@ -13,6 +13,7 @@ import Typography from '@mui/material/Typography'
 import { api } from '../api/client'
 import ErrorSummary from '../components/ErrorSummary'
 import { useErrorSummary, type Problem } from '../components/problems'
+import { useUnsavedChanges } from '../components/unsaved'
 import { MAX_YEAR, MIN_YEAR, useActiveYear, yearError, type ActiveYear } from '../settings/activeYear'
 
 const YEAR_FIELD = 'aktif-yil'
@@ -33,6 +34,8 @@ export default function ActiveYearPage() {
   // Yazarken canlı önizleme: 2026 -> 2026-2027. Hatalı yılda önizleme yok.
   const preview = year === null ? '' : `${year}-${year + 1}`
   const summary = useErrorSummary()
+  // Kutuya kayıtlı yıldan farklı bir şey yazılıp Güncelle'ye basılmadıysa sayfadan çıkmadan önce sorulur (A9).
+  useUnsavedChanges(input !== null && input.trim() !== (activeYear ? String(activeYear.startYear) : ''))
   const problems: Problem[] = invalid ? [{ field: YEAR_FIELD, text: `İlk yıl: ${invalid}` }] : []
 
   async function save() {

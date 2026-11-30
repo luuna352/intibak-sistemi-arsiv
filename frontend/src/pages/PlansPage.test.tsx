@@ -1,7 +1,8 @@
 // PlansPage testleri: düğmeler ("Excel'den İçeri Aktar", dışarı aktarma yok), kaydırınca sabit kalan başlık, Enter ile
 // kaydetme, boşsa gizlenen Grup sütunu ve seçmelilerin Teknik / Sosyal sekmelere ayrılması.
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { renderWithRouter } from '../test/renderWithRouter'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import PlansPage from './PlansPage'
 import { ActiveYearContext } from '../settings/activeYear'
@@ -28,7 +29,7 @@ function renderPage(shown = plan) {
     return Promise.resolve(new Response(JSON.stringify(body)))
   })
   vi.stubGlobal('fetch', fetch)
-  render(
+  renderWithRouter(
     <ActiveYearContext.Provider value={{ activeYear: null, setActiveYear: vi.fn() }}>
       <PlansPage />
     </ActiveYearContext.Provider>,

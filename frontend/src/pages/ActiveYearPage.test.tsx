@@ -1,6 +1,7 @@
 // ActiveYearPage testleri: Enter ile kaydetme, hatalı yılda isteğin gitmemesi, düğmenin adı (test planı AY-15).
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { renderWithRouter } from '../test/renderWithRouter'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import ActiveYearPage from './ActiveYearPage'
 import { ActiveYearContext, type ActiveYear } from '../settings/activeYear'
@@ -17,7 +18,7 @@ function renderPage(activeYear: ActiveYear | null = year(2026)) {
     return Promise.resolve(new Response(JSON.stringify(year(startYear))))
   })
   vi.stubGlobal('fetch', fetch)
-  render(
+  renderWithRouter(
     <ActiveYearContext.Provider value={{ activeYear, setActiveYear }}>
       <ActiveYearPage />
     </ActiveYearContext.Provider>,

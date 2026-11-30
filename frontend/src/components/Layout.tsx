@@ -20,6 +20,7 @@ import ExpandMore from '@mui/icons-material/ExpandMore'
 import MenuIcon from '@mui/icons-material/Menu'
 import { useAuth } from '../auth/auth'
 import SessionLostDialog from './SessionLostDialog'
+import { confirmLeave } from './unsaved'
 import { useActiveYear } from '../settings/activeYear'
 
 // Ayarlar menüsünün alt sayfaları (mockup'taki sıra).
@@ -59,6 +60,10 @@ function saveMenuOpen(open: boolean) {
  */
 export default function Layout({ children }: { children: ReactNode }) {
   const { user, logout, notice, clearNotice } = useAuth()
+  // Açık ekranda kaydedilmemiş değişiklik varsa çıkmadan önce sorulur (A9).
+  const leave = () => {
+    if (confirmLeave()) void logout()
+  }
   const { activeYear } = useActiveYear()
   const { pathname } = useLocation()
   // MUI temasından (tema yoksa varsayılan) md = 900 px altı dar ekran sayılır.
@@ -100,7 +105,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         {settingsOpen ? <ExpandLess /> : <ExpandMore />}
       </ListItemButton>
       <Collapse in={settingsOpen}>{settings.map((s) => item(s.to, s.label, true))}</Collapse>
-      <ListItemButton onClick={logout}>
+      <ListItemButton onClick={leave}>
         <ListItemText primary="ÇIKIŞ YAP" slotProps={{ primary: { sx: { fontWeight: 700, color: 'error.main' } } }} />
       </ListItemButton>
     </List>
@@ -156,7 +161,7 @@ export default function Layout({ children }: { children: ReactNode }) {
             color="inherit"
             variant="outlined"
             size="small"
-            onClick={logout}
+            onClick={leave}
             sx={{ whiteSpace: 'nowrap', flexShrink: 0 }}
           >
             Çıkış yap
