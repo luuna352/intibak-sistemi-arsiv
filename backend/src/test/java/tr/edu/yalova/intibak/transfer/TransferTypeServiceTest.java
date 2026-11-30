@@ -65,8 +65,8 @@ class TransferTypeServiceTest {
         assertThat(af.createdByName()).isEqualTo("Üye 1");
 
         TransferTypeService.View fixed = service.create(
-                new TransferTypeService.Input("Özel geçiş", ClassRule.FIXED, 2, 4, null), "Üye 1");
-        assertThat(fixed.placementLabel()).isEqualTo("2. sınıf (4. dönem)");
+                new TransferTypeService.Input("Özel geçiş", ClassRule.FIXED, 2, 3, null), "Üye 1");
+        assertThat(fixed.placementLabel()).isEqualTo("2. sınıf (3. dönem)");
     }
 
     @Test
@@ -77,12 +77,16 @@ class TransferTypeServiceTest {
                 ClassRule.BY_CREDIT, null, null, null))).hasMessageContaining("en fazla 100");
         assertThatThrownBy(() -> TransferTypeService.validate(new TransferTypeService.Input("Af", null, null, null,
                 null))).hasMessage("Sınıf kuralı seçilmeli.");
-        assertThatThrownBy(() -> TransferTypeService.validate(new TransferTypeService.Input("Af", ClassRule.FIXED,
-                5, 9, null))).hasMessage("Sabit sınıf 1 ile 4 arasında olmalı.");
-        assertThatThrownBy(() -> TransferTypeService.validate(new TransferTypeService.Input("Af", ClassRule.FIXED,
-                3, 4, null))).hasMessage("Dönem, seçilen sınıfın dönemi olmalı (3. sınıf: 5 ya da 6).");
-        assertThatThrownBy(() -> TransferTypeService.validate(new TransferTypeService.Input("Af", ClassRule.FIXED,
-                3, null, null))).hasMessageContaining("Dönem");
+        // 2.5: sabit sınıf formdaki üç seçenekten biri (1/1, 2/3, 3/5); 4. sınıf ve çift dönemler olmaz.
+        for (Integer[] wrong : new Integer[][] { { 4, 7 }, { 0, 1 }, { 3, 6 }, { 2, 4 }, { 3, null }, { null, 5 } }) {
+            assertThatThrownBy(() -> TransferTypeService.validate(new TransferTypeService.Input("Af", ClassRule.FIXED,
+                    wrong[0], wrong[1], null))).isInstanceOf(BadRequestException.class)
+                    .hasMessage(TransferTypeService.FIXED_CLASS_MESSAGE);
+        }
+        for (int level = 1; level <= 3; level++) {
+            assertThat(TransferTypeService.validate(new TransferTypeService.Input("Af", ClassRule.FIXED, level,
+                    level * 2 - 1, null)).fixedSemester()).isEqualTo(level * 2 - 1);
+        }
     }
 
     @Test

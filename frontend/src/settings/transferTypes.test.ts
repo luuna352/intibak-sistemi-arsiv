@@ -1,4 +1,4 @@
-// Kayıt türü kutularının kuralları ve formdaki seçim listesi (test planı KT-01, KT-02, KT-08, KT-09).
+// Kayıt türü kutularının kuralları ve formdaki seçim listesi (test planı KT-01, KT-02, KT-08, KT-09, KT-13).
 import { describe, expect, it } from 'vitest'
 import { selectableTypes, toTypeInput, typeFormError, type TransferType } from './transferTypes'
 
@@ -10,27 +10,24 @@ const type = (id: number, active: boolean): TransferType => ({
 
 describe('typeFormError', () => {
   it('ad zorunlu ve en fazla 100 karakter', () => {
-    expect(typeFormError({ name: '  ', classRule: 'BY_CREDIT', fixedClassLevel: '', fixedSemester: '' }))
-      .toBe('Tür adı girilmeli')
-    expect(typeFormError({ name: 'x'.repeat(101), classRule: 'BY_CREDIT', fixedClassLevel: '', fixedSemester: '' }))
+    expect(typeFormError({ name: '  ', classRule: 'BY_CREDIT', fixedChoice: '' })).toBe('Tür adı girilmeli')
+    expect(typeFormError({ name: 'x'.repeat(101), classRule: 'BY_CREDIT', fixedChoice: '' }))
       .toContain('en fazla 100')
-    expect(typeFormError({ name: 'Af', classRule: 'BY_CREDIT', fixedClassLevel: '', fixedSemester: '' })).toBeNull()
+    expect(typeFormError({ name: 'Af', classRule: 'BY_CREDIT', fixedChoice: '' })).toBeNull()
   })
 
-  it('sabit sınıfta sınıf ve o sınıfın dönemi seçilmeli', () => {
-    expect(typeFormError({ name: 'DGS', classRule: 'FIXED', fixedClassLevel: '', fixedSemester: '' }))
-      .toBe('Sınıf seçilmeli')
-    expect(typeFormError({ name: 'DGS', classRule: 'FIXED', fixedClassLevel: '3', fixedSemester: '4' }))
-      .toBe('Dönem seçilmeli')
-    expect(typeFormError({ name: 'DGS', classRule: 'FIXED', fixedClassLevel: '3', fixedSemester: '6' })).toBeNull()
+  it('sabit sınıfta formdaki üç seçenekten biri seçilmeli', () => {
+    expect(typeFormError({ name: 'DGS', classRule: 'FIXED', fixedChoice: '' })).toBe('Sınıf / dönem seçilmeli')
+    expect(typeFormError({ name: 'DGS', classRule: 'FIXED', fixedChoice: '3-6' })).toBe('Sınıf / dönem seçilmeli')
+    expect(typeFormError({ name: 'DGS', classRule: 'FIXED', fixedChoice: '3-5' })).toBeNull()
   })
 })
 
 describe('toTypeInput', () => {
   it('krediye göre kuralda sınıf ve dönem gönderilmez', () => {
-    expect(toTypeInput({ name: ' Af ', classRule: 'BY_CREDIT', fixedClassLevel: '3', fixedSemester: '5' }, true))
+    expect(toTypeInput({ name: ' Af ', classRule: 'BY_CREDIT', fixedChoice: '3-5' }, true))
       .toEqual({ name: 'Af', classRule: 'BY_CREDIT', fixedClassLevel: null, fixedSemester: null, active: true })
-    expect(toTypeInput({ name: 'DGS', classRule: 'FIXED', fixedClassLevel: '3', fixedSemester: '5' }, false))
+    expect(toTypeInput({ name: 'DGS', classRule: 'FIXED', fixedChoice: '3-5' }, false))
       .toEqual({ name: 'DGS', classRule: 'FIXED', fixedClassLevel: 3, fixedSemester: 5, active: false })
   })
 })

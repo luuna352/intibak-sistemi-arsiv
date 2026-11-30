@@ -1,4 +1,5 @@
 // Ayarlar > Kayıt Türleri (backend: TransferTypeService). Formdaki "Geçiş türü" listesi de buradan gelir.
+import { CLASS_CHOICES, parseChoice } from '../records/placement'
 
 export type ClassRule = 'BY_CREDIT' | 'FIXED'
 
@@ -21,22 +22,17 @@ export type TransferType = {
 
 export const MAX_TYPE_NAME = 100
 
-// Ekrandaki düzenleme kutuları (hepsi metin). Sınıf ve dönem sadece sabit sınıflı türde kullanılır.
-export type TypeForm = { name: string; classRule: ClassRule; fixedClassLevel: string; fixedSemester: string }
+// Ekrandaki düzenleme kutuları (hepsi metin). fixedChoice ("3-5" = 3. sınıf 5. dönem) sadece sabit sınıflı türde
+// kullanılır; seçenekler formdaki sınıf seçenekleriyle aynı (1/1, 2/3, 3/5).
+export type TypeForm = { name: string; classRule: ClassRule; fixedChoice: string }
 
-export const EMPTY_TYPE: TypeForm = { name: '', classRule: 'BY_CREDIT', fixedClassLevel: '', fixedSemester: '' }
+export const EMPTY_TYPE: TypeForm = { name: '', classRule: 'BY_CREDIT', fixedChoice: '' }
 
 export const toTypeForm = (t: TransferType): TypeForm => ({
   name: t.name,
   classRule: t.classRule,
-  fixedClassLevel: t.fixedClassLevel === null ? '' : String(t.fixedClassLevel),
-  fixedSemester: t.fixedSemester === null ? '' : String(t.fixedSemester),
+  fixedChoice: t.fixedClassLevel === null || t.fixedSemester === null ? '' : `${t.fixedClassLevel}-${t.fixedSemester}`,
 })
-
-export const CLASS_LEVELS = [1, 2, 3, 4]
-
-// Bir sınıfın dönemleri: 3. sınıf -> 5 ve 6.
-export const semestersOf = (classLevel: number) => [classLevel * 2 - 1, classLevel * 2]
 
 // Backend'in kurallarıyla aynı (TransferTypeService.validate); ad tekrarını backend denetler.
 export function typeFormError(f: TypeForm): string | null {
@@ -44,20 +40,21 @@ export function typeFormError(f: TypeForm): string | null {
   if (name === '') return 'Tür adı girilmeli'
   if (name.length > MAX_TYPE_NAME) return `Tür adı en fazla ${MAX_TYPE_NAME} karakter olabilir`
   if (f.classRule === 'BY_CREDIT') return null
-  const level = Number(f.fixedClassLevel)
-  if (!CLASS_LEVELS.includes(level)) return 'Sınıf seçilmeli'
-  if (!semestersOf(level).includes(Number(f.fixedSemester))) return 'Dönem seçilmeli'
+  if (!CLASS_CHOICES.some((c) => c.value === f.fixedChoice)) return 'Sınıf / dönem seçilmeli'
   return null
 }
 
 // Backend'e giden gövde: krediye göre kuralda sınıf/dönem gönderilmez.
-export const toTypeInput = (f: TypeForm, active: boolean) => ({
-  name: f.name.trim(),
-  classRule: f.classRule,
-  fixedClassLevel: f.classRule === 'FIXED' ? Number(f.fixedClassLevel) : null,
-  fixedSemester: f.classRule === 'FIXED' ? Number(f.fixedSemester) : null,
-  active,
-})
+export function toTypeInput(f: TypeForm, active: boolean) {
+  const fixed = f.classRule === 'FIXED' ? parseChoice(f.fixedChoice) : null
+  return {
+    name: f.name.trim(),
+    classRule: f.classRule,
+    fixedClassLevel: fixed?.classLevel ?? null,
+    fixedSemester: fixed?.semester ?? null,
+    active,
+  }
+}
 
 // Formda seçilebilen türler: aktifler, artı açık kaydın kendi türü (pasif yapılmış olsa da kayıtta kalır).
 export const selectableTypes = (types: TransferType[], currentId: number | null) =>

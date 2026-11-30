@@ -13,11 +13,10 @@ import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import { api } from '../api/client'
+import { CLASS_CHOICES, choicesWith } from '../records/placement'
 import {
-  CLASS_LEVELS,
   EMPTY_TYPE,
   MAX_TYPE_NAME,
-  semestersOf,
   toTypeForm,
   toTypeInput,
   typeFormError,
@@ -116,12 +115,7 @@ export default function TransferTypesPage() {
     const value = e.target.value
     setForm((f) => {
       const next = { ...f, [field]: value }
-      // Sınıf değişince dönem o sınıfın ilk dönemi olur (3. sınıf -> 5. dönem).
-      if (field === 'fixedClassLevel') next.fixedSemester = String(semestersOf(Number(value))[0])
-      if (field === 'classRule' && value === 'BY_CREDIT') {
-        next.fixedClassLevel = ''
-        next.fixedSemester = ''
-      }
+      if (field === 'classRule' && value === 'BY_CREDIT') next.fixedChoice = ''
       return next
     })
   }
@@ -129,9 +123,7 @@ export default function TransferTypesPage() {
   const ruleChanged =
     editing !== null &&
     (form.classRule !== editing.classRule ||
-      (form.classRule === 'FIXED' &&
-        (form.fixedClassLevel !== String(editing.fixedClassLevel) ||
-          form.fixedSemester !== String(editing.fixedSemester))))
+      (form.classRule === 'FIXED' && form.fixedChoice !== toTypeForm(editing).fixedChoice))
 
   return (
     <>
@@ -173,27 +165,17 @@ export default function TransferTypesPage() {
               </MenuItem>
             ))}
           </TextField>
+          {/* Seçenekler formdaki "Yerleşeceği sınıf / dönem" ile aynı. */}
           {form.classRule === 'FIXED' && (
-            <>
-              <TextField select label="Sınıf" value={form.fixedClassLevel} onChange={set('fixedClassLevel')}
-                sx={{ width: 120 }} error={shownError === 'Sınıf seçilmeli'}
-                helperText={shownError === 'Sınıf seçilmeli' ? shownError : ' '}>
-                {CLASS_LEVELS.map((c) => (
-                  <MenuItem key={c} value={String(c)}>
-                    {c}. sınıf
-                  </MenuItem>
-                ))}
-              </TextField>
-              <TextField select label="Dönem" value={form.fixedSemester} onChange={set('fixedSemester')}
-                sx={{ width: 120 }} disabled={form.fixedClassLevel === ''} error={shownError === 'Dönem seçilmeli'}
-                helperText={shownError === 'Dönem seçilmeli' ? shownError : ' '}>
-                {(form.fixedClassLevel === '' ? [] : semestersOf(Number(form.fixedClassLevel))).map((s) => (
-                  <MenuItem key={s} value={String(s)}>
-                    {s}. dönem
-                  </MenuItem>
-                ))}
-              </TextField>
-            </>
+            <TextField select label="Sınıf / dönem" value={form.fixedChoice} onChange={set('fixedChoice')}
+              sx={{ width: 220 }} error={shownError === 'Sınıf / dönem seçilmeli'}
+              helperText={shownError === 'Sınıf / dönem seçilmeli' ? shownError : ' '}>
+              {(form.fixedChoice === '' ? CLASS_CHOICES : choicesWith(form.fixedChoice)).map((c) => (
+                <MenuItem key={c.value} value={c.value}>
+                  {c.classLevel}. Sınıf / {c.semester}. Dönem
+                </MenuItem>
+              ))}
+            </TextField>
           )}
         </Box>
         {ruleChanged && editing.recordCount > 0 && (

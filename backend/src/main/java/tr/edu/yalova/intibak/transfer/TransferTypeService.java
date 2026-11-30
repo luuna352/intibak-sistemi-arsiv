@@ -22,6 +22,9 @@ import tr.edu.yalova.intibak.common.NotFoundException;
 public class TransferTypeService {
 
     static final int MAX_NAME = 100;
+    static final int MAX_FIXED_CLASS = 3;
+    static final String FIXED_CLASS_MESSAGE = "Sabit sınıf / dönem 1. sınıf 1. dönem, 2. sınıf 3. dönem ya da 3. sınıf"
+            + " 5. dönem olmalı.";
     private static final Locale TR = Locale.forLanguageTag("tr");
 
     private final TransferTypeRepository repository;
@@ -109,14 +112,11 @@ public class TransferTypeService {
         if (in.classRule() == ClassRule.BY_CREDIT) {
             return new Valid(name, ClassRule.BY_CREDIT, null, null);
         }
+        // Formdaki sınıf seçenekleriyle aynı (2.5): 1. sınıf 1. dönem, 2. sınıf 3. dönem, 3. sınıf 5. dönem.
         Integer level = in.fixedClassLevel();
-        if (level == null || level < 1 || level > 4) {
-            throw new BadRequestException("Sabit sınıf 1 ile 4 arasında olmalı.");
-        }
         Integer semester = in.fixedSemester();
-        if (semester == null || (semester != level * 2 - 1 && semester != level * 2)) {
-            throw new BadRequestException("Dönem, seçilen sınıfın dönemi olmalı (" + level + ". sınıf: "
-                    + (level * 2 - 1) + " ya da " + (level * 2) + ").");
+        if (level == null || semester == null || level < 1 || level > MAX_FIXED_CLASS || semester != level * 2 - 1) {
+            throw new BadRequestException(FIXED_CLASS_MESSAGE);
         }
         return new Valid(name, ClassRule.FIXED, level, semester);
     }
