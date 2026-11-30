@@ -19,6 +19,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 import tr.edu.yalova.intibak.transfer.TransferType;
 
@@ -30,6 +31,12 @@ public class IntibakRecord {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    // Değişiklik sayacı (V23): her kaydetmede bir artar. Aynı kaydı iki kişi aynı anda değiştirirse ikincisi
+    // reddedilir (RecordService.update); birincinin değişikliği sessizce silinmez.
+    @Version
+    @Column(name = "version", nullable = false)
+    private long version;
 
     @Column(name = "tc_no", nullable = false, length = 11)
     private String tcNo;
@@ -315,6 +322,10 @@ public class IntibakRecord {
 
     public Long getId() {
         return id;
+    }
+
+    public long getVersion() {
+        return version;
     }
 
     public String getTcNo() {

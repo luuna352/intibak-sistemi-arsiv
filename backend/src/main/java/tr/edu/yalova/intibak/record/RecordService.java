@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import tr.edu.yalova.intibak.common.BadRequestException;
+import tr.edu.yalova.intibak.common.ConflictException;
 import tr.edu.yalova.intibak.common.NotFoundException;
 import tr.edu.yalova.intibak.curriculum.CourseLanguage;
 import tr.edu.yalova.intibak.curriculum.CurriculumPlanRepository;
@@ -125,7 +126,7 @@ public class RecordService {
             Long gradeTableId, Long planId, Evaluation evaluation, Integer placementClassLevel,
             Integer placementSemester, List<SourceCourseView> sourceCourses, int academicStartYear,
             String academicYearLabel, List<ScaleView> gradeScale, boolean resultOutdated, boolean locked,
-            List<UnlockView> unlocks) {
+            List<UnlockView> unlocks, long version) {
     }
 
     /** Word kilidinin bir açılışı: açanın o anki adı ve zamanı. */
@@ -194,7 +195,19 @@ public class RecordService {
             DepartmentLanguage departmentLanguage, Long gradeTableId, Long planId, List<MatchInput> matches,
             Integer placementClassLevel, Integer placementSemester, Boolean confirmed,
             List<SourceCourseInput> sourceCourses, Integer academicStartYear, List<ScaleInput> gradeScale,
-            Boolean recalculate) {
+            Boolean recalculate, Long version) {
+
+        /** Sürüm olmadan (testlerde kısa yol; ekran açtığı kaydın sürümünü her zaman gönderir). */
+        public Input(String tcNo, String fullName, Long transferTypeId, String university,
+                String facultyDepartment, LocalDate registrationDate, PrepStatus prepStatus,
+                DepartmentLanguage departmentLanguage, Long gradeTableId, Long planId, List<MatchInput> matches,
+                Integer placementClassLevel, Integer placementSemester, Boolean confirmed,
+                List<SourceCourseInput> sourceCourses, Integer academicStartYear, List<ScaleInput> gradeScale,
+                Boolean recalculate) {
+            this(tcNo, fullName, transferTypeId, university, facultyDepartment, registrationDate, prepStatus,
+                    departmentLanguage, gradeTableId, planId, matches, placementClassLevel, placementSemester,
+                    confirmed, sourceCourses, academicStartYear, gradeScale, recalculate, null);
+        }
 
         /** "Yeniden hesapla" olmadan (testlerde kısa yol). */
         public Input(String tcNo, String fullName, Long transferTypeId, String university,
@@ -316,6 +329,8 @@ public class RecordService {
         saved.decidePlacement(input.placementClassLevel(), input.placementSemester());
         // Ekranda onaylanan hesabın yerleşim kısmı da saklanır (satırların sonucu prepare'de satırlara yazıldı).
         saved.storeSuggestedPlacement(prepared.placement());
+        // Veritabanına şimdi yazılır: ekrana dönen sürüm numarası son hali olsun (sonraki kaydetme bununla gelir).
+        repository.flush();
         return toDetail(saved);
     }
 
@@ -327,6 +342,11 @@ public class RecordService {
         }
         if (record.isLocked()) {
             throw new BadRequestException(LOCKED_MESSAGE);
+        }
+        // Ekran, açtığı kaydın sürümünü gönderir. Bu arada başka biri kaydetmişse (sürüm artmış) değişiklik reddedilir;
+        // yoksa ikinci kaydeden birincinin değişikliğini sessizce silerdi (CC-01).
+        if (input.version() != null && input.version().longValue() != record.getVersion()) {
+            throw new ConflictException(changedMessage(record));
         }
         Prepared prepared = prepare(input, record);
         record.update(prepared.info(), actorName, Instant.now(clock));
@@ -344,6 +364,7 @@ public class RecordService {
         record.decidePlacement(input.placementClassLevel(), input.placementSemester());
         // Ekranda onaylanan hesabın yerleşim kısmı da saklanır (satırların sonucu prepare'de satırlara yazıldı).
         record.storeSuggestedPlacement(prepared.placement());
+        repository.flush();
         return toDetail(record);
     }
 
@@ -355,6 +376,7 @@ public class RecordService {
             throw new BadRequestException("Kayıt kilitli değil.");
         }
         record.unlock(actorName, Instant.now(clock));
+        repository.flush();
         return toDetail(record);
     }
 
@@ -365,6 +387,7 @@ public class RecordService {
             throw new BadRequestException("Kayıt zaten iptal edilmiş.");
         }
         record.cancel(actorName, Instant.now(clock));
+        repository.flush();
         return toDetail(record);
     }
 
@@ -375,6 +398,7 @@ public class RecordService {
             throw new BadRequestException("Kayıt iptal edilmemiş.");
         }
         record.restore(actorName, Instant.now(clock));
+        repository.flush();
         return toDetail(record);
     }
 
@@ -857,6 +881,13 @@ public class RecordService {
         return trimmed;
     }
 
+    /** Kayıt ekran açıldıktan sonra değişmiş: kimin değiştirdiği (biliniyorsa) ve ne yapılacağı. */
+    static String changedMessage(IntibakRecord record) {
+        String who = record.getUpdatedByName() == null ? "başka biri" : record.getUpdatedByName();
+        return "Bu kayıt siz açtıktan sonra " + who + " tarafından değiştirildi. Değişiklikleriniz kaydedilmedi:"
+                + " sayfayı yenileyip kaydın son halini görün, sonra değişikliklerinizi yeniden yapın.";
+    }
+
     private IntibakRecord find(long id) {
         return repository.findById(id).orElseThrow(() -> new NotFoundException("Kayıt bulunamadı."));
     }
@@ -893,7 +924,8 @@ public class RecordService {
                 ActiveYearService.label(r.getAcademicStartYear()), r.getGradeScale().stream()
                         .map(g -> new ScaleView(g.getLetter(), g.getMinScore(), g.getMaxScore())).toList(),
                 !sameResult(evaluation, live), r.isLocked(), r.getUnlocks().stream()
-                        .map(u -> new UnlockView(u.getUnlockedByName(), u.getUnlockedAt())).toList());
+                        .map(u -> new UnlockView(u.getUnlockedByName(), u.getUnlockedAt())).toList(),
+                r.getVersion());
     }
 
     /**

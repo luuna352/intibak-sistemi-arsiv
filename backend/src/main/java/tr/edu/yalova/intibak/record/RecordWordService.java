@@ -71,7 +71,9 @@ public class RecordWordService {
      */
     @Transactional
     public Export export(long id, String actorName) {
-        IntibakRecord record = repository.findById(id).orElseThrow(() -> new NotFoundException("Kayıt bulunamadı."));
+        // Satır kilitlenir: aynı anda ikinci bir çıktı istenirse bu bitene kadar bekler, sürüm numarası çakışmaz.
+        IntibakRecord record = repository.findByIdForUpdate(id)
+                .orElseThrow(() -> new NotFoundException("Kayıt bulunamadı."));
         if (record.isCancelled()) {
             throw new BadRequestException("İptal edilmiş kayıt Word'e aktarılamaz. Önce iptali geri alın.");
         }

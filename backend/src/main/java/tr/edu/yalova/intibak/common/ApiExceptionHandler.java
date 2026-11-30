@@ -2,6 +2,7 @@ package tr.edu.yalova.intibak.common;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ProblemDetail;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -22,6 +23,19 @@ public class ApiExceptionHandler {
     @ExceptionHandler(NotFoundException.class)
     public ProblemDetail notFound(NotFoundException e) {
         return ProblemDetail.forStatusAndDetail(HttpStatus.NOT_FOUND, e.getMessage());
+    }
+
+    @ExceptionHandler(ConflictException.class)
+    public ProblemDetail conflict(ConflictException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, e.getMessage());
+    }
+
+    // İki istek aynı kaydı aynı anda yazarsa (sürüm kontrolünü ikisi de aynı anda geçti) veritabanına yazarken
+    // ikincisi @Version yüzünden reddedilir. Değişiklik kaybolmaz; kullanıcı yenileyip tekrar dener.
+    @ExceptionHandler(ObjectOptimisticLockingFailureException.class)
+    public ProblemDetail concurrentChange(ObjectOptimisticLockingFailureException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, "Bu kayıt aynı anda başka biri tarafından"
+                + " değiştirildi. Değişiklikleriniz kaydedilmedi: sayfayı yenileyip tekrar deneyin.");
     }
 
     @ExceptionHandler(LoginFailedException.class)

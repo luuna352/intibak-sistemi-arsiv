@@ -3,7 +3,9 @@ package tr.edu.yalova.intibak.record;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -263,6 +265,34 @@ class RecordServiceTest {
         assertThat(updated.updatedByName()).isEqualTo("Üye 2");
         assertThat(updated.updatedAt()).isEqualTo(NOW);
         assertThat(updated.createdByName()).isEqualTo("Üye 1");
+    }
+
+    @Test
+    void rejectsSaveWhenSomeoneElseChangedTheRecordMeanwhile() {
+        // CC-01: iki kişi aynı kaydı sürüm 3'teyken açtı; biri kaydetti (sürüm 4 oldu). Diğeri sürüm 3 ile kaydedince
+        // reddedilir, birincinin değişikliği kalır.
+        IntibakRecord record = existing();
+        ReflectionTestUtils.setField(record, "version", 4L);
+        record.update(RecordService.validate(input(VALID_TC, "Ayşe Yılmaz Kaya"), YATAY), "Üye 1", NOW);
+
+        assertThatThrownBy(() -> service.update(1L, withVersion(input(VALID_TC, "Ayşe Kaya"), 3L), "Üye 2"))
+                .isInstanceOf(tr.edu.yalova.intibak.common.ConflictException.class)
+                .hasMessageContaining("siz açtıktan sonra Üye 1 tarafından değiştirildi")
+                .hasMessageContaining("kaydedilmedi");
+        assertThat(record.getFullName()).isEqualTo("Ayşe Yılmaz Kaya");
+
+        // Son sürümle kaydeden kaydedebilir; ekrana dönen sürüm kaydın sürümüdür.
+        RecordService.Detail saved = service.update(1L, withVersion(input(VALID_TC, "Ayşe Kaya"), 4L), "Üye 2");
+        assertThat(saved.fullName()).isEqualTo("Ayşe Kaya");
+        assertThat(saved.version()).isEqualTo(4L);
+        verify(repository, atLeastOnce()).flush();
+    }
+
+    private static RecordService.Input withVersion(RecordService.Input in, long version) {
+        return new RecordService.Input(in.tcNo(), in.fullName(), in.transferTypeId(), in.university(),
+                in.facultyDepartment(), in.registrationDate(), in.prepStatus(), in.departmentLanguage(),
+                in.gradeTableId(), in.planId(), in.matches(), in.placementClassLevel(), in.placementSemester(),
+                in.confirmed(), in.sourceCourses(), in.academicStartYear(), in.gradeScale(), in.recalculate(), version);
     }
 
     @Test
@@ -604,8 +634,9 @@ class RecordServiceTest {
         assertThat(updated.sourceCourses().get(0).id()).isEqualTo(11L);
         assertThat(updated.evaluation().matches().get(0).incoming().get(0).source()).isEqualTo(0);
         assertThat(updated.evaluation().matches().get(0).incoming().get(0).grade()).isEqualTo("CB");
-        // Yeni dersler kimlik alsın diye satırlar eklenmeden önce liste veritabanına yazılır.
-        verify(repository).flush();
+        // Yeni dersler kimlik alsın diye satırlar eklenmeden önce liste veritabanına yazılır; sonda bir kez daha
+        // yazılır (ekrana dönen sürüm numarası son hali olsun).
+        verify(repository, times(2)).flush();
     }
 
     @Test

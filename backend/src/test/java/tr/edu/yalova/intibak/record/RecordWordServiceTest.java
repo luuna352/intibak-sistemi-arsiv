@@ -74,7 +74,7 @@ class RecordWordServiceTest {
                 "Ankara Üniversitesi", "Mühendislik Fakültesi Bilgisayar Mühendisliği", LocalDate.of(2025, 9, 15),
                 PrepStatus.UNKNOWN, DepartmentLanguage.UNKNOWN, RecordStatus.DEGISTIRILIYOR, "Değiştiriliyor",
                 "Üye 1", NOW, null, null, null, 7L, evaluation, decidedClass, decidedClass == null ? null : 3,
-                List.of(), 2026, "2026-2027", List.of(), false, false, List.of());
+                List.of(), 2026, "2026-2027", List.of(), false, false, List.of(), 0L);
     }
 
     @Test
@@ -132,7 +132,7 @@ class RecordWordServiceTest {
     void exportMarksRecordAndRefusesCancelled() {
         IntibakRecord record = new IntibakRecord(new IntibakRecord.StudentInfo("10000000146", "Deneme Öğrenci",
                 TransferTypeFixtures.yatay(), null, null, null, PrepStatus.UNKNOWN, DepartmentLanguage.UNKNOWN), "Üye 1", NOW);
-        when(repository.findById(1L)).thenReturn(Optional.of(record));
+        when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(record));
         when(records.get(1L)).thenReturn(detail(null, List.of()));
         when(exports.maxVersion(1L)).thenReturn(2);
         when(exports.save(any())).thenAnswer(inv -> inv.getArgument(0));

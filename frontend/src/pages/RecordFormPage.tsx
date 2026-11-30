@@ -78,6 +78,9 @@ type Detail = RecordDetail & {
   // Word çıktısı alınmış kayıt kilitli; "Düzenlemeyi Aç" ile açılır. unlocks: kimin ne zaman açtığı (en yenisi üstte).
   locked: boolean
   unlocks: { unlockedByName: string; unlockedAt: string }[]
+  // Değişiklik sayacı (V23): kaydederken geri gönderilir. Bu arada başka biri kaydetmişse sunucu reddeder (409) ve
+  // ekrandaki değişiklikler silinmeden uyarı çıkar (CC-01).
+  version: number
 }
 
 const UNLOCK_WARNING =
@@ -394,6 +397,7 @@ export default function RecordFormPage() {
       // Ekranda şu anki tablolarla canlı hesap varsa (bir şey değişti ya da "Yeniden hesapla"ya basıldı) o sonuç
       // saklanır. Yoksa (ör. sadece ad düzeltildi) kayıttaki notlar ve sınıf olduğu gibi kalır.
       recalculate: loaded.current === null,
+      version: record ? record.version : null,
     }
     try {
       const saved = record
