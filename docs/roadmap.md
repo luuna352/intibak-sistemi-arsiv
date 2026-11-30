@@ -77,7 +77,7 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 | 2.2 | Yıldızlar ve test yazıları kalkar | FE-C-07 | ✅ `9713705` |
 | 2.3 | "İngilizce hazırlık" ve "bölümün eğitim dili" alanları kalkar; kural 2b kaldırılır, kurallar belgesi güncellenir | 5.4 ve 4.6'daki hazırlık testleri güncellenir | ✅ `0022f81` hesaptan, `0679fce` formdan kalktı; veritabanı kolonları duruyor (A15) |
 | 2.4 | Üniversite / fakülte / bölüm yazarak aranır (1.6'ya bağlı) | Yazılacak | ⬜ |
-| 2.5 | Yıl ve plan seçimi kalkar: kullanıcı sınıfı seçer, plan otomatik gelir ve salt okunur etiketle gösterilir; DGS → 3. sınıf. Seçilen sınıf krediye göre önerilenden farklıysa kırmızı yazıyla uyarılır (S3) | PL-09, PL-10, IT-09, AC-03 | ⬜ |
+| 2.5 | Yıl ve plan seçimi kalkar: kullanıcı sınıfı seçer, plan otomatik gelir ve salt okunur etiketle gösterilir; DGS → 3. sınıf. Seçilen sınıf krediye göre önerilenden farklıysa kırmızı yazıyla uyarılır (S3) | PL-09, PL-10, IT-09, AC-03, KT-13 | ✅ `2b63397` sınıf seçimi ve otomatik plan, `e8608eb` kırmızı uyarı, `6be73c6` Kayıt Türleri'nde sabit sınıf aynı üç seçenek |
 | 2.6 | Bilinen hata: sadece ad düzeltilip kaydedilince notun değişmesi. Karar (S13): notu etkileyen bir şey değişmediyse saklanan notlar ve sınıf kalır; yeni tabloyla hesap ayrı "Yeniden hesapla" düğmesiyle yapılır. Word'ü alınmış kayıt kilitlenir, "Düzenlemeyi Aç" ile uyarı verilerek açılır, açan kişi ve zaman kaydedilir (S14) | IT-04, IT-11…14 | ✅ `616bac6`, `73add22` notlar korunuyor; `3c75e7a`, `fcfa99d` Word kilidi (V20 `intibak_unlock`) |
 
 ### 3. Ders eşleştirme

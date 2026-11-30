@@ -237,6 +237,8 @@ ya da sabit sınıf/dönem (bkz. 4.12). Kredi virgülden sonra en fazla 1 hane o
 | PL-11 | 45 | AF, YOS, OSYS | 2 / 3 | ✅ (krediye göre türler Yatay gibi yerleşir; Ayarlar'dan eklenen tür için KT-04) |
 
 **Komisyonun elle kararı** (`RecordService.checkPlacement`): sınıf 1–4, dönem o sınıfın iki döneminden biri.
+2.5'ten sonra formda sadece üç seçenek var (1. sınıf 1. dönem, 2. sınıf 3. dönem, 3. sınıf 5. dönem); sunucu yine
+1–4'ü kabul ediyor, bu yüzden PL-13…16 API ile denenir.
 
 | ID | Sınıf / dönem | Beklenen | Teknik | Durum |
 |---|---|---|---|---|
@@ -634,9 +636,9 @@ veritabanı) API ile ve ekranda denendi; denemeden sonra deneme türü ve kaydı
 | ID | Girdi | Beklenen | Teknik | Durum |
 |---|---|---|---|---|
 | KT-01 | Ad boş / 101 karakter | 400 "Tür adı girilmeli" / "en fazla 100 karakter"; ekranda kutu kırmızı, istek gitmez | BVA | ✅ `42e37f5` `invalidTypeIsRejected`, `transferTypes.test.ts`; ekranda boş adla "Ekle" |
-| KT-02 | Sabit sınıf: sınıf 5 / 3. sınıfa 4. dönem / dönem boş | 400 "Sabit sınıf 1 ile 4 arasında olmalı" / "Dönem, seçilen sınıfın dönemi olmalı (3. sınıf: 5 ya da 6)"; ekranda sınıf seçilmeden "Sınıf seçilmeli" | EP, BVA | ✅ `42e37f5` birim testleri; `11195ff` ekranda |
+| KT-02 | Sabit sınıf: sınıf/dönem boş ya da üç seçenek dışında | 400 "Sabit sınıf / dönem 1. sınıf 1. dönem, 2. sınıf 3. dönem ya da 3. sınıf 5. dönem olmalı."; ekranda seçilmeden "Sınıf / dönem seçilmeli" | EP, BVA | ✅ `42e37f5`, `6be73c6` birim testleri; ekranda |
 | KT-03 | Var olan adın farklı yazımı ("deneme ÖZEL geçiş", "YATAY GEÇİŞ") | 400 "… adında bir kayıt türü zaten var." (Türkçe büyük/küçük harf farkı sayılmaz) | EP | ✅ `42e37f5` test sitesinde ve `nameIsUniqueIgnoringTurkishCase` |
-| KT-04 | Yeni sabit tür (2. sınıf, 4. dönem) ile kayıt | Önerilen sınıf 2 / 4, gerekçe "… ile gelen öğrenci 2. sınıfa (4. dönem) yerleşir." | EP | ✅ `42e37f5`, `11195ff` test sitesinde (tür ekranda eklendi, kayıt API ile) |
+| KT-04 | Yeni sabit tür (2. sınıf, 3. dönem) ile kayıt | Önerilen sınıf 2 / 3, gerekçe "… ile gelen öğrenci 2. sınıfa (3. dönem) yerleşir." | EP | ✅ `42e37f5`, `11195ff` test sitesinde (o zaman 2 / 4 ile denendi; 2.5'ten beri 2 / 4 seçilemez, KT-13) |
 | KT-05 | Kayıtta kullanılan türü silme | 400 "Bu tür 1 kayıtta kullanılıyor, silinemez…"; ekranda "Sil" düğmesi yok | EP | ✅ test sitesinde |
 | KT-06 | Kullanılmayan türü silme | Silinir | EP | ✅ `unusedTypeIsDeleted` |
 | KT-07 | Son aktif türü pasif yapma ya da silme | 400 "En az bir aktif kayıt türü kalmalı." | BVA | ✅ `lastActiveTypeStays` |
@@ -644,6 +646,7 @@ veritabanı) API ile ve ekranda denendi; denemeden sonra deneme türü ve kaydı
 | KT-09 | Pasif türdeki eski kayıt açılır ve kaydedilir | Kaydedilir, türü kalır; formda "… (pasif)" olarak görünür. Başka türdeki kayıt pasif türe geçirilemez | Durum | ✅ test sitesinde ve birim testinde |
 | KT-10 | Kullanılan türün sınıf kuralı değişir | Ayarlar'da "kural değişince … 'Yeniden hesapla' düğmesi çıkar" bilgisi; kayıttaki sınıf değişmez (2 / 4 kaldı), kayıt "sonuç eski" (`resultOutdated`) olur | Durum | ✅ test sitesinde |
 | KT-11 | Word çıktısı | "KAYIT TÜRÜ" satırında eski sabit liste yerine kaydın türü büyük harfle ("DİKEY GEÇİŞ (DGS)") | EP | ✅ `3505af5` `WordFormExporterTest` (gerçek şablon), `RecordWordServiceTest`; test sitesinde Word indirilmedi |
+| KT-13 | Sabit sınıf seçenekleri (2.5) | Ayarlar'da tek "Sınıf / dönem" kutusu, formdakiyle aynı üç seçenek: 1/1, 2/3, 3/5. API ile 2 / 4 gönderilince 400, 2 / 3 kabul | EP | ✅ `6be73c6` test sitesinde (DGS düzenlenirken üç seçenek, 3/5 seçili; API 400 ve 201) · `invalidTypeIsRejected`, `transferTypes.test.ts` |
 | KT-12 | V21: eski kayıtların türü | YATAY, DGS, AF, YOS, OSYS sırasıyla "Yatay geçiş", "Dikey geçiş (DGS)", "Af", "YÖS", "ÖSYS"e bağlanır | EP | ✅ eşleme test veritabanında geri alınan bir denemede beşi için doğrulandı; ana veritabanındaki kayıtların türü sadece YATAY (okuyarak bakıldı). Gerçek kayıtlarla migration denemesi 0.3'te |
 
 ---
@@ -751,7 +754,7 @@ Hedef: `MatchCalculator` ve `TcNo` için mutation score ≥ %85. `pitest-maven` 
 | IT-06 | Kaydetme sırasında bir satır hatalı (sayıldı + not yok) | **Hiçbir şey kaydedilmez** (transaction rollback): kayıt, liste, belge | | ⬜ |
 | IT-07 | Word iki kez alınır | Arşivde sürüm 1 ve 2 | | ⬜ |
 | IT-08 | Aynı TC'li iki kayıt | `same-student` ikisini de döner, iptal edilmiş olan da görünür mü? | ❓ | ⬜ |
-| IT-09 | Plan çözümü: aktif yıl 2026, 3. sınıf (2024 planı yok) | En yakın eski plan (2022) | | ⬜ |
+| IT-09 | Plan çözümü: aktif yıl 2026, 3. sınıf (2024 planı yok) | En yakın eski plan | | ✅ `2b63397` test sitesinde (planlar 2021 ve 2025): 3. sınıf → 2021 planı, "2024-2025 planı yüklenmemiş" bilgisiyle; 2. sınıf → 2025 tam eşleşme; 2020 yılı kaydında plan yok, kırmızı yazı · `placement.test.ts` (`planStartYear`) |
 | IT-10 | Excel tekrar yüklenince | Ders içerikleri kod + ada göre korunur | | ⬜ |
 | IT-11 | `status-counts` | 0 olan durumlar da listelenir | | ⬜ |
 
@@ -1018,7 +1021,7 @@ edildi; bulunanlar:
 | Ç1 | Kural 2b (hazırlık şartı) ↔ "hazırlık alanı kaldırılsın" | `eslestirme-kurallari.md` ↔ istek 2 | ✅ Kural 2b kaldırıldı (`0022f81`, `0679fce`) |
 | Ç2 | Kural 6 "kredi kuralı uygulanmaz" ↔ "%60–70 karşılamıyorsa eşleşme engellensin" | ↔ istek 4 | Geçici karar: kredi yarısının altındaysa kırmızı; kesin oran açık (S1) |
 | Ç3 | Kural 8 "her şey öneri, komisyon değiştirebilir" ↔ "uyumsuz dersin eşleşmesine izin verilmeyecek" | ↔ istek 4 | ✅ Karar (S2): engellenmez; satır kırmızı olur, uyarı verilir, karar komisyonda |
-| Ç4 | Formda plan/yıl seçimi var ↔ "sadece sınıf seçilsin, plan otomatik" | ↔ istek 2 | Açık soru (roadmap S3) |
+| Ç4 | Formda plan/yıl seçimi var ↔ "sadece sınıf seçilsin, plan otomatik" | ↔ istek 2 | ✅ 2.5: yıl ve plan seçimi kalktı, plan sınıftan gelir (`2b63397`) |
 | Ç5 | "Bölümün eğitim dili" alanı ↔ "Word'de karşılığı olmayan alanlar çıkarılsın" | ↔ istek 2 | ✅ Alan formdan kalktı (`0679fce`) |
 | Ç6 | Geçiş türleri sabit (enum + DB CHECK) ↔ "Ayarlar'dan dinamik eklensin" | V5 ↔ istek 2 | ✅ Karar (S11): türler Ayarlar'dan eklenir (1.5) |
 | Ç7 | DGS = 5. dönem kesin değil | `eslestirme-kurallari.md` Teyit | Açık soru |
@@ -1049,6 +1052,9 @@ komisyon) birlikte yazılır. Biçim: **Given / When / Then**.
 - *When* geçiş türü "DGS" seçilir
 - *Then* sınıf alanı kendiliğinden "3. Sınıf / 5. Dönem" olur ve altta "Öğrenci 20XX-20XX ders planına tabi olacaktır"
   salt okunur yazısı çıkar
+- ✅ `2b63397` test sitesinde ve `placement.test.ts` (`defaultChoice`). Diğer türlerde varsayılan 1. sınıf
+  1. dönem. Seçilen sınıf öneriden farklıysa kutu ve Yerleşim bölümü kırmızı yazar, "Önerilen sınıfı seç" düğmesi çıkar;
+  kayıt engellenmez (S3, `e8608eb`)
 
 **AC-04: Canlı toplam**
 - *Given* 3 sayılan dersli bir kayıt, toplam 28 kredi, öneri 1. sınıf

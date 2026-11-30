@@ -1,6 +1,6 @@
 # Durum raporu: 28 Kasım istekleri
 
-Son güncelleme: 29 Kasım 2026. Dal: `feature/requirements-update`.
+Son güncelleme: 30 Kasım 2026. Dal: `feature/requirements-update`.
 
 Bu dosya tek yerde özetler: ne yapıldı, ne kaldı, hangi sorular cevap bekliyor ve hangi küçük işler sonraya
 bırakıldı. Ayrıntılar başka belgelerde:
@@ -14,9 +14,9 @@ Yol haritasında 32 adım var.
 
 | Durum | Sayı | Adımlar |
 |---|---|---|
-| ✅ Bitti ve test sitesinde denendi | 10 | 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.6 |
+| ✅ Bitti ve test sitesinde denendi | 11 | 0.1, 0.2, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6 |
 | 🔶 Yarım | 2 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, S10, sonraya) |
-| ⬜ Başlanmadı | 20 | 0.3, 0.4, 0.5, 1.6, 2.4, 2.5, 3.1–3.6, 4.1–4.3, 5.1–5.5 |
+| ⬜ Başlanmadı | 19 | 0.3, 0.4, 0.5, 1.6, 2.4, 3.1–3.6, 4.1–4.3, 5.1–5.5 |
 
 Çalışma şekli:
 - Her ekran test sitesinde (frontend 5176, backend 8081, test veritabanı `intibak_sistemi_test`) baştan sona denenir.
@@ -103,6 +103,23 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 - Veritabanına yeni tablo eklendi (V21, `transfer_type`). Kayıtlar türe bağlandı, eski metin sütunu kalktı. Ana
   veritabanına bu dal çalışan siteye alındığında eklenir; oradaki tek kayıt (Yatay geçiş) yeni türüne bağlanır.
 
+### 2.5 Sınıf seçimi ve otomatik ders planı ✅
+- Formda eğitim yılı ve "Yalova ders planı" seçimi kalktı. Üstte "Yerleşeceği sınıf / dönem" kutusu var; üç seçenek:
+  1. sınıf 1. dönem, 2. sınıf 3. dönem, 3. sınıf 5. dönem.
+- Geçiş türü seçilince sınıf kendiliğinden gelir: sabit sınıflı türde (DGS) kendi sınıfı, diğerlerinde 1. sınıf
+  1. dönem.
+- Ders planı seçilen sınıftan otomatik gelir ve "Öğrenci 20XX-20XX ders planına tabi olacaktır" diye yazılır. Plan
+  yılı = kaydın yılı - (sınıf - 1). O yılın planı yoksa ondan önceki en yakın plan alınır ve bu yazılır; hiç plan yoksa
+  kırmızı yazıyla Ayarlar > Ders Planları'na yönlendirilir.
+- Kaydedilmiş bir kayıt kendi planıyla açılır. Planı şu an seçilecek plandan farklıysa "Güncel planı kullan" düğmesi
+  çıkar.
+- Seçilen sınıf krediye göre önerilenden farklıysa (S3) sınıf kutusu ve Yerleşim bölümü kırmızı yazar ve "Önerilen
+  sınıfı seç" düğmesi çıkar. Kayıt engellenmez; karar komisyonundur.
+- Ayarlar > Kayıt Türleri'nde sabit sınıf da aynı üç seçenekle sınırlandı; sunucu da başkasını kabul etmiyor. Hazır
+  türlerden sadece DGS sabit (3. sınıf 5. dönem), migration gerekmedi.
+- Sınıf değiştirilince plan değişir ama daha önce eşleştirilmiş Yalova dersleri satırlarda kalır; kontrolü
+  komisyondadır. Eşleştirme ekranı 3.x'te yeniden yapılacak.
+
 ### 2.6 Kaydedilen notların korunması ve Word kilidi ✅
 - Kayıt tekrar kaydedilirken notu etkileyen bilgiler (not, kredi, not tablosu, eşleştirme, "sayıldı", geçiş türü)
   değişmediyse saklanan notlar ve sınıf aynen kalır. Sadece adı düzeltmek notu değiştirmez.
@@ -137,7 +154,6 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 | 0.5 | Bütün ekranlar için ortak uyarı yapısı; bozuk JSON ve tarih için Türkçe hata mesajı | Sırası gelmedi |
 | 1.6 | Üniversite / fakülte / bölüm listesi | Sırası gelmedi; kaynak: açık kaynak, ör. YÖK Atlas (S4) |
 | 2.4 | Üniversite / fakülte / bölüm yazarak aranır | 1.6'ya bağlı |
-| 2.5 | Yıl ve plan seçimi kalkar, sınıf seçilir, plan otomatik gelir; seçilen sınıf öneriden farklıysa kırmızı uyarı (S3) | Sırası gelmedi |
 | 3.1–3.4 | Eşleştirme ekranının Word formu gibi karşılıklı satırlarla yeniden yapılması, otomatik tamamlama, onay tiki, üstte sabit kredi/sınıf paneli | Sırası gelmedi (en büyük iş) |
 | 3.5 | Kredi uyumu: karşı dersin kredisi yarısından azsa satır kırmızı (S1 geçici); engellenmez, karar komisyonda (S2) | Sırası gelmedi |
 | 3.6 | Eşleştirme kuralları ve not çevirme testleri | Sırası gelmedi |
@@ -192,6 +208,8 @@ Cevaplananlar:
 | A14 | UP-21, LEN-15, IT-10 test sitesinde dosya yüklenerek denenmedi (birim testleri var) | 0.3 |
 | A15 | Hazırlık ve bölüm dili formdan ve hesaptan kalktı ama veritabanı kolonları ve API alanları duruyor | Sonra migration ile silinir |
 | A16 | Ad-soyad, üniversite, fakülte / bölüm karakter sınırları (LEN-01…03) test sitesinde denenmedi | 0.3 |
+| A17 | Formda üç sınıf seçeneği var ama sunucu komisyon kararında 1–4. sınıfı kabul ediyor (eski kayıtlar için). 4. sınıf hiç seçilmeyecekse sunucu da sınırlanır | PL-08 sorusuyla birlikte |
+| A18 | Sınıf değişince plan değişiyor ama eski plandan eşleştirilmiş Yalova dersleri satırlarda kalıyor | 3.x eşleştirme ekranında |
 
 ## Sıradaki işler
 
@@ -200,6 +218,6 @@ Sırayla:
 2. 4.x (genel arayüz).
 3. 0.3–0.5 (altyapı).
 4. 5.x (sunum ve tez).
-5. Sonraya bırakılan sorular (S5, S8, S9, S10) ve açık kalanlar (A1–A15).
+5. Sonraya bırakılan sorular (S5, S8, S9, S10) ve açık kalanlar (A1–A18).
 
 Sorular cevaplandıkça bekleyen adımlar araya alınır.
