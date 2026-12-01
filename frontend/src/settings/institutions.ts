@@ -29,6 +29,14 @@ export function findUniversity(list: University[], typed: string): University | 
   return list.find((u) => key(u.name) === k) ?? null
 }
 
+/**
+ * "Geldiği üniversite" değişince "Fakülte / Bölüm" kutusunun yeni değeri: üniversite gerçekten değiştiyse boş (eski
+ * üniversitenin bölümü kalmasın), sadece harf / boşluk farkıysa olduğu gibi.
+ */
+export function departmentAfter(oldUniversity: string, newUniversity: string, facultyDepartment: string): string {
+  return key(oldUniversity) === key(newUniversity) ? facultyDepartment : ''
+}
+
 /** "Fakülte / Bölüm" kutusunun seçenekleri: "MÜHENDİSLİK FAKÜLTESİ / Bilgisayar Mühendisliği" ve düzeyi. */
 export type DepartmentOption = { label: string; levels: string }
 

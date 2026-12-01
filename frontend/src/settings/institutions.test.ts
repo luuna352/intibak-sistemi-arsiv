@@ -1,6 +1,7 @@
 // Formdaki "Geldiği üniversite" önerileri (2.4).
 import { describe, expect, it } from 'vitest'
 import {
+  departmentAfter,
   departmentOptions,
   findUniversity,
   suggestDepartments,
@@ -59,5 +60,14 @@ describe('findUniversity / departmentOptions / suggestDepartments', () => {
     expect(suggestDepartments(labels, 'muhendislik fakultesi / bil')).toEqual([labels[0]])
     expect(suggestDepartments(labels, 'mühendisliği')).toEqual([])
     expect(suggestDepartments(labels, ' ')).toEqual([])
+  })
+})
+
+describe('departmentAfter', () => {
+  it('üniversite değişince bölüm boşalır, sadece harf / boşluk farkında kalır', () => {
+    const dept = 'MÜHENDİSLİK FAKÜLTESİ / Bilgisayar Mühendisliği'
+    expect(departmentAfter('YALOVA ÜNİVERSİTESİ', 'ORDU ÜNİVERSİTESİ', dept)).toBe('')
+    expect(departmentAfter('YALOVA ÜNİVERSİTESİ', 'YALOVA ÜNİVERSİTES', dept)).toBe('')
+    expect(departmentAfter('YALOVA ÜNİVERSİTESİ', 'Yalova  Üniversitesi ', dept)).toBe(dept)
   })
 })

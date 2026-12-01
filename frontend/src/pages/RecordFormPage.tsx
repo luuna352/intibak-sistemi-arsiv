@@ -56,6 +56,7 @@ import {
 } from '../records/studentInfo'
 import { useActiveYear } from '../settings/activeYear'
 import {
+  departmentAfter,
   departmentOptions,
   findUniversity,
   suggestDepartments,
@@ -627,7 +628,9 @@ export default function RecordFormPage() {
             options={universityNames} suggest={suggestUniversities}
             onChange={(text) => {
               setEdited(true)
-              setForm((f) => ({ ...f, university: text }))
+              // Üniversite değişince eski üniversitenin bölümü kutuda kalmaz.
+              setForm((f) => ({ ...f, university: text, facultyDepartment: departmentAfter(f.university, text,
+                f.facultyDepartment) }))
             }}
             onBlur={touch('university')} error={!!shownError('university')} helperText={shownError('university')}
             disabled={readOnly} />

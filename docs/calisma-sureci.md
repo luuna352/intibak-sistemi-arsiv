@@ -28,7 +28,7 @@ Son güncelleme: 2 Aralık 2026.
   ile birleştirilmedi.
 - **Bitti:** 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.6, 1.7, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1, 5.4. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor), 5.2 (DBeaver / pgAdmin kurulunca ekranda deneme).
 - **Teslim:** 28–30 Aralık 2026 civarı. 1 Aralık itibarıyla yaklaşık 4 hafta var; kalan işin haftalık planı onay bekliyor.
-- **Testler:** backend 245 (21'i gerçek PostgreSQL ile, Docker gerekir), frontend 186 test geçiyor; lint ve tip kontrolü temiz.
+- **Testler:** backend 245 (21'i gerçek PostgreSQL ile, Docker gerekir), frontend 187 test geçiyor; lint ve tip kontrolü temiz.
   GitHub Actions (CI) her push'ta hepsini çalıştırıyor; son çalışma yeşil.
 - **Veritabanı:** Flyway V1–V25 (V25: üniversite / fakülte / bölüm listesi). Test veritabanında V25'e kadar uygulandı.
   Asıl veritabanı V19'da duruyor; V20–V25 dal birleştirilince eklenir.
@@ -523,3 +523,6 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
 - **2 Aralık 2026 (2.4 bitti):** "Fakülte / Bölüm" de aynı şekilde: üniversite listedeyse onun fakülte / bölümleri
   ("MÜHENDİSLİK FAKÜLTESİ / Bilgisayar Mühendisliği", altında Lisans / Ön lisans) fakülte ya da bölüm adının baş
   harflerine göre öneriliyor; üniversite listede yoksa öneri yok, yazılan kabul. Test sitesinde denendi, kayıt açılmadı.
+- **2 Aralık 2026 (2.4 ek):** Üniversite değişince "Fakülte / Bölüm" kutusu boşalıyor (eski üniversitenin bölümü
+  kalmasın); sadece harf / boşluk farkında boşalmıyor. Test sitesinde Ordu → Beslenme ve Diyetetik seçilip üniversite
+  Yalova yapılınca kutu boşaldı, Yalova'da öneri çıkmadı.
