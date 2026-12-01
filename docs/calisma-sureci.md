@@ -4,8 +4,10 @@ Bu belge iki iş görür:
 1. Proje raporu için kaynak: ne yapıldı, hangi sırayla, hangi kararla, denerken neler çıktı.
 2. Yeni bir sohbete (ya da projeye yeni katılan birine) devir notu: okuyan, işin tam ortasından devam edebilmeli.
 
-Her iş bittiğinde güncellenir: "Şu anki durum" bölümü yenilenir, "Günlük"e bir kayıt eklenir. Ayrıntılı test
-sonuçları `docs/testing/test-plan.md`'de, adımlar `docs/roadmap.md`'de, kısa özet `docs/durum-raporu.md`'dedir.
+Bir adım (yol haritası adımı ya da düzeltme) bitince güncellenir: "Şu anki durum" yenilenir, "Günlük"e kısa bir
+kayıt eklenir; mümkünse kodla aynı commit'te. Ayrıntılı test sonuçları `docs/testing/test-plan.md`'de, adımlar
+`docs/roadmap.md`'de. `docs/durum-raporu.md` ve `docs/testing/test-raporu.md` sadece bir aşama bitince (haftada bir)
+güncellenir. Belgede yazan sayılar ve durumlar hafızadan değil, dosyadan ya da komut çıktısından okunarak yazılır.
 
 Son güncelleme: 1 Aralık 2026.
 
@@ -32,7 +34,10 @@ Son güncelleme: 1 Aralık 2026.
   dal birleştirilince eklenir.
 - **Test kalite analizi:** `docs/testing/test-kalite-analizi.md` (1 Aralık). Kod ve test değiştirilmedi; öneriler
   (bölüm 10) onay bekliyor. Öneri 1 (kaydın tamamı gerçek veritabanında) yapıldı: `345e4d4`.
-- **Sıradaki iş:** kullanıcının cevabı bekleniyor: 5.3 (tez bölümü) içerik için, 5.5 (E2E) Playwright indirmesi için, 5.2'nin ekranlı denemesi DBeaver / pgAdmin kurulumu için. Test raporu `docs/testing/test-raporu.md`'de, veritabanı belgesi `docs/veritabani-baglanti.md`'de, sunum rehberi `docs/sunum-rehberi.md`'de; 1.6 ve 2.4 üniversite listesinin kaynağını (S4) bekliyor. Kullanıcı 1 Aralık'ta "sorun çıkmadığı sürece tüm adımları devam ettir" dedi:
+- **Sıradaki iş:** danışmanla görüşülecek karar soruları kullanıcıya listelendi (1 Aralık; S1, S8, S9, S15, karar
+  bekleyen testler, 4 haftalık plan). 1.6 ve 2.4 (üniversite listesi) bir soruya bağlı değil: S4 cevaplı (YÖK Atlas gibi
+  açık kaynak); listeyi indirmek için kullanıcının izni gerekir. Test raporu `docs/testing/test-raporu.md`'de,
+  veritabanı belgesi `docs/veritabani-baglanti.md`'de, sunum rehberi `docs/sunum-rehberi.md`'de. Kullanıcı 1 Aralık'ta "sorun çıkmadığı sürece tüm adımları devam ettir" dedi:
   adımlar onay beklemeden sırayla yapılır; karar gerektiren bir şey çıkarsa atlanıp not edilir ve sorulur.
 - **Test veritabanının ders planları:** 1 Aralık'ta asıl sitedeki üç plan (2021, 2022, 2025; içerikleri ve BSM800
   dahil) test veritabanına kopyalandı, asıl siteyle birebir aynı (plan numaraları da aynı: 4, 5, 6). Kopyadan önceki
@@ -135,6 +140,8 @@ Asıl veritabanında sadece okuma yapılır (karşılaştırma için `select`). 
 - **Push sadece `origin`'e** yapılır. Commit mesajları İngilizce, Conventional Commit; yapay zekâ ortak yazar satırı
   eklenmez.
 - **Dosya indirmeden önce sorulur.** Güvenlik ayarları değiştirilmez.
+- **Belge yükü hafif tutulur (1 Aralık).** Teslim 28–30 Aralık; belgeler adım bitince, kısa ve mümkünse kodla aynı
+  commit'te güncellenir. Durum raporu ve test raporu haftada bir. Aynı sayı birden çok belgeye kopyalanmaz.
 - **Adım numarası tek başına yazılmaz.** Kullanıcıya bir adım, soru ya da açık kalan anlatılırken numaranın yanına ne
   olduğu yazılır: "5.5" değil, "5.5 (Word çıktısı testleri ve ana akışın uçtan uca testi)".
 - **Uzun vadeli sıra:** önce elle giriş kusursuz olur (adım 1–5), sonra yerel yapay zekâ ile transkript okuma
@@ -318,7 +325,7 @@ Kararların tam listesi `docs/roadmap.md` "Cevaplanan sorular"dadır. Burada ger
 ## 7. Açık kalanlar ve sonraki işler
 
 - **Sıradaki adımlar:** 5.3 (tez bölümü), 5.5 (Word ve E2E testleri), 5.2'nin ekranlı denemesi, 1.6 ve 2.4
-  (üniversite listesi, S4 bekliyor).
+  (üniversite listesi; S4 cevaplı, liste indirmesi için izin gerekir).
 - **Karar bekleyen testler:** `docs/testing/test-raporu.md` bölüm 5 (PT1-05, CB-06/07, NM-08…10, DP-09, ST-12, SEC-03).
 - **Cevap bekleyen sorular:** S1 (kredi oranı), S8 (BL, YT, M, YZ, BZ notları), S9 (aynı planda aynı kod), S15 (sınıf
   hesabı), S5 (kitap atıfları).
@@ -491,3 +498,7 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   (ilk commit 21 Kasım, 172 commit); 28 Kasım'dan beri 25 adım bitti, ama 108 commit'in 48'i sadece belge
   güncellemesi. Kullanıcı teslimin 28–30 Aralık civarı olduğunu söyledi; "Şu anki durum"a yazıldı. Kalan iş için
   4 haftalık plan önerildi (onay bekliyor); belge güncellemelerini sadeleştirme sorusu da cevap bekliyor.
+- **1 Aralık 2026 (belge yükü):** Kullanıcı belge yükünün azaltılmasını onayladı. Yeni kural: belgeler adım bitince
+  ve kısa güncellenir, durum raporu ve test raporu haftada bir; sayılar dosyadan okunur. Danışmanla görüşülecek karar
+  soruları kullanıcıya listelendi. Düzeltme: 1.6 / 2.4 S4'ü beklemiyor (S4 cevaplı); sadece liste indirmesi için izin
+  gerekir.
