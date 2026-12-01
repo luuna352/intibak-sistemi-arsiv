@@ -24,12 +24,12 @@ Son güncelleme: 1 Aralık 2026.
 ### Şu anki durum (1 Aralık 2026)
 - **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `f2ef1ce`). Asıl site
   ile birleştirilmedi.
-- **Bitti:** 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor), 5.2 (DBeaver / pgAdmin kurulunca ekranda deneme).
+- **Bitti:** 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1, 5.4. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor), 5.2 (DBeaver / pgAdmin kurulunca ekranda deneme).
 - **Testler:** backend 222 (11'i gerçek PostgreSQL ile, Docker gerekir), frontend 175 test geçiyor; lint ve tip kontrolü temiz.
   GitHub Actions (CI) her push'ta hepsini çalıştırıyor; son çalışma yeşil.
 - **Veritabanı:** Flyway V1–V24. Test veritabanında V24'e kadar uygulandı. Asıl veritabanı V19'da duruyor; V20–V24
   dal birleştirilince eklenir.
-- **Sıradaki iş:** 5.4 (sunum rehberi; karar gerektirmiyor). 5.3 (tez bölümü) içerik için, 5.5 (E2E) Playwright indirmesi için kullanıcıya soruluyor. Test raporu `docs/testing/test-raporu.md`'de, veritabanı belgesi `docs/veritabani-baglanti.md`'de; 1.6 ve 2.4 üniversite listesinin kaynağını (S4) bekliyor. Kullanıcı 1 Aralık'ta "sorun çıkmadığı sürece tüm adımları devam ettir" dedi:
+- **Sıradaki iş:** kullanıcının cevabı bekleniyor: 5.3 (tez bölümü) içerik için, 5.5 (E2E) Playwright indirmesi için, 5.2'nin ekranlı denemesi DBeaver / pgAdmin kurulumu için. Test raporu `docs/testing/test-raporu.md`'de, veritabanı belgesi `docs/veritabani-baglanti.md`'de, sunum rehberi `docs/sunum-rehberi.md`'de; 1.6 ve 2.4 üniversite listesinin kaynağını (S4) bekliyor. Kullanıcı 1 Aralık'ta "sorun çıkmadığı sürece tüm adımları devam ettir" dedi:
   adımlar onay beklemeden sırayla yapılır; karar gerektiren bir şey çıkarsa atlanıp not edilir ve sorulur.
 - **Test veritabanının ders planları:** 1 Aralık'ta asıl sitedeki üç plan (2021, 2022, 2025; içerikleri ve BSM800
   dahil) test veritabanına kopyalandı, asıl siteyle birebir aynı (plan numaraları da aynı: 4, 5, 6). Kopyadan önceki
@@ -223,6 +223,10 @@ Asıl veritabanında sadece okuma yapılır (karşılaştırma için `select`). 
 - `.github/workflows/ci.yml` (`e6afc03`): her push'ta backend ve frontend testleri GitHub'da çalışıyor.
 - İlk çalışma Word'deki "büyük harf" yazının Türkçe olmayan bilgisayarda yanlış okunmasını yakaladı (`f496f0a`, `ba7ab3f`).
 
+### 1 Aralık: Sunum rehberi (adım 5.4)
+- `docs/sunum-rehberi.md` (`96353cd`): renk, sorgu, kural, kütüphane ve Word şablonunun yerleri; test sitesinde renk
+  değiştirme denendi.
+
 ### 1 Aralık: Veritabanına bağlanma belgesi (adım 5.2, yarım)
 - `docs/veritabani-baglanti.md` (`787b2df`): DBeaver / pgAdmin adımları, salt okunur bağlantı, sunum sorguları,
   yedek alma ve geri yükleme. Test veritabanında denendi; araçlar kurulu olmadığı için ekranlı deneme kaldı.
@@ -299,7 +303,7 @@ Kararların tam listesi `docs/roadmap.md` "Cevaplanan sorular"dadır. Burada ger
 
 ## 7. Açık kalanlar ve sonraki işler
 
-- **Sıradaki adımlar:** 5.3–5.5 (tez bölümü, sunum rehberi, Word ve E2E testleri), 5.2'nin ekranlı denemesi, 1.6 ve 2.4
+- **Sıradaki adımlar:** 5.3 (tez bölümü), 5.5 (Word ve E2E testleri), 5.2'nin ekranlı denemesi, 1.6 ve 2.4
   (üniversite listesi, S4 bekliyor).
 - **Karar bekleyen testler:** `docs/testing/test-raporu.md` bölüm 5 (PT1-05, CB-06/07, NM-08…10, DP-09, ST-12, SEC-03).
 - **Cevap bekleyen sorular:** S1 (kredi oranı), S8 (BL, YT, M, YZ, BZ notları), S9 (aynı planda aynı kod), S15 (sınıf
@@ -443,3 +447,8 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   birebir tuttu (3 plan, 466 ders, 33 not satırı, 4 kullanıcı, 5 kayıt türü, 24 migration), geçici veritabanı ve
   yedek silindi. Asıl veritabanına dokunulmadı. DBeaver ve pgAdmin kurulu değil (kurulum indirme ister); ekranlı
   deneme kaldığı için 5.2 yarım. Sırada 5.4 (sunum rehberi).
+- **1 Aralık 2026 (5.4):** Sunum rehberi yazıldı (`docs/sunum-rehberi.md`, `96353cd`; README'den bağlantı verildi).
+  Rehberdeki satır numaraları ve adlar kodla karşılaştırıldı. Test sitesinde denendi: `theme.ts`'deki ana renk geçici
+  olarak yeşil yapıldı, giriş düğmesi sayfa yenilenmeden yeşile döndü (rgb 46,125,50); dosya geri alındı, düğme yine
+  mavi (rgb 58,138,191). Asıl siteye dokunulmadı. Kalan adımlar kullanıcıya soruluyor: 5.3 (tez bölümünün içeriği),
+  5.5 (Playwright indirmesi), 5.2'nin ekranlı denemesi (DBeaver / pgAdmin kurulumu), 1.6 / 2.4 (S4).
