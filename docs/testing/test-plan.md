@@ -385,7 +385,7 @@ veritabanında denendi. "İlk" sütunu ilk denemenin sonucu, "Son" sütunu düze
 | AY-04 | API: `2026.5`, `2026.0` | 400 | ❌ 2026 kaydedildi | ✅ `f09da30` | `ActiveYearControllerTest.nonIntegerYearIsRejected` |
 | AY-05 | API: `"2026"` (metin) | 400 | ❌ 2026 kaydedildi | ✅ `f09da30` | aynı test |
 | AY-06 | API: `2e3` | 400 | ❌ 2000 kaydedildi | ✅ `f09da30` | aynı test |
-| AY-07 | API: `"abc"`, 99999999999, bozuk JSON, boş gövde | 400 ve Türkçe mesaj | ❌ 400, İngilizce genel hata | ❌ 400 ama mesaj yok; yol haritası 0.5 | ✅ `733ec30` "abc" → tam sayı olmalı, 99999999999 → sayı çok büyük, bozuk JSON → "İstek okunamadı", boş gövde → "İstek boş geldi" · `ApiErrorsTest`; test sitesinde |
+| AY-07 | API: `"abc"`, 99999999999, bozuk JSON, boş gövde | 400 ve Türkçe mesaj | ❌ 400, İngilizce genel hata | ✅ `733ec30` "abc" → tam sayı olmalı, 99999999999 → sayı çok büyük, bozuk JSON → "İstek okunamadı", boş gövde → "İstek boş geldi"; test sitesinde | `ApiErrorsTest` |
 | AY-08 | API: CSRF token'sız, girişsiz | Reddedilir | ✅ 403 | ✅ 403 | elle |
 | AY-09 | Ekran: kutuyu boşaltmak | Anında kırmızı, "Yıl girilmeli"; önizleme yok, düğme pasif | ❌ uyarı yok | ✅ `8686fa4` | `activeYear.test.ts` |
 | AY-10 | Ekran: 1999, -5, 20266 | Anında kırmızı, "2000 ile 2100 arasında olmalı" | ❌ önizleme "-5--4", "20266-20267" | ✅ `8686fa4` | `activeYear.test.ts` |
@@ -395,7 +395,7 @@ veritabanında denendi. "İlk" sütunu ilk denemenin sonucu, "Son" sütunu düze
 | AY-14 | Ekran: `2e3` | Kabul edilmez | ❌ önizleme "2-3" | ✅ `8686fa4` "Tam sayı olmalı" | `activeYear.test.ts` |
 | AY-15 | Ekran: Enter | Kaydeder; düğmenin adı "Güncelle" | ❌ hiçbir şey olmuyordu | ✅ `8147c19` | `ActiveYearPage.test.tsx` |
 | AY-16 | Ekran: kaydettikten sonra üst çubuk | Yenilemeden güncellenir | ✅ | ✅ | elle |
-| AY-17 | Ekran: kaydetmeden başka sayfaya geçmek | Uyarı | ⚠️ uyarısız | ⚠️ istek listesinde yok, yapılmadı | |
+| AY-17 | Ekran: kaydetmeden başka sayfaya geçmek | Uyarı | ⚠️ uyarısız | ✅ `f2ef1ce` "Değişiklikler kaybolacak, emin misiniz?" (0.5'teki ortak uyarı; A2 kapandı) | `unsaved.test.tsx` |
 | AY-18 | Ekran: sınıf → plan tablosu | 3 sütun (Sınıf / Başlama yılı / Kullanılacak plan), sistemde olan plan; plan yoksa "Plan yok" | ❌ 2 sütun, olmayan planı gösteriyordu | ✅ `1ad7fd7` | `ActiveYearServiceTest.classUsesItsOwnPlanOrTheNearestOlderOneOrNone` |
 | AY-19 | Ekran: yıl yüklenirken | Önizleme yok, düğme pasif | ❌ önizleme "0-1", düğme aktif (tekrar testte bulundu) | ✅ `235769d` | `ActiveYearPage.test.tsx` |
 
@@ -414,9 +414,9 @@ yapıldıktan sonraki durumdur.
 | KU-04 | API: 200 / 201 / 10 000 karakter | Kabul / 400 / 400 | ✅ | ✅ |
 | KU-05 | API: 198 harf + baş ve sonda 2'şer boşluk | Kırpılınca 198, kabul | ⚠️ 400: sınır kırpmadan önce sayılıyor | ⚠️ API hâlâ 400; ekran adı kırparak gönderdiği için ekrandan olmuyor (A7) |
 | KU-06 | API: `<b>…</b><script>…</script>`, `' OR 1=1 --` | Düz metin olarak saklanır | ✅ | ✅ |
-| KU-07 | API: rol `ADMIN`, rol `uye_2` (API-16) | 400 ve Türkçe mesaj | ❌ 400, mesaj yok (A1 → 0.5) | ❌ A1 → 0.5 |
+| KU-07 | API: rol `ADMIN`, rol `uye_2` (API-16) | 400 ve Türkçe mesaj | ❌ 400, mesaj yok (A1 → 0.5) | ✅ `733ec30` 400 "Adresteki "role" değeri geçersiz." (ADMIN ve uye_2), test sitesinde; ad değişmedi |
 | KU-08 | API: `{"displayName": 123}` | 400 | ⚠️ "123" olarak kaydediliyor | ⚠️ istek dışı (A7) |
-| KU-09 | API: bozuk JSON | 400 ve Türkçe mesaj | ❌ 400, mesaj yok (A1 → 0.5) | ❌ A1 → 0.5 |
+| KU-09 | API: bozuk JSON | 400 ve Türkçe mesaj | ❌ 400, mesaj yok (A1 → 0.5) | ✅ `733ec30` yarım JSON 400 ""Görünen ad" geçersiz.", boş gövde 400 "İstek boş geldi", test sitesinde; ad değişmedi |
 | KU-10 | API: CSRF token'sız, girişsiz | Reddedilir | ✅ 403 (A5) | ✅ 403 (A5) |
 | KU-11 | API: iki role aynı ad ("Üye 1") | Karar: S6 | Kabul ediliyor | ✅ `e2bef15` 400 "Bu görünen ad başka bir rolde kullanılıyor (Üye 1)."; harf ve boşluk farkı sayılmaz · `UserServiceTest` |
 | KU-12 | API: şifresi olmayan hesabı sıfırlama | 204, durum değişmez | ✅ | ✅ |
@@ -764,7 +764,7 @@ Hedef: `MatchCalculator` ve `TcNo` için mutation score ≥ %85. `pitest-maven` 
 | IT-08 | Aynı TC'li iki kayıt | `same-student` ikisini de döner, iptal edilmiş olan da görünür mü? | ❓ | ⬜ |
 | IT-09 | Plan çözümü: aktif yıl 2026, 3. sınıf (2024 planı yok) | En yakın eski plan | | ✅ `2b63397` test sitesinde (planlar 2021 ve 2025): 3. sınıf → 2021 planı, "2024-2025 planı yüklenmemiş" bilgisiyle; 2. sınıf → 2025 tam eşleşme; 2020 yılı kaydında plan yok, kırmızı yazı · `placement.test.ts` (`planStartYear`) |
 | IT-10 | Excel tekrar yüklenince | Ders içerikleri kod + ada göre korunur | | ⬜ |
-| IT-11 | `status-counts` | 0 olan durumlar da listelenir | | ⬜ |
+| IT-15 | `status-counts` | 0 olan durumlar da listelenir | | ⬜ |
 
 ### 6.4 Concurrency testleri
 
@@ -892,7 +892,7 @@ Element'ler `getByRole`, `getByLabelText` ile bulunur (`getByTestId` son çare).
 | FE-C-14 | MatchBoard | "Sayılır" tiki komisyon dokunana kadar sistemin önerisini izler, dokununca izlemez | 3.3 | ✅ `66e8428` MatchBoard.test, records.test; test sitesinde Türk Dili 1 → TDB101: not 40 (FD) → tik boşaldı, 85 → tik geldi, tike tıklayıp not 90 yapılınca tik boş kaldı |
 | FE-C-15 | MatchBoard | Uyarı ve eksik bilgi farklı görünür (uyarı engellemez, eksik bilgi engeller) | ✅ `00d9204` MatchBoard.test |
 | FE-C-16 | Not tabloları | Kaydetmeden başka tabloya geçince "Değişiklikler kaybolacak" uyarısı | İstek 5 | ✅ (GT-17, GT-18); `f2ef1ce` menüden başka sayfaya, geri tuşu, Çıkış yap'ta da soruluyor (A9), bütün ekranlarda · `unsaved.test`, `GradeTablesPage.test`; test sitesinde: not tablosu, kayıt formu (boş formda sormuyor, kaydedince sormadan kaydın adresine geçiyor) |
-| FE-C-31 | Bütün ekranlar | Hata varken Kaydet / Güncelle'ye basınca hiçbir şey gönderilmez; üstte hataların listesi çıkar, maddeye basınca o kutuya gidilir | 0.5 | ✅ `170757a` · `ErrorSummary.test`, sayfa testleri; test sitesinde: aktif yıl "2026.5", yeni formda boş alanlar + eksi kredi (7 madde, tıklayınca kredi kutusuna gidildi, kayıt oluşmadı) |
+| FE-C-33 | Bütün ekranlar | Hata varken Kaydet / Güncelle'ye basınca hiçbir şey gönderilmez; üstte hataların listesi çıkar, maddeye basınca o kutuya gidilir | 0.5 | ✅ `170757a` · `ErrorSummary.test`, sayfa testleri; test sitesinde: aktif yıl "2026.5", yeni formda boş alanlar + eksi kredi (7 madde, tıklayınca kredi kutusuna gidildi, kayıt oluşmadı) |
 | FE-C-17 | Not tabloları | Aralık kutusuna harf yazılamaz | İstek 5 | ✅ anında kırmızı uyarı, kaydedilmez (GT-15) |
 | FE-C-18 | Ders planları | `bsm` yazınca `BSM` olur | İstek 3 | ✅ (DP-03) |
 | FE-C-19 | Ders planları | 1. sınıf planına ders eklerken sadece 1–2. dönem seçilebilir | İstek 3 | ✅ (DP-05, DP-06) |
