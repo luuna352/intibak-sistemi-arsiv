@@ -25,6 +25,7 @@ Son güncelleme: 1 Aralık 2026.
 - **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `f2ef1ce`). Asıl site
   ile birleştirilmedi.
 - **Bitti:** 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1, 5.4. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor), 5.2 (DBeaver / pgAdmin kurulunca ekranda deneme).
+- **Teslim:** 28–30 Aralık 2026 civarı. 1 Aralık itibarıyla yaklaşık 4 hafta var; kalan işin haftalık planı onay bekliyor.
 - **Testler:** backend 225 (14'ü gerçek PostgreSQL ile, Docker gerekir), frontend 175 test geçiyor; lint ve tip kontrolü temiz.
   GitHub Actions (CI) her push'ta hepsini çalıştırıyor; son çalışma yeşil.
 - **Veritabanı:** Flyway V1–V24. Test veritabanında V24'e kadar uygulandı. Asıl veritabanı V19'da duruyor; V20–V24
@@ -486,3 +487,7 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   Üniversitesi" beklentisi yanlıştı (şablonda öğrenci bilgileri büyük harf biçimli), test ders satırlarını kontrol
   edecek şekilde düzeltildi. Backend 225 test geçiyor. Test planında IT-01, IT-02 ✅; IT-07 zaten
   `RecordConcurrencyTest`'te sınanıyordu, işaretlendi. IT-03 (silinen dersin satırdan da çıkması) açık kaldı.
+- **1 Aralık 2026 (teslim tarihi):** Kullanıcı projenin uzun sürüp sürmediğini sordu. Değerlendirme: proje 11 günlük
+  (ilk commit 21 Kasım, 172 commit); 28 Kasım'dan beri 25 adım bitti, ama 108 commit'in 48'i sadece belge
+  güncellemesi. Kullanıcı teslimin 28–30 Aralık civarı olduğunu söyledi; "Şu anki durum"a yazıldı. Kalan iş için
+  4 haftalık plan önerildi (onay bekliyor); belge güncellemelerini sadeleştirme sorusu da cevap bekliyor.
