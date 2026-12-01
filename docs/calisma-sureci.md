@@ -9,7 +9,7 @@ kayıt eklenir; mümkünse kodla aynı commit'te. Ayrıntılı test sonuçları 
 `docs/roadmap.md`'de. `docs/durum-raporu.md` ve `docs/testing/test-raporu.md` sadece bir aşama bitince (haftada bir)
 güncellenir. Belgede yazan sayılar ve durumlar hafızadan değil, dosyadan ya da komut çıktısından okunarak yazılır.
 
-Son güncelleme: 1 Aralık 2026.
+Son güncelleme: 2 Aralık 2026.
 
 ---
 
@@ -23,20 +23,20 @@ Son güncelleme: 1 Aralık 2026.
 5. `docs/eslestirme-kurallari.md`: eşleştirme kuralları (kural 1–7).
 6. `git log --oneline -20` (dal: `feature/requirements-update`).
 
-### Şu anki durum (1 Aralık 2026)
+### Şu anki durum (2 Aralık 2026)
 - **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `f2ef1ce`). Asıl site
   ile birleştirilmedi.
-- **Bitti:** 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1, 5.4. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor), 5.2 (DBeaver / pgAdmin kurulunca ekranda deneme).
+- **Bitti:** 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.6, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1, 5.4. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor), 5.2 (DBeaver / pgAdmin kurulunca ekranda deneme).
 - **Teslim:** 28–30 Aralık 2026 civarı. 1 Aralık itibarıyla yaklaşık 4 hafta var; kalan işin haftalık planı onay bekliyor.
-- **Testler:** backend 238 (14'ü gerçek PostgreSQL ile, Docker gerekir), frontend 175 test geçiyor; lint ve tip kontrolü temiz.
+- **Testler:** backend 252 (28'i gerçek PostgreSQL ile, Docker gerekir), frontend 186 test geçiyor; lint ve tip kontrolü temiz.
   GitHub Actions (CI) her push'ta hepsini çalıştırıyor; son çalışma yeşil.
-- **Veritabanı:** Flyway V1–V24. Test veritabanında V24'e kadar uygulandı. Asıl veritabanı V19'da duruyor; V20–V24
-  dal birleştirilince eklenir.
+- **Veritabanı:** Flyway V1–V25 (V25: üniversite / fakülte / bölüm listesi). Test veritabanında V24'e kadar uygulandı;
+  V25 test sunucusu yeniden başlatılınca uygulanır. Asıl veritabanı V19'da duruyor; V20–V25 dal birleştirilince eklenir.
 - **Test kalite analizi:** `docs/testing/test-kalite-analizi.md` (1 Aralık). Kod ve test değiştirilmedi; öneriler
   (bölüm 10) onay bekliyor. Öneri 1 (kaydın tamamı gerçek veritabanında) yapıldı: `345e4d4`.
 - **Sıradaki iş:** danışmanla görüşülecek karar soruları kullanıcıya listelendi (1 Aralık; S1, S8, S9, S15, karar
-  bekleyen testler, 4 haftalık plan). 1.6 ve 2.4 (üniversite listesi) bir soruya bağlı değil: S4 cevaplı (YÖK Atlas gibi
-  açık kaynak); listeyi indirmek için kullanıcının izni gerekir. Test raporu `docs/testing/test-raporu.md`'de,
+  bekleyen testler, 4 haftalık plan). 1.6 (üniversite listesi) bitti; 2.4 (formda yazarken bu listeden öneri)
+  kullanıcının kararını bekliyor. Test raporu `docs/testing/test-raporu.md`'de,
   veritabanı belgesi `docs/veritabani-baglanti.md`'de, sunum rehberi `docs/sunum-rehberi.md`'de. Kullanıcı 1 Aralık'ta "sorun çıkmadığı sürece tüm adımları devam ettir" dedi:
   adımlar onay beklemeden sırayla yapılır; karar gerektiren bir şey çıkarsa atlanıp not edilir ve sorulur.
 - **Test veritabanının ders planları:** 1 Aralık'ta asıl sitedeki üç plan (2021, 2022, 2025; içerikleri ve BSM800
@@ -239,6 +239,10 @@ Asıl veritabanında sadece okuma yapılır (karşılaştırma için `select`). 
 - `RecordPersistenceTest` (`345e4d4`): dersler, eşleştirmeler, konular, not tablosu kaydedilip okunuyor ve
   değiştiriliyor; dolu kayıttan Word. Test planında IT-01, IT-02 (ve zaten sınanan IT-07) kapandı.
 
+### 2 Aralık: Üniversite / fakülte / bölüm listesi (adım 1.6)
+- YÖK Atlas'tan (2026 YKS kılavuzu) alınan liste V25 ile yüklendi; Ayarlar > Üniversiteler'de seçme, ekleme, ad
+  değiştirme, silme. Kayıtlar listeye bağlı değil.
+
 ### 1 Aralık: Test kalite analizi
 - `docs/testing/test-kalite-analizi.md`: testlerin türleri, kapsam (backend satır %90,8 / dal %80,4; frontend satır
   %58,2 / dal %53,5), mock'ların gizleyebileceği hatalar, eşleştirme kurallarında mutation denemesi (%96), sınanmayan
@@ -324,8 +328,8 @@ Kararların tam listesi `docs/roadmap.md` "Cevaplanan sorular"dadır. Burada ger
 
 ## 7. Açık kalanlar ve sonraki işler
 
-- **Sıradaki adımlar:** 5.3 (tez bölümü), 5.5 (Word ve E2E testleri), 5.2'nin ekranlı denemesi, 1.6 ve 2.4
-  (üniversite listesi; S4 cevaplı, liste indirmesi için izin gerekir).
+- **Sıradaki adımlar:** 5.3 (tez bölümü), 5.5 (Word ve E2E testleri), 5.2'nin ekranlı denemesi, 2.4 (formda üniversite
+  / fakülte / bölüm yazarken 1.6'daki listeden öneri).
 - **Karar bekleyen testler:** `docs/testing/test-raporu.md` bölüm 5 (PT1-05, CB-06/07, NM-08…10, DP-09, ST-12, SEC-03).
 - **Cevap bekleyen sorular:** S1 (kredi oranı), S8 (BL, YT, M, YZ, BZ notları), S9 (aynı planda aynı kod), S15 (sınıf
   hesabı), S5 (kitap atıfları).
@@ -507,3 +511,16 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   %98. Analizdeki bir tespit yanlıştı (354. satır "tam ortalama" açığı değil, davranışı değiştirmeyen bir değişiklik);
   raporda düzeltildi. Test planında CB-03'ün önceki ✅'i de yanlıştı (eşit kredili test), düzeltildi. Kapanan satırlar:
   LEN-01…09, LEN-16…18, SC-07…14, CB-03.
+- **2 Aralık 2026 (1.6):** Üniversite / fakülte / bölüm listesi. Kullanıcının izniyle YÖK Atlas'ın kılavuz araması
+  (2026 YKS, lisans ve ön lisans) indirildi: 21493 program satırı. Kararlar (onaylı): ön lisans da var (DGS ile gelen
+  öğrenci ön lisanstan gelir); burslu / İngilizce / ikinci öğretim gibi çeşitler tek bölüm (dil kayıtta ayrıca
+  seçiliyor); kayıttaki "Geldiği üniversite" ve "Fakülte / bölüm" metin olarak kalır, tablolara bağlanmaz. V25: 228
+  üniversite, 3044 fakülte, 14979 bölüm; aynı yerde aynı ad (büyük-küçük harf farkıyla da) olamaz. Backend
+  `institution` paketi (adlar kırpılır, en fazla 200 karakter, Türkçe harf kuralıyla tekrar denetimi; veritabanı
+  dizini Türkçeyi bilmediği için "KIRIK" / "kirik" gibi bir çakışma da 500 yerine aynı Türkçe mesajı veriyor). Ayarlar
+  > Üniversiteler sayfası: üniversite yazarak seçiliyor ("yalova univ", "istanbul"), fakülteler ve bölümler Lisans / Ön
+  lisans etiketiyle; her düzeyde ekleme, ad değiştirme, silme; silme onayı altındakileri sayıyor ("2 fakülte ve 3
+  bölüm de silinir") ve kayıtların değişmediğini söylüyor. Testler: `InstitutionServiceTest` 14 test gerçek
+  veritabanında (sayılar, Yalova > Mühendislik > Bilgisayar Mühendisliği, Türkçe sıralama, İ/ı tekrarları, 200 / 201
+  karakter, silmenin fakülte ve bölümlere inmesi, kaydın değişmemesi); ekranda 11 test. Backend 252, frontend 186;
+  lint, tip, build temiz.

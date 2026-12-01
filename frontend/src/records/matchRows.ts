@@ -143,7 +143,7 @@ export function notInPlan(m: EditMatch, planCourses: YalovaCourse[]): YalovaCour
 }
 
 // Aramada büyük-küçük harf ve Türkçe harf farkı sayılmaz (ı/i, ş/s, ç/c, ğ/g, ö/o, ü/u): "turk dili" = "Türk Dili".
-const fold = (text: string) =>
+export const fold = (text: string) =>
   text.toLocaleLowerCase('tr').replace(/[ıİ]/g, 'i').replace(/ş/g, 's').replace(/ç/g, 'c').replace(/ğ/g, 'g')
     .replace(/ö/g, 'o').replace(/ü/g, 'u')
 // Kodda boşluk ve tire de sayılmaz: "bsm 151" = "BSM151", "stj4" = "STJ-401".
