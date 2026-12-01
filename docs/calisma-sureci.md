@@ -511,16 +511,6 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   %98. Analizdeki bir tespit yanlıştı (354. satır "tam ortalama" açığı değil, davranışı değiştirmeyen bir değişiklik);
   raporda düzeltildi. Test planında CB-03'ün önceki ✅'i de yanlıştı (eşit kredili test), düzeltildi. Kapanan satırlar:
   LEN-01…09, LEN-16…18, SC-07…14, CB-03.
-- **2 Aralık 2026 (1.6):** Üniversite / fakülte / bölüm listesi. Kullanıcının izniyle YÖK Atlas'ın kılavuz araması
-  (2026 YKS, lisans ve ön lisans) indirildi: 21493 program satırı. Kararlar (onaylı): ön lisans da var (DGS ile gelen
-  öğrenci ön lisanstan gelir); burslu / İngilizce / ikinci öğretim gibi çeşitler tek bölüm (dil kayıtta ayrıca
-  seçiliyor); kayıttaki "Geldiği üniversite" ve "Fakülte / bölüm" metin olarak kalır, tablolara bağlanmaz. V25: 228
-  üniversite, 3044 fakülte, 14979 bölüm; aynı yerde aynı ad (büyük-küçük harf farkıyla da) olamaz. Backend
-  `institution` paketi (adlar kırpılır, en fazla 200 karakter, Türkçe harf kuralıyla tekrar denetimi; veritabanı
-  dizini Türkçeyi bilmediği için "KIRIK" / "kirik" gibi bir çakışma da 500 yerine aynı Türkçe mesajı veriyor). Ayarlar
-  > Üniversiteler sayfası: üniversite yazarak seçiliyor ("yalova univ", "istanbul"), fakülteler ve bölümler Lisans / Ön
-  lisans etiketiyle; her düzeyde ekleme, ad değiştirme, silme; silme onayı altındakileri sayıyor ("2 fakülte ve 3
-  bölüm de silinir") ve kayıtların değişmediğini söylüyor. Testler: `InstitutionServiceTest` 14 test gerçek
-  veritabanında (sayılar, Yalova > Mühendislik > Bilgisayar Mühendisliği, Türkçe sıralama, İ/ı tekrarları, 200 / 201
-  karakter, silmenin fakülte ve bölümlere inmesi, kaydın değişmemesi); ekranda 11 test. Backend 252, frontend 186;
-  lint, tip, build temiz.
+- **2 Aralık 2026 (1.6):** Üniversite listesi (`df37405`). Kullanıcının izniyle YÖK Atlas 2026 kılavuzu indirildi, V25
+  ile yüklendi; ön lisans dahil, çeşitler tek bölüm, kayıtlar listeye bağlı değil (onaylı kararlar). Ayarlar >
+  Üniversiteler sayfası ve testleri eklendi. Test sitesinde henüz denenmedi (test sunucusu V25 için yeniden başlamalı).
