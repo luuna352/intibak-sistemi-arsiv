@@ -15,8 +15,8 @@ Yol haritasında 32 adım var.
 | Durum | Sayı | Adımlar |
 |---|---|---|
 | ✅ Bitti ve test sitesinde denendi | 24 | 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1 |
-| 🔶 Yarım | 2 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, sonraya) |
-| ⬜ Başlanmadı | 6 | 1.6, 2.4, 5.2–5.5 |
+| 🔶 Yarım | 3 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, sonraya), 5.2 (araç kurulunca ekranda deneme) |
+| ⬜ Başlanmadı | 5 | 1.6, 2.4, 5.3–5.5 |
 
 Çalışma şekli:
 - Her ekran test sitesinde (frontend 5176, backend 8081, test veritabanı `intibak_sistemi_test`) baştan sona denenir.
@@ -246,6 +246,14 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 - Raporda karar bekleyen testler (89.01'in yuvarlanması, FF'li çoğa-bir satır, Türkçe harfsiz ders adları, iptal
   edilmiş kayıt) ve bilinen riskler (not tablosunda çakışan aralık, Roma rakamı V, şifre denemesi sınırı) ayrıca yazılı.
 
+### 5.2 Veritabanına bağlanma 🔶
+- `docs/veritabani-baglanti.md`: DBeaver ve pgAdmin ile bağlanma adımları, sunumda yanlışlıkla değişiklik
+  yapılmasın diye salt okunur bağlantı, sunumda gösterilecek hazır sorgular (öğrenci adı ve TC olmadan), yedek alma
+  ve geri yükleme.
+- Test veritabanında denendi: bilgisayarın 5433 portundan bağlanıldı, salt okunurken değişiklik reddedildi; yedek
+  geçici bir veritabanına yüklendi ve satır sayıları birebir tuttu.
+- Kalan: DBeaver ya da pgAdmin bu bilgisayarda kurulu değil; kurulunca ekranda bir kez denenecek.
+
 ### Testler
 - API ile ve ekranda denendi:
   - GT-01…19 (not tabloları),
@@ -263,7 +271,7 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 |---|---|---|
 | 1.6 | Üniversite / fakülte / bölüm listesi | Sırası gelmedi; kaynak: açık kaynak, ör. YÖK Atlas (S4) |
 | 2.4 | Üniversite / fakülte / bölüm yazarak aranır | 1.6'ya bağlı |
-| 5.2–5.5 | Veritabanına bağlanma belgesi, tez bölümü, sunum rehberi, Word ve E2E testleri | Sırası gelmedi |
+| 5.3–5.5 | Tez bölümü, sunum rehberi, Word ve E2E testleri | Sırası gelmedi |
 
 ## Cevap bekleyen sorular
 
@@ -313,7 +321,7 @@ Cevaplananlar:
 ## Sıradaki işler
 
 Sırayla:
-1. 5.2–5.5 (veritabanına bağlanma belgesi, tez bölümü, sunum rehberi, Word ve E2E testleri).
+1. 5.3–5.5 (tez bölümü, sunum rehberi, Word ve E2E testleri); 5.2'nin ekranlı denemesi araç kurulunca.
 2. 1.6 ve 2.4 (üniversite listesi; kaynağı S4 bekliyor).
 3. Karar bekleyen testler (test raporu bölüm 5).
 4. Sonraya bırakılan sorular (S5, S8, S9) ve açık kalanlar (A1–A16).
