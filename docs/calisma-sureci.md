@@ -518,3 +518,6 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   YÖK'ten geldiği gibi kalır, sadece formdaki açılır kutuda çıkar. Sayfa ve ekleme / değiştirme / silme kaldırıldı;
   sunucuda sadece okuma (`GET /api/universities`, `/api/universities/{id}/faculties`) kaldı. V25 test veritabanına
   uygulandı. (V25'in başındaki yorum "Ayarlar > Üniversiteler" diyor; uygulanmış migration değiştirilmediği için kaldı.)
+- **2 Aralık 2026 (2.4, üniversite kutusu):** Formdaki "Geldiği üniversite" yazarken öneriyor: "o" → O ile başlayanlar,
+  "on" → ONDOKUZ MAYIS; listede olmayan ad yazıldığı gibi kabul ediliyor. Test sitesinde yeni formda denendi, kayıt
+  açılmadı. Fakülte / Bölüm kutusu karar bekliyor.

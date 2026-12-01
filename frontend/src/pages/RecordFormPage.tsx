@@ -55,6 +55,8 @@ import {
   todayInTurkey,
 } from '../records/studentInfo'
 import { useActiveYear } from '../settings/activeYear'
+import type { University } from '../settings/institutions'
+import UniversityField from '../records/UniversityField'
 import ErrorSummary from '../components/ErrorSummary'
 import { useErrorSummary, type Problem } from '../components/problems'
 import { useUnsavedChanges } from '../components/unsaved'
@@ -151,6 +153,7 @@ export default function RecordFormPage() {
   const navigate = useNavigate()
   const { activeYear } = useActiveYear()
   const [types, setTypes] = useState<TransferType[]>([])
+  const [universityNames, setUniversityNames] = useState<string[]>([])
   const [gradeTables, setGradeTables] = useState<GradeTableSummary[]>([])
   const [plans, setPlans] = useState<PlanSummary[]>([])
   const [record, setRecord] = useState<Detail | null>(null)
@@ -236,6 +239,13 @@ export default function RecordFormPage() {
       })
       .catch((e: Error) => setMessage({ type: 'error', text: e.message }))
   }, [id])
+
+  // 2.4: "Geldiği üniversite" önerileri (YÖK Atlas listesi, 1.6). Gelmezse kutu öneri göstermeden çalışır.
+  useEffect(() => {
+    api<University[]>('/api/universities')
+      .then((list) => setUniversityNames(list.map((u) => u.name)))
+      .catch(() => {})
+  }, [])
 
   // 4.2: başka bir üyenin eklediği geçiş türü, not tablosu ya da plan açık formun listelerine yenilemeden gelir.
   // Formda seçilmiş değerlere dokunulmaz.
@@ -581,7 +591,12 @@ export default function RecordFormPage() {
             slotProps={{ htmlInput: { inputMode: 'numeric' } }} />
           <TextField id={infoFieldId('fullName')} label="Ad-Soyad" value={form.fullName} onChange={set('fullName')} onBlur={touch('fullName')}
             error={!!shownError('fullName')} helperText={shownError('fullName')} disabled={readOnly} />
-          <TextField id={infoFieldId('university')} label="Geldiği üniversite" value={form.university} onChange={set('university')}
+          {/* 2.4: yazılan harflerle başlayan üniversiteler önerilir; listede olmayan ad da yazılabilir. */}
+          <UniversityField id={infoFieldId('university')} value={form.university} names={universityNames}
+            onChange={(text) => {
+              setEdited(true)
+              setForm((f) => ({ ...f, university: text }))
+            }}
             onBlur={touch('university')} error={!!shownError('university')} helperText={shownError('university')}
             disabled={readOnly} />
           <TextField id={infoFieldId('facultyDepartment')} label="Fakülte / Bölüm" value={form.facultyDepartment} onChange={set('facultyDepartment')}

@@ -11,11 +11,11 @@ export type Faculty = { id: number; name: string; departments: Department[] }
 export const LEVEL_LABELS: Record<DepartmentLevel, string> = { LISANS: 'Lisans', ONLISANS: 'Ön lisans' }
 
 /**
- * Üniversite kutusunda yazılana uyanlar. Büyük-küçük harf ve Türkçe harf farkı sayılmaz: "yalova univ" =
- * "YALOVA ÜNİVERSİTESİ", "istanbul" = "İSTANBUL". Boş kutuda bütün liste.
+ * Formdaki "Geldiği üniversite" kutusunun önerileri (2.4): adı yazılan harflerle başlayan üniversiteler. "o" → O ile
+ * başlayanlar, "on" → ONDOKUZ MAYIS ... Büyük-küçük harf ve Türkçe harf farkı sayılmaz. Boş kutuda öneri yok.
  */
-export function searchUniversities(list: University[], text: string): University[] {
-  const typed = fold(text.trim().replace(/\s+/g, ' '))
-  if (typed === '') return list
-  return list.filter((u) => fold(u.name).includes(typed))
+export function suggestUniversities(names: string[], text: string): string[] {
+  const typed = fold(text.trimStart().replace(/\s+/g, ' '))
+  if (typed.trim() === '') return []
+  return names.filter((name) => fold(name).startsWith(typed))
 }
