@@ -55,8 +55,15 @@ import {
   todayInTurkey,
 } from '../records/studentInfo'
 import { useActiveYear } from '../settings/activeYear'
-import type { University } from '../settings/institutions'
-import UniversityField from '../records/UniversityField'
+import {
+  departmentOptions,
+  findUniversity,
+  suggestDepartments,
+  suggestUniversities,
+  type Faculty,
+  type University,
+} from '../settings/institutions'
+import SuggestField from '../records/SuggestField'
 import ErrorSummary from '../components/ErrorSummary'
 import { useErrorSummary, type Problem } from '../components/problems'
 import { useUnsavedChanges } from '../components/unsaved'
@@ -153,7 +160,9 @@ export default function RecordFormPage() {
   const navigate = useNavigate()
   const { activeYear } = useActiveYear()
   const [types, setTypes] = useState<TransferType[]>([])
-  const [universityNames, setUniversityNames] = useState<string[]>([])
+  // 2.4: YÖK Atlas listesi (1.6). Fakülteler, kutuya yazılan üniversite listede varsa onunkilerdir.
+  const [universities, setUniversities] = useState<University[]>([])
+  const [faculties, setFaculties] = useState<{ universityId: number; list: Faculty[] } | null>(null)
   const [gradeTables, setGradeTables] = useState<GradeTableSummary[]>([])
   const [plans, setPlans] = useState<PlanSummary[]>([])
   const [record, setRecord] = useState<Detail | null>(null)
@@ -243,9 +252,31 @@ export default function RecordFormPage() {
   // 2.4: "Geldiği üniversite" önerileri (YÖK Atlas listesi, 1.6). Gelmezse kutu öneri göstermeden çalışır.
   useEffect(() => {
     api<University[]>('/api/universities')
-      .then((list) => setUniversityNames(list.map((u) => u.name)))
+      .then(setUniversities)
       .catch(() => {})
   }, [])
+
+  const universityNames = useMemo(() => universities.map((u) => u.name), [universities])
+  const knownUniversityId = findUniversity(universities, form.university)?.id ?? null
+  useEffect(() => {
+    if (knownUniversityId === null) return
+    let current = true
+    api<Faculty[]>(`/api/universities/${knownUniversityId}/faculties`)
+      .then((list) => {
+        if (current) setFaculties({ universityId: knownUniversityId, list })
+      })
+      .catch(() => {})
+    return () => {
+      current = false
+    }
+  }, [knownUniversityId])
+  // Yazılan üniversite listede yoksa fakülte / bölüm önerisi yok.
+  const departmentChoices = useMemo(
+    () => (faculties !== null && faculties.universityId === knownUniversityId ? departmentOptions(faculties.list) : []),
+    [faculties, knownUniversityId],
+  )
+  const departmentLabels = useMemo(() => departmentChoices.map((o) => o.label), [departmentChoices])
+  const departmentLevels = useMemo(() => new Map(departmentChoices.map((o) => [o.label, o.levels])), [departmentChoices])
 
   // 4.2: başka bir üyenin eklediği geçiş türü, not tablosu ya da plan açık formun listelerine yenilemeden gelir.
   // Formda seçilmiş değerlere dokunulmaz.
@@ -592,14 +623,21 @@ export default function RecordFormPage() {
           <TextField id={infoFieldId('fullName')} label="Ad-Soyad" value={form.fullName} onChange={set('fullName')} onBlur={touch('fullName')}
             error={!!shownError('fullName')} helperText={shownError('fullName')} disabled={readOnly} />
           {/* 2.4: yazılan harflerle başlayan üniversiteler önerilir; listede olmayan ad da yazılabilir. */}
-          <UniversityField id={infoFieldId('university')} value={form.university} names={universityNames}
+          <SuggestField id={infoFieldId('university')} label="Geldiği üniversite" value={form.university}
+            options={universityNames} suggest={suggestUniversities}
             onChange={(text) => {
               setEdited(true)
               setForm((f) => ({ ...f, university: text }))
             }}
             onBlur={touch('university')} error={!!shownError('university')} helperText={shownError('university')}
             disabled={readOnly} />
-          <TextField id={infoFieldId('facultyDepartment')} label="Fakülte / Bölüm" value={form.facultyDepartment} onChange={set('facultyDepartment')}
+          {/* 2.4: üniversite listedeyse onun fakülte / bölümleri önerilir; listede olmayan da yazılabilir. */}
+          <SuggestField id={infoFieldId('facultyDepartment')} label="Fakülte / Bölüm" value={form.facultyDepartment}
+            options={departmentLabels} suggest={suggestDepartments} hint={(o) => departmentLevels.get(o) ?? null}
+            onChange={(text) => {
+              setEdited(true)
+              setForm((f) => ({ ...f, facultyDepartment: text }))
+            }}
             onBlur={touch('facultyDepartment')} error={!!shownError('facultyDepartment')}
             helperText={shownError('facultyDepartment')} disabled={readOnly} />
           {/* Takvimde 2010'dan öncesi ve bugünden sonrası seçilemez; elle yazılırsa kırmızı olur. */}

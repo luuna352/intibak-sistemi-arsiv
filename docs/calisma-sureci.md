@@ -26,17 +26,17 @@ Son güncelleme: 2 Aralık 2026.
 ### Şu anki durum (2 Aralık 2026)
 - **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `f2ef1ce`). Asıl site
   ile birleştirilmedi.
-- **Bitti:** 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.6, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1, 5.4. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor), 5.2 (DBeaver / pgAdmin kurulunca ekranda deneme).
+- **Bitti:** 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.6, 1.7, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1, 5.4. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor), 5.2 (DBeaver / pgAdmin kurulunca ekranda deneme).
 - **Teslim:** 28–30 Aralık 2026 civarı. 1 Aralık itibarıyla yaklaşık 4 hafta var; kalan işin haftalık planı onay bekliyor.
-- **Testler:** backend 245 (21'i gerçek PostgreSQL ile, Docker gerekir), frontend 177 test geçiyor; lint ve tip kontrolü temiz.
+- **Testler:** backend 245 (21'i gerçek PostgreSQL ile, Docker gerekir), frontend 186 test geçiyor; lint ve tip kontrolü temiz.
   GitHub Actions (CI) her push'ta hepsini çalıştırıyor; son çalışma yeşil.
 - **Veritabanı:** Flyway V1–V25 (V25: üniversite / fakülte / bölüm listesi). Test veritabanında V25'e kadar uygulandı.
   Asıl veritabanı V19'da duruyor; V20–V25 dal birleştirilince eklenir.
 - **Test kalite analizi:** `docs/testing/test-kalite-analizi.md` (1 Aralık). Kod ve test değiştirilmedi; öneriler
   (bölüm 10) onay bekliyor. Öneri 1 (kaydın tamamı gerçek veritabanında) yapıldı: `345e4d4`.
 - **Sıradaki iş:** danışmanla görüşülecek karar soruları kullanıcıya listelendi (1 Aralık; S1, S8, S9, S15, karar
-  bekleyen testler, 4 haftalık plan). 1.6 (üniversite listesi) bitti; 2.4 (formda yazarken bu listeden öneri)
-  kullanıcının kararını bekliyor. Test raporu `docs/testing/test-raporu.md`'de,
+  bekleyen testler, 4 haftalık plan). 1.6 (üniversite listesi) ve 2.4 (formda yazarken bu listeden öneri)
+  bitti. Test raporu `docs/testing/test-raporu.md`'de,
   veritabanı belgesi `docs/veritabani-baglanti.md`'de, sunum rehberi `docs/sunum-rehberi.md`'de. Kullanıcı 1 Aralık'ta "sorun çıkmadığı sürece tüm adımları devam ettir" dedi:
   adımlar onay beklemeden sırayla yapılır; karar gerektiren bir şey çıkarsa atlanıp not edilir ve sorulur.
 - **Test veritabanının ders planları:** 1 Aralık'ta asıl sitedeki üç plan (2021, 2022, 2025; içerikleri ve BSM800
@@ -328,8 +328,7 @@ Kararların tam listesi `docs/roadmap.md` "Cevaplanan sorular"dadır. Burada ger
 
 ## 7. Açık kalanlar ve sonraki işler
 
-- **Sıradaki adımlar:** 5.3 (tez bölümü), 5.5 (Word ve E2E testleri), 5.2'nin ekranlı denemesi, 2.4 (formda üniversite
-  / fakülte / bölüm yazarken 1.6'daki listeden öneri).
+- **Sıradaki adımlar:** 5.3 (tez bölümü), 5.5 (Word ve E2E testleri), 5.2'nin ekranlı denemesi.
 - **Karar bekleyen testler:** `docs/testing/test-raporu.md` bölüm 5 (PT1-05, CB-06/07, NM-08…10, DP-09, ST-12, SEC-03).
 - **Cevap bekleyen sorular:** S1 (kredi oranı), S8 (BL, YT, M, YZ, BZ notları), S9 (aynı planda aynı kod), S15 (sınıf
   hesabı), S5 (kitap atıfları).
@@ -520,4 +519,7 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   uygulandı. (V25'in başındaki yorum "Ayarlar > Üniversiteler" diyor; uygulanmış migration değiştirilmediği için kaldı.)
 - **2 Aralık 2026 (2.4, üniversite kutusu):** Formdaki "Geldiği üniversite" yazarken öneriyor: "o" → O ile başlayanlar,
   "on" → ONDOKUZ MAYIS; listede olmayan ad yazıldığı gibi kabul ediliyor. Test sitesinde yeni formda denendi, kayıt
-  açılmadı. Fakülte / Bölüm kutusu karar bekliyor.
+  açılmadı.
+- **2 Aralık 2026 (2.4 bitti):** "Fakülte / Bölüm" de aynı şekilde: üniversite listedeyse onun fakülte / bölümleri
+  ("MÜHENDİSLİK FAKÜLTESİ / Bilgisayar Mühendisliği", altında Lisans / Ön lisans) fakülte ya da bölüm adının baş
+  harflerine göre öneriliyor; üniversite listede yoksa öneri yok, yazılan kabul. Test sitesinde denendi, kayıt açılmadı.

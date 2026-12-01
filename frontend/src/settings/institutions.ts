@@ -19,3 +19,40 @@ export function suggestUniversities(names: string[], text: string): string[] {
   if (typed.trim() === '') return []
   return names.filter((name) => fold(name).startsWith(typed))
 }
+
+const key = (text: string) => fold(text.trim().replace(/\s+/g, ' '))
+
+/** Kutuya yazılan üniversite listede var mı (harf farkı sayılmaz): "Yalova Üniversitesi" = "YALOVA ÜNİVERSİTESİ". */
+export function findUniversity(list: University[], typed: string): University | null {
+  const k = key(typed)
+  if (k === '') return null
+  return list.find((u) => key(u.name) === k) ?? null
+}
+
+/** "Fakülte / Bölüm" kutusunun seçenekleri: "MÜHENDİSLİK FAKÜLTESİ / Bilgisayar Mühendisliği" ve düzeyi. */
+export type DepartmentOption = { label: string; levels: string }
+
+export function departmentOptions(faculties: Faculty[]): DepartmentOption[] {
+  const byLabel = new Map<string, DepartmentLevel[]>()
+  for (const f of faculties) {
+    for (const d of f.departments) {
+      const label = `${f.name} / ${d.name}`
+      byLabel.set(label, [...(byLabel.get(label) ?? []), d.level])
+    }
+  }
+  return [...byLabel].map(([label, levels]) => ({ label, levels: levels.map((l) => LEVEL_LABELS[l]).join(', ') }))
+}
+
+/**
+ * "Fakülte / Bölüm" önerileri (2.4): fakülte adı ya da bölüm adı yazılan harflerle başlayanlar. "müh" → MÜHENDİSLİK
+ * FAKÜLTESİ'nin bölümleri, "bilg" → Bilgisayar ... bölümleri. Boş kutuda öneri yok.
+ */
+export function suggestDepartments(labels: string[], text: string): string[] {
+  const typed = fold(text.trimStart().replace(/\s+/g, ' '))
+  if (typed.trim() === '') return []
+  return labels.filter((label) => {
+    const f = fold(label)
+    const department = f.slice(f.indexOf(' / ') + 3)
+    return f.startsWith(typed) || department.startsWith(typed)
+  })
+}

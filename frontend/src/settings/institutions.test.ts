@@ -1,6 +1,13 @@
 // Formdaki "Geldiği üniversite" önerileri (2.4).
 import { describe, expect, it } from 'vitest'
-import { suggestUniversities } from './institutions'
+import {
+  departmentOptions,
+  findUniversity,
+  suggestDepartments,
+  suggestUniversities,
+  type Faculty,
+  type University,
+} from './institutions'
 
 describe('suggestUniversities', () => {
   const names = ['ONDOKUZ MAYIS ÜNİVERSİTESİ (SAMSUN)', 'ORDU ÜNİVERSİTESİ', 'OSTİM TEKNİK ÜNİVERSİTESİ (ANKARA)',
@@ -20,5 +27,37 @@ describe('suggestUniversities', () => {
   it('boş kutuda ve listede olmayan adda öneri yok', () => {
     expect(suggestUniversities(names, '  ')).toEqual([])
     expect(suggestUniversities(names, 'Uydurma Üniversitesi')).toEqual([])
+  })
+})
+
+describe('findUniversity / departmentOptions / suggestDepartments', () => {
+  const list: University[] = [{ id: 7, name: 'YALOVA ÜNİVERSİTESİ', facultyCount: 2, departmentCount: 3 }]
+
+  it('yazılan üniversite listede mi (harf ve boşluk farkı sayılmaz)', () => {
+    expect(findUniversity(list, '  yalova   üniversitesi ')?.id).toBe(7)
+    expect(findUniversity(list, 'Yalova')).toBeNull()
+    expect(findUniversity(list, '')).toBeNull()
+  })
+
+  it('seçenekler "FAKÜLTE / Bölüm"; aynı ad iki düzeyde varsa tek seçenek, iki düzey yazılır', () => {
+    const faculties: Faculty[] = [
+      { id: 1, name: 'MÜHENDİSLİK FAKÜLTESİ', departments: [
+        { id: 1, name: 'Bilgisayar Mühendisliği', level: 'LISANS' },
+        { id: 2, name: 'Bilgisayar Mühendisliği', level: 'ONLISANS' }] },
+      { id: 2, name: 'MESLEK YÜKSEKOKULU', departments: [{ id: 3, name: 'Elektrik', level: 'ONLISANS' }] },
+    ]
+    expect(departmentOptions(faculties)).toEqual([
+      { label: 'MÜHENDİSLİK FAKÜLTESİ / Bilgisayar Mühendisliği', levels: 'Lisans, Ön lisans' },
+      { label: 'MESLEK YÜKSEKOKULU / Elektrik', levels: 'Ön lisans' },
+    ])
+  })
+
+  it('fakülte adının ya da bölüm adının başına bakar', () => {
+    const labels = ['MÜHENDİSLİK FAKÜLTESİ / Bilgisayar Mühendisliği', 'MESLEK YÜKSEKOKULU / Elektrik']
+    expect(suggestDepartments(labels, 'me')).toEqual([labels[1]])
+    expect(suggestDepartments(labels, 'elek')).toEqual([labels[1]])
+    expect(suggestDepartments(labels, 'muhendislik fakultesi / bil')).toEqual([labels[0]])
+    expect(suggestDepartments(labels, 'mühendisliği')).toEqual([])
+    expect(suggestDepartments(labels, ' ')).toEqual([])
   })
 })
