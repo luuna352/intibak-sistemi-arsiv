@@ -211,7 +211,13 @@ Hiçbiri yapılmadı; her biri onaydan sonra ayrı commit olur.
 7. **Tekrarları birleştirme (bölüm 8).**
 8. **PIT'i kalıcı ekleme:** sadece kural sınıfları için, elle çalıştırılan bir komut olarak.
 
-## 11. Nasıl tekrar ölçülür
+## 11. Rapordan sonra yapılanlar
+
+| Öneri | Durum |
+|---|---|
+| 1. Kaydın tamamı gerçek veritabanında (K1, M1, M2) | ✅ `345e4d4` `RecordPersistenceTest` (3 test): dersleri, çoğa-bir dahil eşleştirmeleri, konuları ve öğrencinin not tablosuyla kaydet → yeni işlemde oku; bir dersi sil, sırayı değiştir, notu değiştir → kaydet → oku; dolu kayıttan Word. Satırların derslere bağlantısı, silinen satırlar, konular ve sürüm numarası doğrudan veritabanından kontrol ediliyor. İlk çalıştırmada uygulamada hata çıkmadı; testteki bir beklenti yanlıştı (Word şablonunda öğrenci bilgileri büyük harf biçimli) ve düzeltildi. M2'deki `flush` kontrolü yerinde duruyor; artık asıl sonucu bu test sınıyor |
+
+## 12. Nasıl tekrar ölçülür
 
 ```powershell
 cd backend

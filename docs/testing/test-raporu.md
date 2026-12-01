@@ -7,10 +7,10 @@ Bu rapor test planındaki sonuçların özetidir: ne sınandı, ne geçti, ne bu
 
 ## 1. Kısa özet
 
-- Test planında **391 test satırı** var. **246'sı geçti (✅)**, 92'si henüz yazılmadı (⬜), 9'u karar bekliyor (❓),
+- Test planında **391 test satırı** var. **249'u geçti (✅)**, 89'u henüz yazılmadı (⬜), 9'u karar bekliyor (❓),
   8'i bilinen risk ya da istek dışı küçük fark (❗ / ⚠️). Kalanların durumu yazılmamış ya da tablosunda durum sütunu
   yok (E2E ve non-functional senaryolar, henüz yapılmadı).
-- **Otomatik testler:** backend 222 (11'i gerçek PostgreSQL ile), frontend 175 test. Hepsi geçiyor; frontend'de lint
+- **Otomatik testler:** backend 225 (14'ü gerçek PostgreSQL ile), frontend 175 test. Hepsi geçiyor; frontend'de lint
   ve tip kontrolü temiz.
 - **CI:** her push'ta GitHub Actions bütün testleri çalıştırıyor; son çalışmalar yeşil.
 - **Denerken bulunan ve düzeltilen hata:** 20 (bölüm 4). Bunların yarısı otomatik testlerin değil, elle denemenin ve
@@ -23,7 +23,7 @@ Bu rapor test planındaki sonuçların özetidir: ne sınandı, ne geçti, ne bu
 | Katman | Sayı | Araç | Ne sınar |
 |---|---|---|---|
 | Backend birim testleri | 211 | JUnit 5, Mockito, AssertJ | Eşleştirme ve not hesabı, TC algoritması, sınır değerleri, Word çıktısı, belge okuma, Türkçe hata mesajları |
-| Backend veritabanı testleri | 11 | Testcontainers (postgres:17) | Bütün migration'lar (V1–V24) boş veritabanında, başlangıç verisi, kısıtlar, aynı anda kaydetme, aynı anda iki Word çıktısı |
+| Backend veritabanı testleri | 14 | Testcontainers (postgres:17) | Bütün migration'lar (V1–V24) boş veritabanında, başlangıç verisi, kısıtlar, aynı anda kaydetme, aynı anda iki Word çıktısı, kaydın dersleri ve eşleştirmeleriyle yazılıp okunması ve değiştirilmesi, dolu kayıttan Word |
 | Frontend testleri | 175 | Vitest, Testing Library | Ekranlardaki anında uyarılar, hata özeti, Enter ile kaydetme, kaydedilmemiş değişiklik uyarısı, otomatik yenileme, çift tıklama koruması |
 | Static testing | – | ESLint, TypeScript | Kullanılmayan kod, React hook kuralları, tip hataları |
 
@@ -45,7 +45,7 @@ Bu rapor test planındaki sonuçların özetidir: ne sınandı, ne geçti, ne bu
 | Karar tablosu, ad karşılaştırma, çoğa-bir, DT / NM / CB | 27 | 21 | | 3 | 3 | Roma rakamı V ve üstü, ASCII yazılmış Türkçe adlar |
 | Not tabloları ekranı, GT | 19 | 17 | | | | İkisinin durumu yazılmamış |
 | Belge yükleme ve durumlar, UP / ST / LG | 41 | 13 | 25 | 1 | | Yükleme sınırlarının çoğu elle denenmedi |
-| Gerçek veritabanı, DB / IT / CC | 27 | 17 | 10 | | | |
+| Gerçek veritabanı, DB / IT / CC | 27 | 20 | 7 | | | |
 | API (7) | 19 | 3 | 15 | 1 | | API-17'nin kararı verildi (S7), testi yazılmadı |
 | Güvenlik ve KVKK (8) | 18 | | 7 | 1 | 1 | SEC-02: yanlış şifre denemesi sınırsız |
 | Frontend (9) | 37 | 26 | 6 | 1 | | |

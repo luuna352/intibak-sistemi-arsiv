@@ -25,12 +25,12 @@ Son güncelleme: 1 Aralık 2026.
 - **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `f2ef1ce`). Asıl site
   ile birleştirilmedi.
 - **Bitti:** 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1, 5.4. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor), 5.2 (DBeaver / pgAdmin kurulunca ekranda deneme).
-- **Testler:** backend 222 (11'i gerçek PostgreSQL ile, Docker gerekir), frontend 175 test geçiyor; lint ve tip kontrolü temiz.
+- **Testler:** backend 225 (14'ü gerçek PostgreSQL ile, Docker gerekir), frontend 175 test geçiyor; lint ve tip kontrolü temiz.
   GitHub Actions (CI) her push'ta hepsini çalıştırıyor; son çalışma yeşil.
 - **Veritabanı:** Flyway V1–V24. Test veritabanında V24'e kadar uygulandı. Asıl veritabanı V19'da duruyor; V20–V24
   dal birleştirilince eklenir.
 - **Test kalite analizi:** `docs/testing/test-kalite-analizi.md` (1 Aralık). Kod ve test değiştirilmedi; öneriler
-  (bölüm 10) onay bekliyor. En önemlisi: kaydın dersleri ve eşleştirmeleriyle gerçek veritabanında sınanmaması.
+  (bölüm 10) onay bekliyor. Öneri 1 (kaydın tamamı gerçek veritabanında) yapıldı: `345e4d4`.
 - **Sıradaki iş:** kullanıcının cevabı bekleniyor: 5.3 (tez bölümü) içerik için, 5.5 (E2E) Playwright indirmesi için, 5.2'nin ekranlı denemesi DBeaver / pgAdmin kurulumu için. Test raporu `docs/testing/test-raporu.md`'de, veritabanı belgesi `docs/veritabani-baglanti.md`'de, sunum rehberi `docs/sunum-rehberi.md`'de; 1.6 ve 2.4 üniversite listesinin kaynağını (S4) bekliyor. Kullanıcı 1 Aralık'ta "sorun çıkmadığı sürece tüm adımları devam ettir" dedi:
   adımlar onay beklemeden sırayla yapılır; karar gerektiren bir şey çıkarsa atlanıp not edilir ve sorulur.
 - **Test veritabanının ders planları:** 1 Aralık'ta asıl sitedeki üç plan (2021, 2022, 2025; içerikleri ve BSM800
@@ -226,6 +226,10 @@ Asıl veritabanında sadece okuma yapılır (karşılaştırma için `select`). 
 ### 1 Aralık: GitHub'da otomatik testler (adım 0.4)
 - `.github/workflows/ci.yml` (`e6afc03`): her push'ta backend ve frontend testleri GitHub'da çalışıyor.
 - İlk çalışma Word'deki "büyük harf" yazının Türkçe olmayan bilgisayarda yanlış okunmasını yakaladı (`f496f0a`, `ba7ab3f`).
+
+### 1 Aralık: Kaydın tamamı gerçek veritabanında (analiz önerisi 1)
+- `RecordPersistenceTest` (`345e4d4`): dersler, eşleştirmeler, konular, not tablosu kaydedilip okunuyor ve
+  değiştiriliyor; dolu kayıttan Word. Test planında IT-01, IT-02 (ve zaten sınanan IT-07) kapandı.
 
 ### 1 Aralık: Test kalite analizi
 - `docs/testing/test-kalite-analizi.md`: testlerin türleri, kapsam (backend satır %90,8 / dal %80,4; frontend satır
@@ -472,3 +476,13 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   risk: kayıt dersleri ve eşleştirmeleriyle gerçek veritabanında hiç sınanmıyor (servis testleri `save`'i taklit
   ediyor) ve ekran testleri sunucu cevabını elle yazılmış JSON'la taklit ediyor. Rapor `docs/testing/test-kalite-analizi.md`;
   öneriler onay bekliyor.
+- **1 Aralık 2026 (analiz önerisi 1):** Kullanıcı "Kaydın DB testi (1)" dedi. `RecordPersistenceTest` yazıldı
+  (`345e4d4`, 3 test, gerçek PostgreSQL / Testcontainers): (1) 3 ders, biri çoğa-bir olan 2 satır, Yalova dersinin
+  konuları ve öğrencinin not tablosu kaydedilip yeni bir işlemde okunuyor; satırların `source_course_id` bağlantıları,
+  konu ve not tablosu satırları doğrudan SQL ile kontrol ediliyor, yeniden hesap aynı çıkıyor; (2) bir ders silinip
+  ikisinin yeri değişince kalanlar kimliğini koruyor, satır aynı derse bağlı kalıyor, silinen satırın dersleri ve
+  konuları veritabanından da siliniyor, sürüm artıyor; (3) dolu kayıttan Word alınıyor, satırlar Word'de, kayıt
+  kilitleniyor. İlk çalıştırmada kaydetme testleri geçti, uygulamada hata çıkmadı; Word testindeki "Deneme
+  Üniversitesi" beklentisi yanlıştı (şablonda öğrenci bilgileri büyük harf biçimli), test ders satırlarını kontrol
+  edecek şekilde düzeltildi. Backend 225 test geçiyor. Test planında IT-01, IT-02 ✅; IT-07 zaten
+  `RecordConcurrencyTest`'te sınanıyordu, işaretlendi. IT-03 (silinen dersin satırdan da çıkması) açık kaldı.
