@@ -170,6 +170,7 @@ frontend/
 docs/
   eslestirme-kurallari.md   matching rules agreed with the commission (source of truth)
   veritabani-baglanti.md    connecting with DBeaver / pgAdmin, demo queries, backup and restore
+  sunum-rehberi.md          where to change a color, a query, a rule or a library during the presentation
   testing/                  test plan and test report
   mockup/                   clickable HTML mockup of all screens
   word-cikti/               Word output template guide and exporter draft
