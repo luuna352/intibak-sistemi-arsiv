@@ -28,10 +28,10 @@ Son güncelleme: 2 Aralık 2026.
   ile birleştirilmedi.
 - **Bitti:** 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.6, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1, 5.4. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor), 5.2 (DBeaver / pgAdmin kurulunca ekranda deneme).
 - **Teslim:** 28–30 Aralık 2026 civarı. 1 Aralık itibarıyla yaklaşık 4 hafta var; kalan işin haftalık planı onay bekliyor.
-- **Testler:** backend 252 (28'i gerçek PostgreSQL ile, Docker gerekir), frontend 186 test geçiyor; lint ve tip kontrolü temiz.
+- **Testler:** backend 245 (21'i gerçek PostgreSQL ile, Docker gerekir), frontend 177 test geçiyor; lint ve tip kontrolü temiz.
   GitHub Actions (CI) her push'ta hepsini çalıştırıyor; son çalışma yeşil.
-- **Veritabanı:** Flyway V1–V25 (V25: üniversite / fakülte / bölüm listesi). Test veritabanında V24'e kadar uygulandı;
-  V25 test sunucusu yeniden başlatılınca uygulanır. Asıl veritabanı V19'da duruyor; V20–V25 dal birleştirilince eklenir.
+- **Veritabanı:** Flyway V1–V25 (V25: üniversite / fakülte / bölüm listesi). Test veritabanında V25'e kadar uygulandı.
+  Asıl veritabanı V19'da duruyor; V20–V25 dal birleştirilince eklenir.
 - **Test kalite analizi:** `docs/testing/test-kalite-analizi.md` (1 Aralık). Kod ve test değiştirilmedi; öneriler
   (bölüm 10) onay bekliyor. Öneri 1 (kaydın tamamı gerçek veritabanında) yapıldı: `345e4d4`.
 - **Sıradaki iş:** danışmanla görüşülecek karar soruları kullanıcıya listelendi (1 Aralık; S1, S8, S9, S15, karar
@@ -240,8 +240,8 @@ Asıl veritabanında sadece okuma yapılır (karşılaştırma için `select`). 
   değiştiriliyor; dolu kayıttan Word. Test planında IT-01, IT-02 (ve zaten sınanan IT-07) kapandı.
 
 ### 2 Aralık: Üniversite / fakülte / bölüm listesi (adım 1.6)
-- YÖK Atlas'tan (2026 YKS kılavuzu) alınan liste V25 ile yüklendi; Ayarlar > Üniversiteler'de seçme, ekleme, ad
-  değiştirme, silme. Kayıtlar listeye bağlı değil.
+- YÖK Atlas'tan (2026 YKS kılavuzu) alınan liste V25 ile yüklendi. Ayarlar'da sekmesi yok; liste sadece okunur ve
+  formdaki açılır kutuda kullanılır (2.4). Kayıtlar listeye bağlı değil.
 
 ### 1 Aralık: Test kalite analizi
 - `docs/testing/test-kalite-analizi.md`: testlerin türleri, kapsam (backend satır %90,8 / dal %80,4; frontend satır
@@ -514,3 +514,7 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
 - **2 Aralık 2026 (1.6):** Üniversite listesi (`df37405`). Kullanıcının izniyle YÖK Atlas 2026 kılavuzu indirildi, V25
   ile yüklendi; ön lisans dahil, çeşitler tek bölüm, kayıtlar listeye bağlı değil (onaylı kararlar). Ayarlar >
   Üniversiteler sayfası ve testleri eklendi. Test sitesinde henüz denenmedi (test sunucusu V25 için yeniden başlamalı).
+- **2 Aralık 2026 (1.6 düzeltme):** Kullanıcı kararı: Ayarlar'da "Üniversiteler" bölümü ve elle ekleme olmayacak; liste
+  YÖK'ten geldiği gibi kalır, sadece formdaki açılır kutuda çıkar. Sayfa ve ekleme / değiştirme / silme kaldırıldı;
+  sunucuda sadece okuma (`GET /api/universities`, `/api/universities/{id}/faculties`) kaldı. V25 test veritabanına
+  uygulandı. (V25'in başındaki yorum "Ayarlar > Üniversiteler" diyor; uygulanmış migration değiştirilmediği için kaldı.)

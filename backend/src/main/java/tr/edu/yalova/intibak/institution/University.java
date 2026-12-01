@@ -8,9 +8,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 
 /**
- * Üniversite listesi (V25__create_university_faculty_department.sql, YÖK Atlas). Ayarlar > Üniversiteler'den
- * eklenir, adı değiştirilir, silinir. Kayıtlar bu tabloya bağlı değildir; kayıttaki üniversite adı metin olarak
- * durur.
+ * Üniversite listesi (V25__create_university_faculty_department.sql, YÖK Atlas). Uygulamadan değiştirilmez, sadece
+ * okunur. Kayıtlar bu tabloya bağlı değildir; kayıttaki üniversite adı metin olarak durur.
  */
 @Entity
 @Table(name = "university")
@@ -27,10 +26,6 @@ public class University {
     }
 
     public University(String name) {
-        this.name = name;
-    }
-
-    void rename(String name) {
         this.name = name;
     }
 

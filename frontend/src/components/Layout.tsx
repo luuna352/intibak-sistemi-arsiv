@@ -30,7 +30,6 @@ const settings = [
   { to: '/ayarlar/not-tablolari', label: 'Not Tabloları' },
   { to: '/ayarlar/aktif-yil', label: 'Aktif Eğitim Yılı' },
   { to: '/ayarlar/kayit-turleri', label: 'Kayıt Türleri' },
-  { to: '/ayarlar/universiteler', label: 'Üniversiteler' },
 ]
 
 // Geniş ekranda menünün açık / kapalı tercihi tarayıcıda hatırlanır (sayfa yenilenince de aynı kalır).

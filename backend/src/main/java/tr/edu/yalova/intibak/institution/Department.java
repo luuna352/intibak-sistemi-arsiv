@@ -40,11 +40,6 @@ public class Department {
         this.level = level;
     }
 
-    void update(String name, DepartmentLevel level) {
-        this.name = name;
-        this.level = level;
-    }
-
     public Long getId() {
         return id;
     }
