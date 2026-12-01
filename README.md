@@ -113,7 +113,8 @@ Set a strong `POSTGRES_PASSWORD` in `.env`. Both Docker Compose and Spring Boot 
 docker compose up -d
 ```
 
-PostgreSQL listens on `127.0.0.1:5433`.
+PostgreSQL listens on `127.0.0.1:5433`. To browse it with DBeaver or pgAdmin, and for backup and restore, see
+[`docs/veritabani-baglanti.md`](docs/veritabani-baglanti.md).
 
 ### 3. Start the backend
 
@@ -168,6 +169,8 @@ frontend/
   src/records/    matching table, comparison board, helpers and tests
 docs/
   eslestirme-kurallari.md   matching rules agreed with the commission (source of truth)
+  veritabani-baglanti.md    connecting with DBeaver / pgAdmin, demo queries, backup and restore
+  testing/                  test plan and test report
   mockup/                   clickable HTML mockup of all screens
   word-cikti/               Word output template guide and exporter draft
   ders-planlari/            curriculum Excel files
