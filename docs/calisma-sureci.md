@@ -29,6 +29,8 @@ Son güncelleme: 1 Aralık 2026.
   GitHub Actions (CI) her push'ta hepsini çalıştırıyor; son çalışma yeşil.
 - **Veritabanı:** Flyway V1–V24. Test veritabanında V24'e kadar uygulandı. Asıl veritabanı V19'da duruyor; V20–V24
   dal birleştirilince eklenir.
+- **Test kalite analizi:** `docs/testing/test-kalite-analizi.md` (1 Aralık). Kod ve test değiştirilmedi; öneriler
+  (bölüm 10) onay bekliyor. En önemlisi: kaydın dersleri ve eşleştirmeleriyle gerçek veritabanında sınanmaması.
 - **Sıradaki iş:** kullanıcının cevabı bekleniyor: 5.3 (tez bölümü) içerik için, 5.5 (E2E) Playwright indirmesi için, 5.2'nin ekranlı denemesi DBeaver / pgAdmin kurulumu için. Test raporu `docs/testing/test-raporu.md`'de, veritabanı belgesi `docs/veritabani-baglanti.md`'de, sunum rehberi `docs/sunum-rehberi.md`'de; 1.6 ve 2.4 üniversite listesinin kaynağını (S4) bekliyor. Kullanıcı 1 Aralık'ta "sorun çıkmadığı sürece tüm adımları devam ettir" dedi:
   adımlar onay beklemeden sırayla yapılır; karar gerektiren bir şey çıkarsa atlanıp not edilir ve sorulur.
 - **Test veritabanının ders planları:** 1 Aralık'ta asıl sitedeki üç plan (2021, 2022, 2025; içerikleri ve BSM800
@@ -224,6 +226,11 @@ Asıl veritabanında sadece okuma yapılır (karşılaştırma için `select`). 
 ### 1 Aralık: GitHub'da otomatik testler (adım 0.4)
 - `.github/workflows/ci.yml` (`e6afc03`): her push'ta backend ve frontend testleri GitHub'da çalışıyor.
 - İlk çalışma Word'deki "büyük harf" yazının Türkçe olmayan bilgisayarda yanlış okunmasını yakaladı (`f496f0a`, `ba7ab3f`).
+
+### 1 Aralık: Test kalite analizi
+- `docs/testing/test-kalite-analizi.md`: testlerin türleri, kapsam (backend satır %90,8 / dal %80,4; frontend satır
+  %58,2 / dal %53,5), mock'ların gizleyebileceği hatalar, eşleştirme kurallarında mutation denemesi (%96), sınanmayan
+  kurallar, tekrar eden testler, süreler. Kod ve test değiştirilmedi.
 
 ### 1 Aralık: Sunum rehberi (adım 5.4)
 - `docs/sunum-rehberi.md` (`96353cd`): renk, sorgu, kural, kütüphane ve Word şablonunun yerleri; test sitesinde renk
@@ -456,3 +463,12 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   5.5 (Playwright indirmesi), 5.2'nin ekranlı denemesi (DBeaver / pgAdmin kurulumu), 1.6 / 2.4 (S4).
 - **1 Aralık 2026 (kural):** Kullanıcı 5.5'in ne olduğunu sordu ve bundan sonra her adım numarasının yanına işin ne
   olduğunun yazılmasını istedi. "Çalışma kuralları"na eklendi.
+- **1 Aralık 2026 (test kalite analizi):** Kullanıcı mevcut testlerin güvenilirliğinin incelenmesini istedi; kod ve
+  test değiştirilmeden önce rapor istendi. Kullanıcının onayıyla JaCoCo 0.8.16, @vitest/coverage-v8 5.1.1 (`--no-save`,
+  package.json değişmedi) ve PIT 1.30.2 indirildi; PIT geçici bir pom kopyasıyla çalıştırıldı, kopya silindi.
+  Sonuçlar: backend 222 / frontend 175 test geçiyor, assert'siz test yok; backend satır %90,8 dal %80,4; frontend
+  satır %58,2 dal %53,5; `RecordFormPage` ve `RecordsPage` %0; controller'lar %11–33; `MatchCalculator` mutation %96
+  (124'ten 119), kalan 5'in 3'ü gerçek açık (çoğa-bir ortalamanın tam nota denk gelmesi, kredisiz ders). En büyük
+  risk: kayıt dersleri ve eşleştirmeleriyle gerçek veritabanında hiç sınanmıyor (servis testleri `save`'i taklit
+  ediyor) ve ekran testleri sunucu cevabını elle yazılmış JSON'la taklit ediyor. Rapor `docs/testing/test-kalite-analizi.md`;
+  öneriler onay bekliyor.
