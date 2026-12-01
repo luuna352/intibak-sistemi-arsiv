@@ -313,6 +313,20 @@ class MatchRulesTest {
         // Kredi ağırlıklı olsaydı (0 x 4 + 3 x 3) / 3 = 3.00 → BB çıkardı.
     }
 
+    /**
+     * CB-03: krediler farklıysa ortalama krediyle ağırlıklıdır. Bu örneklerde düz ortalama başka not verir; test
+     * ağırlığın gerçekten kullanıldığını ayırt eder (mutation testinde eşit kredili örnekler bunu ayırt etmiyordu).
+     */
+    @Test
+    void unequalCreditsWeighTheAverage() {
+        // (4.0 x 3 + 2.0 x 1) / 4 = 3.50 → BA. Düz ortalama 3.00 → BB olurdu.
+        assertThat(combine("3", YalovaGrade.AA, "1", YalovaGrade.CC)).isEqualTo(YalovaGrade.BA);
+        // (4.0 x 1 + 2.0 x 3) / 4 = 2.50 → CB. Düz ortalama 3.00 → BB olurdu.
+        assertThat(combine("1", YalovaGrade.AA, "3", YalovaGrade.CC)).isEqualTo(YalovaGrade.CB);
+        // (3.0 x 2 + 2.0 x 3) / 5 = 2.40, iki not arasında: öğrenci lehine üstteki CB.
+        assertThat(combine("2", YalovaGrade.BB, "3", YalovaGrade.CC)).isEqualTo(YalovaGrade.CB);
+    }
+
     /** CB-08: derslerden birinin notu çevrilemezse birleşik not yok, satır eksik bilgili. */
     @Test
     void unconvertedGradeLeavesNoCombinedGrade() {

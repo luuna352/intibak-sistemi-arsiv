@@ -309,14 +309,14 @@ Aniche'nin **on-point / off-point** yöntemi: her sınırın tam üstündeki de�
 
 | ID | Girdi | Beklenen | Teknik | Durum |
 |---|---|---|---|---|
-| SC-07 | 40 satır | Kabul | BVA | ⬜ |
-| SC-08 | 41 satır | 400 "en fazla 40 satır" | BVA | ⬜ |
-| SC-09 | Harf boş ya da üst puan boş | 400 | EP | ⬜ |
-| SC-10 | Alt 81, üst 80 | 400 | BVA | ⬜ |
-| SC-11 | Alt 80, üst 80 | Kabul (alt = üst) | BVA | ⬜ |
-| SC-12 | Aynı harf iki kez (`BB`, `bb`) | 400 | EG | ⬜ (büyük/küçük harf farkı da yakalanıyor mu?) |
-| SC-13 | Puan -0.1 / 999.9 / 1000 | 400 / kabul / 400 | BVA | ⬜ |
-| SC-14 | Harf 10 / 11 karakter | Kabul / 400 | BVA | ⬜ |
+| SC-07 | 40 satır | Kabul | BVA | ✅ `RecordServiceTest.gradeScaleRowCountLimit` |
+| SC-08 | 41 satır | 400 "en fazla 40 satır" | BVA | ✅ `RecordServiceTest.gradeScaleRowCountLimit` |
+| SC-09 | Harf boş ya da üst puan boş | 400 | EP | ✅ `RecordServiceTest.gradeScaleRowBoundaries` |
+| SC-10 | Alt 81, üst 80 | 400 | BVA | ✅ `RecordServiceTest.gradeScaleRowBoundaries` |
+| SC-11 | Alt 80, üst 80 | Kabul (alt = üst) | BVA | ✅ `RecordServiceTest.gradeScaleRowBoundaries` |
+| SC-12 | Aynı harf iki kez (`BB`, `bb`) | 400 | EG | ✅ `RecordServiceTest.savesStudentGradeScaleAndUsesItInTheEvaluation` (BA / ba: büyük-küçük harf farkı da yakalanıyor) |
+| SC-13 | Puan -0.1 / 999.9 / 1000 | 400 / kabul / 400 | BVA | ✅ `RecordServiceTest.gradeScaleRowBoundaries` |
+| SC-14 | Harf 10 / 11 karakter | Kabul / 400 | BVA | ✅ `RecordServiceTest.gradeScaleRowBoundaries` |
 | SC-15 | İki aralık çakışıyor (BB 73-80, CB 78-85) | ❗ Şu an kontrol edilmiyor; iki harf aynı puanı paylaşabilir | EG | ❗ |
 
 ### 4.5 Sayı ve metin alanları: sınır değerler
@@ -342,24 +342,24 @@ olarak test edilecek ve belgelenecek. Bu tablo o belgenin kendisi.
 
 | ID | Alan | Max | max → | max+1 → | Durum |
 |---|---|---|---|---|---|
-| LEN-01 | Ad-soyad | 200 | Kabul | 400 | ⬜ |
-| LEN-02 | Geldiği üniversite | 200 | Kabul | 400 | ⬜ |
-| LEN-03 | Fakülte / bölüm | 300 | Kabul | 400 | ⬜ |
-| LEN-04 | Ders adı (kayıt) | 200 | Kabul | 400 | ⬜ |
-| LEN-05 | Ders kodu | 20 | Kabul | 400 | ⬜ |
-| LEN-06 | Karşı ders notu | 10 | Kabul | 400 | ⬜ |
-| LEN-07 | Bir konu | 500 | Kabul | 400 | ⬜ |
-| LEN-08 | Konu sayısı (bir ders) | 100 | Kabul | 400 | ⬜ |
-| LEN-09 | Öğrencinin ders listesi | 200 ders | Kabul | 400 | ⬜ |
+| LEN-01 | Ad-soyad | 200 | Kabul | 400 | ✅ `RecordServiceTest.studentTextLengthLimits` (200 kabul, 201 → 400) |
+| LEN-02 | Geldiği üniversite | 200 | Kabul | 400 | ✅ `RecordServiceTest.studentTextLengthLimits` (200 kabul, 201 → 400) |
+| LEN-03 | Fakülte / bölüm | 300 | Kabul | 400 | ✅ `RecordServiceTest.studentTextLengthLimits` (300 kabul, 301 → 400) |
+| LEN-04 | Ders adı (kayıt) | 200 | Kabul | 400 | ✅ `RecordServiceTest.sourceCourseTextLengthLimits`, `matchCourseNameLengthLimit` |
+| LEN-05 | Ders kodu | 20 | Kabul | 400 | ✅ `RecordServiceTest.sourceCourseTextLengthLimits` |
+| LEN-06 | Karşı ders notu | 10 | Kabul | 400 | ✅ `RecordServiceTest.sourceCourseTextLengthLimits` |
+| LEN-07 | Bir konu | 500 | Kabul | 400 | ✅ `RecordServiceTest.topicCountAndLengthLimits` |
+| LEN-08 | Konu sayısı (bir ders) | 100 | Kabul | 400 | ✅ `RecordServiceTest.topicCountAndLengthLimits` |
+| LEN-09 | Öğrencinin ders listesi | 200 ders | Kabul | 400 | ✅ `RecordServiceTest.sourceCourseCountLimit` |
 | LEN-10 | Görünen ad (kullanıcı) | 200 | Kabul | 400 | ⬜ |
 | LEN-11 | Not tablosu adı | 200 | Kabul | 400 | ✅ |
 | LEN-12 | Not tablosu harf | 10 | Kabul | 400 | ✅ |
 | LEN-13 | Plan dersi adı / kod / grup | 200 / 20 / 100 | Kabul | 400 | ✅ |
 | LEN-14 | Plan dersi içeriği | 20 000 | Kabul | 400 (DB CHECK de var) | ✅ |
 | LEN-15 | Excel satır sayısı | 1000 | Kabul | 400 | ✅ birim testi (`atMostThousandCourseRowsAreRead`) |
-| LEN-16 | Parola (sıfırlanmış hesap) | min 8 | 7 → 400 | 8 → kabul | ⬜ |
-| LEN-17 | Ad-soyad `"   "` (sadece boşluk) | | 400 "Ad-soyad girilmeli" | | ⬜ |
-| LEN-18 | Ad-soyad `"  Ayşe  Yılmaz "` | | Baş/son boşluk kırpılır | | ⬜ |
+| LEN-16 | Parola (sıfırlanmış hesap) | min 8 | 7 → 400 | 8 → kabul | ✅ `LoginServiceTest.newPasswordBoundaryIsEightCharacters` (7 → 400, 8 kabul) |
+| LEN-17 | Ad-soyad `"   "` (sadece boşluk) | | 400 "Ad-soyad girilmeli" | | ✅ `RecordServiceTest.invalidInputIsRejected` |
+| LEN-18 | Ad-soyad `"  Ayşe  Yılmaz "` | | Baş/son boşluk kırpılır | | ✅ `RecordServiceTest.studentTextIsTrimmedBeforeTheLengthCheck` (içteki çift boşluk kalır; sınır kırpılmış hale bakar) |
 
 > Not: Java'da `String.length()` UTF-16 birimini sayar. Emoji gibi bazı karakterler 2 sayılır. 199 harf + 1 emoji
 > = 201 → 400 döner. Hata değil ama bilinmesi iyi (EG).
@@ -527,7 +527,7 @@ Kredi ağırlıklı ortalama, iki harf arasında kalırsa üstteki harf.
 |---|---|---|---|---|
 | CB-01 | (AA, 3) | tek ders | AA | ✅ `00d9204` (`MatchRulesTest`) |
 | CB-02 | (AA 4.00, 3) + (BB 3.00, 3) | 3.50 | BA (tam eşit) | ✅ `00d9204` (`MatchRulesTest`) |
-| CB-03 | (AA, 3) + (BB, 2) | 3.60 | AA (üst harf) | ✅ (`manyToOneUsesCreditWeightedAverageRoundedUp`, değeri kontrol et) |
+| CB-03 | (AA, 3) + (BB, 2) | 3.60 | AA (üst harf) | ✅ `MatchRulesTest.unequalCreditsWeighTheAverage`. Önceki ✅ yanlıştı: anılan test eşit kredili olduğu için ağırlığı ayırt etmiyordu (mutation testi gösterdi). Yeni test: (AA,3)+(CC,1) → BA, (AA,1)+(CC,3) → CB; düz ortalama ikisinde de BB verirdi |
 | CB-04 | (AA, 3) + (BB, kredi yok) | Düz ortalama 3.50 | BA | ✅ `00d9204` (`MatchRulesTest`) |
 | CB-05 | (AA, 0) + (BB, 3) | Kredi 0 → düz ortalama | BA | ✅ `00d9204` (`MatchRulesTest`) |
 | CB-06 | (FF, 3) + (AA, 3) | 2.00 | CC, başarısız uyarısı **yok** | ❓ Bir dersi FF olan çoğa-bir satır kabul mü? |

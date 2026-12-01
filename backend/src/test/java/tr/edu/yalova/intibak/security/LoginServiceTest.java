@@ -82,6 +82,17 @@ class LoginServiceTest {
         verify(repository, never()).setPasswordIfEmpty(any(), anyString());
     }
 
+    /** LEN-16: yeni şifrenin sınırı 8 karakter; 7 reddedilir, 8 kabul edilir. */
+    @Test
+    void newPasswordBoundaryIsEightCharacters() {
+        when(repository.findByRole(Role.SEKRETER)).thenReturn(Optional.of(user(Role.SEKRETER, null)));
+        when(repository.setPasswordIfEmpty(eq(Role.SEKRETER), anyString())).thenReturn(1);
+
+        assertThatThrownBy(() -> service.login(Role.SEKRETER, "1234567"))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("en az 8");
+        assertThat(service.login(Role.SEKRETER, "12345678").passwordCreated()).isTrue();
+    }
+
     @Test
     void ifSomeoneElseSetThePasswordFirstTheTypedPasswordIsChecked() {
         // İlk okumada şifre boş, ama UPDATE 0 satır değiştirir (başka bir giriş önce davrandı).

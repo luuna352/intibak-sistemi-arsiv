@@ -28,7 +28,7 @@ Son güncelleme: 1 Aralık 2026.
   ile birleştirilmedi.
 - **Bitti:** 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1, 5.4. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor), 5.2 (DBeaver / pgAdmin kurulunca ekranda deneme).
 - **Teslim:** 28–30 Aralık 2026 civarı. 1 Aralık itibarıyla yaklaşık 4 hafta var; kalan işin haftalık planı onay bekliyor.
-- **Testler:** backend 225 (14'ü gerçek PostgreSQL ile, Docker gerekir), frontend 175 test geçiyor; lint ve tip kontrolü temiz.
+- **Testler:** backend 238 (14'ü gerçek PostgreSQL ile, Docker gerekir), frontend 175 test geçiyor; lint ve tip kontrolü temiz.
   GitHub Actions (CI) her push'ta hepsini çalıştırıyor; son çalışma yeşil.
 - **Veritabanı:** Flyway V1–V24. Test veritabanında V24'e kadar uygulandı. Asıl veritabanı V19'da duruyor; V20–V24
   dal birleştirilince eklenir.
@@ -502,3 +502,8 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   ve kısa güncellenir, durum raporu ve test raporu haftada bir; sayılar dosyadan okunur. Danışmanla görüşülecek karar
   soruları kullanıcıya listelendi. Düzeltme: 1.6 / 2.4 S4'ü beklemiyor (S4 cevaplı); sadece liste indirmesi için izin
   gerekir.
+- **1 Aralık 2026 (analiz önerileri 3 ve 4):** Sınır testleri (28 Kasım isteğindeki "sınır değer testleri") ve çoğa-bir
+  ağırlıklı ortalama testi yazıldı; backend 238 test geçiyor, uygulamada hata çıkmadı. Mutation yeniden ölçüldü: %96 →
+  %98. Analizdeki bir tespit yanlıştı (354. satır "tam ortalama" açığı değil, davranışı değiştirmeyen bir değişiklik);
+  raporda düzeltildi. Test planında CB-03'ün önceki ✅'i de yanlıştı (eşit kredili test), düzeltildi. Kapanan satırlar:
+  LEN-01…09, LEN-16…18, SC-07…14, CB-03.

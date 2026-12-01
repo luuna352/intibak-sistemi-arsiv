@@ -115,8 +115,8 @@ yakalandı (%96). Sadece 8 saniye sürdü.
 
 | Satır | Değişiklik | Sonuç | Anlamı |
 |---|---|---|---|
-| `MatchCalculator.java:354` | Ortalama ≥ not puanı → ortalama > not puanı | Yakalanmadı | **Gerçek açık.** Çoğa-bir satırda ortalama tam bir nota denk geldiğinde (ör. AA + CC, eşit kredi → 3,00 = BB) hangi notun çıktığı sınanmıyor. Mevcut "tam ortalama" testi tek dersli olduğu için bu satıra hiç gelmiyor |
-| `MatchCalculator.java:341` (2 değişiklik) | "Bütün derslerin kredisi var" koşulu tersine | Yakalanmadı | **Gerçek açık.** Kredisi 0 ya da boş olan bir ders varken düz ortalama alındığı sınanıyor, ama test verisinde kredili ve kredisiz ortalama aynı sonucu veriyor; test ikisini ayırt etmiyor |
+| `MatchCalculator.java:354` | En iyi notu seçerken `<` → `<=` | Yakalanmadı | Davranışı değiştirmiyor: iki farklı notun puanı hiç eşit olmadığı için `<` ile `<=` aynı sonucu verir. Yakalanması gerekmez. *(İlk yazımda bu satır "ortalama tam bir nota denk gelme" açığı diye yazılmıştı; yanlıştı. O kural `singleCourseAndExactAverage`'da AA + BB → 3,50 → BA ile zaten sınanıyor.)* |
+| `MatchCalculator.java:341` (2 değişiklik) | "Bütün derslerin kredisi var" koşulu tersine | Yakalanmadı | **Gerçek açık.** Kredi ağırlıklı ortalama, kredileri **farklı** derslerle hiç sınanmıyordu. "Kredi ağırlıklı" adlı test eşit kredili örnek kullandığı için ağırlıklı ve düz ortalama aynı sonucu veriyordu (test planında CB-03 bu yüzden yanlışlıkla ✅ idi) |
 | `MatchCalculator.java:302–303` (2 değişiklik) | Boşluk kuralında `>` → `>=`, `>= 0` → `> 0` | Yakalanmadı | Davranışı değiştirmiyor: puan bir aralığın alt sınırına eşitse zaten bir önceki adımda o aralığa giriyor. Yakalanması gerekmez |
 
 **Uygulanabilirlik:**
@@ -135,8 +135,8 @@ Kapsam raporunda hiç çalışmayan satırlar, iş kuralı olarak:
 | # | Kural | Yer | Test planında |
 |---|---|---|---|
 | K1 | Kaydı dersleri, eşleştirmeleri, not tablosu ve konularıyla gerçek veritabanına kaydetme, okuma, değiştirme (ders silme ve sırasını değiştirme dahil) | `RecordService` + veritabanı | IT satırları ⬜ |
-| K2 | Çoğa-bir: ortalama tam bir nota denk gelince o not | `MatchCalculator.java:354` | CB |
-| K3 | Çoğa-bir: bir dersin kredisi 0 ya da boşsa düz ortalama (ayırt edici veriyle) | `MatchCalculator.java:341` | CB |
+| K2 | ~~Çoğa-bir: ortalama tam bir nota denk gelince o not~~ Yanlış tespit; kural zaten sınanıyor (bölüm 5) | | |
+| K3 | Çoğa-bir: kredileri farklı derslerde ağırlıklı ortalama (ayırt edici veriyle) | `MatchCalculator.java:341` | CB-03 |
 | K4 | Öğrencinin en fazla 200 dersi | `RecordService.java:461` | LEN ⬜ |
 | K5 | En fazla 100 konu, konu en fazla 500 karakter | `RecordService.java:759–764` | LEN ⬜ |
 | K6 | Metin alanlarında uzunluk sınırı (ad, üniversite, ders adı) | `RecordService.java:878` | LEN ⬜ |
@@ -203,7 +203,7 @@ Hiçbiri yapılmadı; her biri onaydan sonra ayrı commit olur.
    tablosu ve konularıyla kaydet → oku → bir dersi sil, sırayı değiştir → kaydet → oku. En büyük açığı kapatır.
 2. **Sunucu–ekran sözleşmesi (M3):** kayıt detayının JSON alan adlarını sınayan bir backend testi. Ya da yol haritası
    5.5'teki E2E testleri.
-3. **İki eksik çoğa-bir kuralı (K2, K3):** ayırt edici veriyle iki test. Mutation testi bu ikisini doğrudan gösterdi.
+3. **Eksik çoğa-bir kuralı (K3):** kredileri farklı derslerle ağırlıklı ortalama. Mutation testi doğrudan gösterdi.
 4. **Sınırlar (K4–K8):** 200 ders, 100 konu, 500 karakter, metin uzunlukları, olmayan not tablosu. Test planındaki
    LEN satırları kapanır.
 5. **API katmanı (K9, K10):** Word indirme ve dosya yükleme uç noktaları için `@WebMvcTest`.
@@ -216,6 +216,8 @@ Hiçbiri yapılmadı; her biri onaydan sonra ayrı commit olur.
 | Öneri | Durum |
 |---|---|
 | 1. Kaydın tamamı gerçek veritabanında (K1, M1, M2) | ✅ `345e4d4` `RecordPersistenceTest` (3 test): dersleri, çoğa-bir dahil eşleştirmeleri, konuları ve öğrencinin not tablosuyla kaydet → yeni işlemde oku; bir dersi sil, sırayı değiştir, notu değiştir → kaydet → oku; dolu kayıttan Word. Satırların derslere bağlantısı, silinen satırlar, konular ve sürüm numarası doğrudan veritabanından kontrol ediliyor. İlk çalıştırmada uygulamada hata çıkmadı; testteki bir beklenti yanlıştı (Word şablonunda öğrenci bilgileri büyük harf biçimli) ve düzeltildi. M2'deki `flush` kontrolü yerinde duruyor; artık asıl sonucu bu test sınıyor |
+| 3. Çoğa-bir ağırlıklı ortalama (K3) | ✅ `MatchRulesTest.unequalCreditsWeighTheAverage`. Mutation yeniden ölçüldü: 124 değişiklikten 121'i yakalanıyor (%98); kalan 3'ü davranışı değiştirmeyen değişiklikler (302, 303, 354) |
+| 4. Sınırlar (K4–K8) | ✅ `RecordServiceTest`: ad / üniversite / bölüm uzunluğu, ders adı / kodu / notu, 100 konu ve 500 karakter, 200 ders, not tablosunda 40 satır ve satır sınırları, olmayan not tablosu; `LoginServiceTest`: yeni şifre 7 / 8 karakter. Test planında LEN-01…09, LEN-16…18, SC-07…14 kapandı. İlk çalıştırmada uygulamada hata çıkmadı |
 
 ## 12. Nasıl tekrar ölçülür
 

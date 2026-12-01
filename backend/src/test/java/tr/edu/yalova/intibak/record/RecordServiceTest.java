@@ -1,6 +1,7 @@
 package tr.edu.yalova.intibak.record;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatCode;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.atLeastOnce;
@@ -19,6 +20,8 @@ import java.util.Optional;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.test.util.ReflectionTestUtils;
 
 import tr.edu.yalova.intibak.common.BadRequestException;
@@ -662,5 +665,162 @@ class RecordServiceTest {
             assertThatThrownBy(() -> RecordService.checkPlacement(wrong[0], wrong[1]))
                     .isInstanceOf(BadRequestException.class).hasMessage(RecordService.PLACEMENT_MESSAGE);
         }
+    }
+
+    // ---- Sınır değerler (test planı LEN, SC): sınırın kendisi kabul, bir fazlası Türkçe mesajla reddedilir ----
+
+    private static RecordService.Input studentInput(String field, String value) {
+        return new RecordService.Input(VALID_TC, field.equals("Ad-soyad") ? value : "Ayşe", YATAY_ID,
+                field.equals("Geldiği üniversite") ? value : "Ankara Üniversitesi",
+                field.equals("Fakülte / bölüm") ? value : "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15), null,
+                null, null, null, List.of(), null, null, true);
+    }
+
+    private RecordService.Detail createWith(List<RecordService.SourceCourseInput> sources,
+            List<RecordService.MatchInput> matches, List<RecordService.ScaleInput> scale, Long gradeTableId) {
+        when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        return service.create(new RecordService.Input(VALID_TC, "Ayşe", YATAY_ID, "Ankara Üniversitesi",
+                "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15), null, null, gradeTableId, null, matches, null, null,
+                true, sources, null, scale, null), "Üye 1");
+    }
+
+    private RecordService.Detail createWithSources(List<RecordService.SourceCourseInput> sources) {
+        return createWith(sources, List.of(), List.of(), null);
+    }
+
+    private RecordService.Detail createWithScale(List<RecordService.ScaleInput> scale) {
+        return createWith(List.of(), List.of(), scale, null);
+    }
+
+    /** Sayılmayan bir satır; Yalova dersinin konuları verilen liste. */
+    private RecordService.Detail createWithTopics(List<RecordService.TopicInput> topics) {
+        RecordService.MatchInput match = new RecordService.MatchInput(false,
+                List.of(new RecordService.CourseInput(null, "Fizik", null, null, CourseLanguage.TR, "AA", null)),
+                List.of(new RecordService.CourseInput("BSM103", "Fizik", null, null, CourseLanguage.TR, null, topics)));
+        return createWith(List.of(), List.of(match), List.of(), null);
+    }
+
+    private static RecordService.SourceCourseInput sourceCourse(String code, String name, String grade) {
+        return new RecordService.SourceCourseInput(code, name, "1", null, null, CourseLanguage.TR, grade);
+    }
+
+    private static List<RecordService.TopicInput> topics(int count) {
+        return java.util.stream.IntStream.rangeClosed(1, count)
+                .mapToObj(i -> new RecordService.TopicInput("Konu " + i, false)).toList();
+    }
+
+    /** LEN-01, LEN-02, LEN-03: öğrenci bilgilerinin uzunluk sınırı. */
+    @ParameterizedTest(name = "{0}: {1} karakter kabul, {1}+1 reddedilir")
+    @CsvSource({"Ad-soyad, 200", "Geldiği üniversite, 200", "Fakülte / bölüm, 300"})
+    void studentTextLengthLimits(String field, int max) {
+        assertThatCode(() -> RecordService.validate(studentInput(field, "a".repeat(max)), YATAY))
+                .doesNotThrowAnyException();
+        assertThatThrownBy(() -> RecordService.validate(studentInput(field, "a".repeat(max + 1)), YATAY))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage(field + " en fazla " + max + " karakter olabilir.");
+    }
+
+    /** LEN-18: baştaki ve sondaki boşluk kırpılır, sınır kırpılmış hale bakar; içteki boşluk kalır. */
+    @Test
+    void studentTextIsTrimmedBeforeTheLengthCheck() {
+        assertThat(RecordService.validate(input(VALID_TC, "  Ayşe  Yılmaz "), YATAY).fullName())
+                .isEqualTo("Ayşe  Yılmaz");
+        assertThat(RecordService.validate(input(VALID_TC, "  " + "a".repeat(200) + " "), YATAY).fullName())
+                .hasSize(200);
+    }
+
+    /** LEN-04, LEN-05, LEN-06: öğrencinin ders listesinde ders adı 200, kod 20, not 10 karakter. */
+    @Test
+    void sourceCourseTextLengthLimits() {
+        assertThatCode(() -> createWithSources(List.of(sourceCourse("K".repeat(20), "a".repeat(200), "A".repeat(10)))))
+                .doesNotThrowAnyException();
+        assertThatThrownBy(() -> createWithSources(List.of(sourceCourse(null, "a".repeat(201), "AA"))))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("Öğrencinin ders listesi 1. satır: ders adı en fazla 200 karakter olabilir.");
+        assertThatThrownBy(() -> createWithSources(List.of(sourceCourse("K".repeat(21), "Fizik", "AA"))))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("ders kodu en fazla 20 karakter");
+        assertThatThrownBy(() -> createWithSources(List.of(sourceCourse(null, "Fizik", "A".repeat(11)))))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("Fizik notu en fazla 10 karakter");
+    }
+
+    /** LEN-04: eşleştirme satırındaki ders adı da 200 karakter. */
+    @Test
+    void matchCourseNameLengthLimit() {
+        RecordService.MatchInput tooLong = new RecordService.MatchInput(false,
+                List.of(new RecordService.CourseInput(null, "a".repeat(201), null, null, CourseLanguage.TR, "AA", null)),
+                List.of(new RecordService.CourseInput("BSM103", "Fizik", null, null, CourseLanguage.TR, null, null)));
+        assertThatThrownBy(() -> createWith(List.of(), List.of(tooLong), List.of(), null))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("ders adı en fazla 200 karakter");
+    }
+
+    /** LEN-07, LEN-08: bir derste en fazla 100 konu, bir konu en fazla 500 karakter. */
+    @Test
+    void topicCountAndLengthLimits() {
+        assertThat(createWithTopics(topics(100)).evaluation().matches().get(0).yalova().get(0).topics()).hasSize(100);
+        assertThatThrownBy(() -> createWithTopics(topics(101)))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("Fizik: en fazla 100 konu girilebilir.");
+
+        assertThatCode(() -> createWithTopics(List.of(new RecordService.TopicInput("a".repeat(500), true))))
+                .doesNotThrowAnyException();
+        assertThatThrownBy(() -> createWithTopics(List.of(new RecordService.TopicInput("a".repeat(501), true))))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("bir konu en fazla 500");
+    }
+
+    /** LEN-09: öğrencinin ders listesinde en fazla 200 ders. */
+    @Test
+    void sourceCourseCountLimit() {
+        List<RecordService.SourceCourseInput> courses = java.util.stream.IntStream.rangeClosed(1, 201)
+                .mapToObj(i -> sourceCourse(null, "Ders " + i, "AA")).toList();
+        assertThat(createWithSources(courses.subList(0, 200)).sourceCourses()).hasSize(200);
+        assertThatThrownBy(() -> createWithSources(courses))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("en fazla 200");
+    }
+
+    /** SC-07, SC-08: öğrencinin not tablosunda en fazla 40 satır. */
+    @Test
+    void gradeScaleRowCountLimit() {
+        List<RecordService.ScaleInput> rows = java.util.stream.IntStream.rangeClosed(1, 41)
+                .mapToObj(i -> new RecordService.ScaleInput("H" + i, null, new BigDecimal(i))).toList();
+        assertThat(createWithScale(rows.subList(0, 40)).gradeScale()).hasSize(40);
+        assertThatThrownBy(() -> createWithScale(rows))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("Öğrencinin not tablosuna en fazla 40 satır girilebilir.");
+    }
+
+    /** SC-09…11, SC-13, SC-14: not tablosu satırının alanları ve sınırları. */
+    @Test
+    void gradeScaleRowBoundaries() {
+        // SC-11: alt puan = üst puan kabul; SC-10: alt bir fazlası reddedilir.
+        assertThatCode(() -> createWithScale(List.of(scale("BB", "80", "80")))).doesNotThrowAnyException();
+        assertThatThrownBy(() -> createWithScale(List.of(scale("BB", "81", "80"))))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("alt puanı üst puandan büyük");
+        // SC-13: puan 0–999.9.
+        assertThatCode(() -> createWithScale(List.of(scale("BB", "0", "999.9")))).doesNotThrowAnyException();
+        assertThatThrownBy(() -> createWithScale(List.of(scale("BB", "-0.1", "80"))))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("BB alt puanı 0 ile 999.9 arasında");
+        assertThatThrownBy(() -> createWithScale(List.of(scale("BB", null, "1000"))))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("BB üst puanı 0 ile 999.9 arasında");
+        // SC-14: harf 10 karakter kabul, 11 reddedilir.
+        assertThatCode(() -> createWithScale(List.of(scale("A".repeat(10), null, "80")))).doesNotThrowAnyException();
+        assertThatThrownBy(() -> createWithScale(List.of(scale("A".repeat(11), null, "80"))))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("harf en fazla 10 karakter");
+        // SC-09: harf ya da üst puan boş.
+        assertThatThrownBy(() -> createWithScale(List.of(scale(" ", null, "80"))))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("harf ve üst puan girilmeli");
+        assertThatThrownBy(() -> createWithScale(List.of(scale("BB", "70", null))))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("harf ve üst puan girilmeli");
+    }
+
+    private static RecordService.ScaleInput scale(String letter, String min, String max) {
+        return new RecordService.ScaleInput(letter, min == null ? null : new BigDecimal(min),
+                max == null ? null : new BigDecimal(max));
+    }
+
+    /** Veritabanında olmayan bir not tablosu numarası gönderilirse kayıt yapılmaz. */
+    @Test
+    void unknownGradeTableIsRejected() {
+        assertThatThrownBy(() -> createWith(List.of(), List.of(), List.of(), 99L))
+                .isInstanceOf(BadRequestException.class).hasMessage("Seçilen not dönüşüm tablosu bulunamadı.");
+        verify(repository, org.mockito.Mockito.never()).save(any());
     }
 }
