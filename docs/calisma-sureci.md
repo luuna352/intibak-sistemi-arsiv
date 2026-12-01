@@ -132,6 +132,8 @@ Asıl veritabanında sadece okuma yapılır (karşılaştırma için `select`). 
 - **Push sadece `origin`'e** yapılır. Commit mesajları İngilizce, Conventional Commit; yapay zekâ ortak yazar satırı
   eklenmez.
 - **Dosya indirmeden önce sorulur.** Güvenlik ayarları değiştirilmez.
+- **Adım numarası tek başına yazılmaz.** Kullanıcıya bir adım, soru ya da açık kalan anlatılırken numaranın yanına ne
+  olduğu yazılır: "5.5" değil, "5.5 (Word çıktısı testleri ve ana akışın uçtan uca testi)".
 - **Uzun vadeli sıra:** önce elle giriş kusursuz olur (adım 1–5), sonra yerel yapay zekâ ile transkript okuma
   (Qwen / Ollama), en son başka fakülte ve bölümlerin de kullanabilmesi. Son ikisi sorulmadan planlanmaz.
 
@@ -452,3 +454,5 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   olarak yeşil yapıldı, giriş düğmesi sayfa yenilenmeden yeşile döndü (rgb 46,125,50); dosya geri alındı, düğme yine
   mavi (rgb 58,138,191). Asıl siteye dokunulmadı. Kalan adımlar kullanıcıya soruluyor: 5.3 (tez bölümünün içeriği),
   5.5 (Playwright indirmesi), 5.2'nin ekranlı denemesi (DBeaver / pgAdmin kurulumu), 1.6 / 2.4 (S4).
+- **1 Aralık 2026 (kural):** Kullanıcı 5.5'in ne olduğunu sordu ve bundan sonra her adım numarasının yanına işin ne
+  olduğunun yazılmasını istedi. "Çalışma kuralları"na eklendi.
