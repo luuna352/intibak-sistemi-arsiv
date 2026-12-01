@@ -103,7 +103,7 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 
 | # | İş | Test planı | Durum |
 |---|---|---|---|
-| 5.1 | Test raporu: test planındaki sonuçların özeti (`docs/testing/`) | 17, 18 | ⬜ |
+| 5.1 | Test raporu: test planındaki sonuçların özeti (`docs/testing/`) | 17, 18 | ✅ `cddf384` `docs/testing/test-raporu.md`: 391 test satırının durumu, otomatik testler, bulunan 20 hata, açık kararlar |
 | 5.2 | DBeaver / pgAdmin ile Docker veritabanına bağlanma belgesi ve deneme | 12.2 | ⬜ |
 | 5.3 | Tez için "AI nerede, ne amaçla kullanıldı" bölümü taslağı | | ⬜ |
 | 5.4 | Sunumda istenebilecek değişiklikler için kısa rehber (düğme rengi, sorgu, kütüphane nerede) | | ⬜ |

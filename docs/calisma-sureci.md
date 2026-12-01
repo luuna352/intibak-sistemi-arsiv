@@ -24,12 +24,12 @@ Son güncelleme: 1 Aralık 2026.
 ### Şu anki durum (1 Aralık 2026)
 - **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `f2ef1ce`). Asıl site
   ile birleştirilmedi.
-- **Bitti:** 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor).
+- **Bitti:** 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor).
 - **Testler:** backend 222 (11'i gerçek PostgreSQL ile, Docker gerekir), frontend 175 test geçiyor; lint ve tip kontrolü temiz.
   GitHub Actions (CI) her push'ta hepsini çalıştırıyor; son çalışma yeşil.
 - **Veritabanı:** Flyway V1–V24. Test veritabanında V24'e kadar uygulandı. Asıl veritabanı V19'da duruyor; V20–V24
   dal birleştirilince eklenir.
-- **Sıradaki iş:** 5.1 (test raporu); 1.6 ve 2.4 üniversite listesinin kaynağını (S4) bekliyor. Kullanıcı 1 Aralık'ta "sorun çıkmadığı sürece tüm adımları devam ettir" dedi:
+- **Sıradaki iş:** 5.2 (veritabanına bağlanma belgesi); test raporu `docs/testing/test-raporu.md`'de; 1.6 ve 2.4 üniversite listesinin kaynağını (S4) bekliyor. Kullanıcı 1 Aralık'ta "sorun çıkmadığı sürece tüm adımları devam ettir" dedi:
   adımlar onay beklemeden sırayla yapılır; karar gerektiren bir şey çıkarsa atlanıp not edilir ve sorulur.
 - **Test veritabanının ders planları:** 1 Aralık'ta asıl sitedeki üç plan (2021, 2022, 2025; içerikleri ve BSM800
   dahil) test veritabanına kopyalandı, asıl siteyle birebir aynı (plan numaraları da aynı: 4, 5, 6). Kopyadan önceki
@@ -223,6 +223,10 @@ Asıl veritabanında sadece okuma yapılır (karşılaştırma için `select`). 
 - `.github/workflows/ci.yml` (`e6afc03`): her push'ta backend ve frontend testleri GitHub'da çalışıyor.
 - İlk çalışma Word'deki "büyük harf" yazının Türkçe olmayan bilgisayarda yanlış okunmasını yakaladı (`f496f0a`, `ba7ab3f`).
 
+### 1 Aralık: Test raporu (adım 5.1)
+- `docs/testing/test-raporu.md` (`cddf384`): 391 test satırının durumu bölüm bölüm sayıldı; bulunan 20 hata türlerine
+  göre ayrıldı, karar bekleyen testler ve bilinen riskler listelendi.
+
 ### 1 Aralık: Ortak uyarı yapısı ve kaydedilmemiş değişiklik uyarısı (adım 0.5 bitti)
 - Bütün ekranlarda aynı hata özeti; Kaydet / Güncelle hata varken kapanmıyor, maddeye basınca kutuya gidiliyor (`170757a`).
 - Kaydedilmemiş değişiklik varken başka sayfaya geçerken, çıkışta ve sayfa kapatılırken soruluyor (`f2ef1ce`; A2, A9).
@@ -291,7 +295,9 @@ Kararların tam listesi `docs/roadmap.md` "Cevaplanan sorular"dadır. Burada ger
 
 ## 7. Açık kalanlar ve sonraki işler
 
-- **Sıradaki adımlar:** 0.3–0.5 (altyapı), 1.6 ve 2.4 (üniversite listesi), 5.x (sunum ve tez).
+- **Sıradaki adımlar:** 5.2–5.5 (veritabanı belgesi, tez bölümü, sunum rehberi, Word ve E2E testleri), 1.6 ve 2.4
+  (üniversite listesi, S4 bekliyor).
+- **Karar bekleyen testler:** `docs/testing/test-raporu.md` bölüm 5 (PT1-05, CB-06/07, NM-08…10, DP-09, ST-12, SEC-03).
 - **Cevap bekleyen sorular:** S1 (kredi oranı), S8 (BL, YT, M, YZ, BZ notları), S9 (aynı planda aynı kod), S15 (sınıf
   hesabı), S5 (kitap atıfları).
 - **Küçük işler:** `docs/roadmap.md` "Açık kalanlar" (A1–A16).
@@ -421,3 +427,8 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   "Listeye dön" sormadı; doldurulmuş formda sordu; kaydedince sormadan `/kayitlar/8`'e geçti; kayıtlı kayıttan
   menüye sormadan geçildi; değişiklik yokken çıkış sormadı. Deneme kaydı 8 test veritabanından silindi, Başkan
   şifresi yeniden boşaltıldı (kayıt 0). 0.5 bitti (A2 ve A9 de kapandı); belgeler güncellendi. Sırada 5.1.
+- **1 Aralık 2026 (5.1):** Test raporu yazıldı (`docs/testing/test-raporu.md`, `cddf384`). Test planındaki bütün
+  tablolar betikle sayıldı: 391 satır; 246 ✅, 92 ⬜, 9 ❓, 5 ❗, 3 ⚠️, 21'inin durumu yazılmamış, 15'i durum sütunu
+  olmayan E2E / non-functional senaryo. Bu sırada test planında iki tekrar eden numara (IT-11 → IT-15, FE-C-31 →
+  FE-C-33) ve eski kalmış durumlar (AY-07, AY-17, KU-07, KU-09) düzeltildi. Hata tablosundaki 21 satırdan biri hata
+  değildi (deneme verisi), rapora 20 hata olarak geçti. 5.1 bitti; sırada 5.2.

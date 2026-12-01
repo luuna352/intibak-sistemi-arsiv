@@ -14,9 +14,9 @@ Yol haritasında 32 adım var.
 
 | Durum | Sayı | Adımlar |
 |---|---|---|
-| ✅ Bitti ve test sitesinde denendi | 23 | 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3 |
+| ✅ Bitti ve test sitesinde denendi | 24 | 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1 |
 | 🔶 Yarım | 2 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, sonraya) |
-| ⬜ Başlanmadı | 7 | 1.6, 2.4, 5.1–5.5 |
+| ⬜ Başlanmadı | 6 | 1.6, 2.4, 5.2–5.5 |
 
 Çalışma şekli:
 - Her ekran test sitesinde (frontend 5176, backend 8081, test veritabanı `intibak_sistemi_test`) baştan sona denenir.
@@ -239,6 +239,13 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
   bilgisayarda "İ" yerine "I" ile okunuyordu ("ÖĞRENCI", "GIRIŞ"). Ders içeriği yüklemede de aynı sorun vardı;
   ikisi de düzeltildi.
 
+### 5.1 Test raporu ✅
+- `docs/testing/test-raporu.md`: test planındaki 391 satırdan 246'sı geçti, 92'si henüz yazılmadı, 9'u karar
+  bekliyor, 8'i bilinen risk ya da istek dışı küçük fark.
+- Denerken 20 hata bulundu ve düzeltildi; yarısını elle deneme ve test sitesi buldu.
+- Raporda karar bekleyen testler (89.01'in yuvarlanması, FF'li çoğa-bir satır, Türkçe harfsiz ders adları, iptal
+  edilmiş kayıt) ve bilinen riskler (not tablosunda çakışan aralık, Roma rakamı V, şifre denemesi sınırı) ayrıca yazılı.
+
 ### Testler
 - API ile ve ekranda denendi:
   - GT-01…19 (not tabloları),
@@ -254,12 +261,9 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 
 | Adım | İş | Neden |
 |---|---|---|
-| 0.3 | Testcontainers ile veritabanı ve migration testleri | Sırası gelmedi |
-| 0.4 | GitHub Actions CI | Sırası gelmedi |
-| 0.5 | Bütün ekranlar için ortak uyarı yapısı; bozuk JSON ve tarih için Türkçe hata mesajı | Sırası gelmedi |
 | 1.6 | Üniversite / fakülte / bölüm listesi | Sırası gelmedi; kaynak: açık kaynak, ör. YÖK Atlas (S4) |
 | 2.4 | Üniversite / fakülte / bölüm yazarak aranır | 1.6'ya bağlı |
-| 5.1–5.5 | Test raporu, veritabanına bağlanma belgesi, tez bölümü, sunum rehberi, Word ve E2E testleri | Sırası gelmedi |
+| 5.2–5.5 | Veritabanına bağlanma belgesi, tez bölümü, sunum rehberi, Word ve E2E testleri | Sırası gelmedi |
 
 ## Cevap bekleyen sorular
 
@@ -309,9 +313,9 @@ Cevaplananlar:
 ## Sıradaki işler
 
 Sırayla:
-1. 0.3–0.5 (altyapı: veritabanlı testler, otomatik kontrol, ortak hata yapısı).
-2. 1.6 ve 2.4 (üniversite listesi).
-3. 5.x (sunum ve tez).
+1. 5.2–5.5 (veritabanına bağlanma belgesi, tez bölümü, sunum rehberi, Word ve E2E testleri).
+2. 1.6 ve 2.4 (üniversite listesi; kaynağı S4 bekliyor).
+3. Karar bekleyen testler (test raporu bölüm 5).
 4. Sonraya bırakılan sorular (S5, S8, S9) ve açık kalanlar (A1–A16).
 
 Sorular cevaplandıkça bekleyen adımlar araya alınır.
