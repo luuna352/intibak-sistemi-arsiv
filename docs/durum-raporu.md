@@ -14,8 +14,8 @@ Yol haritasında 32 adım var.
 
 | Durum | Sayı | Adımlar |
 |---|---|---|
-| ✅ Bitti ve test sitesinde denendi | 22 | 0.1, 0.2, 0.3, 0.4, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3 |
-| 🔶 Yarım | 3 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, sonraya), 0.5 (sunucu tarafı bitti, ekran tarafı sürüyor) |
+| ✅ Bitti ve test sitesinde denendi | 23 | 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3 |
+| 🔶 Yarım | 2 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, sonraya) |
 | ⬜ Başlanmadı | 7 | 1.6, 2.4, 5.1–5.5 |
 
 Çalışma şekli:
@@ -212,13 +212,17 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 - Sunucu kapalıysa "Sunucuya ulaşılamıyor…" uyarısı çıkar; ekrandaki bilgiler silinmez.
 - Yeni kayıt, kaydedildiği andaki aktif yılı alır (A3 kapandı).
 
-### 0.5 Türkçe hata mesajları (sunucu tarafı) 🔶
+### 0.5 Türkçe hata mesajları ve ortak uyarı yapısı ✅
 - Bozuk ya da yanlış bilgi gönderilirse sunucu hangi alanın neden geçersiz olduğunu Türkçe söyler: "Yıl" tam sayı
   olmalı, sayı çok büyük, "Kayıt tarihi" takvimde olan bir gün olmalı (2026-02-30), "Kredi" sayı olmalı, istek boş
   ya da bozuk (A1 kapandı).
 - Beklenmeyen bir hatada kullanıcıya iç ayrıntı gitmez; Türkçe genel bir mesaj gider, ayrıntı sunucu günlüğüne yazılır.
-- Ekranlardaki ortak uyarı yapısı (alan kırmızısı + üstte özet) ve menüden çıkarken kaydedilmemiş değişiklik uyarısı
-  (A9) sırada.
+- Bütün ekranlarda aynı uyarı: hatalı kutu anında kırmızı ve altında açıklaması var. "Kaydet / Güncelle" artık hata
+  varken kapanmıyor; basınca hiçbir şey gönderilmiyor, üstte neyin düzeltileceği listeleniyor. Listedeki maddeye
+  basınca o kutuya gidiliyor (ders planında ders başka sekmedeyse önce o sekme açılıyor).
+- Kaydedilmemiş değişiklik varken menüden başka sayfaya geçilirse, geri tuşuna basılırsa, "Çıkış yap"a basılırsa ya
+  da sayfa kapatılırsa "Değişiklikler kaybolacak, emin misiniz?" diye soruluyor (A2, A9 kapandı). Boş formda ve
+  kaydettikten sonra sorulmuyor.
 
 ### 0.3 Gerçek veritabanıyla otomatik testler ✅
 - Testler artık her çalıştırmada boş bir PostgreSQL açıp bütün veritabanı adımlarını (V1–V24) uyguluyor; geliştirme ve
@@ -291,11 +295,9 @@ Cevaplananlar:
 
 | # | Konu | Ne olacak |
 |---|---|---|
-| A2 | Aktif yıl ekranında kaydetmeden başka sayfaya geçince uyarı yok | İstekte yok; ortak uyarı yapılırsa eklenir |
 | A5 | Girişsiz değiştirme isteği 401 yerine 403 alıyor (yine reddediliyor) | Karar verilir |
 | A6 | 2000–2100 yıl sınırı plan yılında ve kayıt yılında denenmedi | 1.4 / 2.1 |
 | A7 | Görünen adda küçük sunucu ayrıntıları (içteki çift boşluk vb.) | İstekte yok |
-| A9 | Not tablosunda değişiklik varken sol menüden başka sayfaya geçince sorulmuyor | 0.5 ortak uyarıyla |
 | A10 | 100'lük tabloda aynı kutu hem aralık hem özel not (DEVAMSIZ) için; rakamsız yazı özel not sayılıyor | Ayrı kutu istenirse yapılır |
 | A11 | Ders planı için "Excel ve PDF tek düğmeden" yapılmadı: PDF plan okuyucu yok | PDF plan örneği gelince |
 | A12 | "Excel'e aktar" düğmesi kalktı ama sunucudaki adresi duruyor | Sonra silinir |

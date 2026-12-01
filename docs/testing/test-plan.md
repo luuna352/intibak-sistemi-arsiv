@@ -891,7 +891,8 @@ Element'ler `getByRole`, `getByLabelText` ile bulunur (`getByTestId` son çare).
 | FE-C-13 | MatchBoard | Kural 5b: içeriksiz ve adı eşleşmeyen Yalova dersinin yanında kırmızı ünlem | ✅ `71cf44b` MatchBoard.test, test sitesinde listede ve seçilen dersin etiketinde |
 | FE-C-14 | MatchBoard | "Sayılır" tiki komisyon dokunana kadar sistemin önerisini izler, dokununca izlemez | 3.3 | ✅ `66e8428` MatchBoard.test, records.test; test sitesinde Türk Dili 1 → TDB101: not 40 (FD) → tik boşaldı, 85 → tik geldi, tike tıklayıp not 90 yapılınca tik boş kaldı |
 | FE-C-15 | MatchBoard | Uyarı ve eksik bilgi farklı görünür (uyarı engellemez, eksik bilgi engeller) | ✅ `00d9204` MatchBoard.test |
-| FE-C-16 | Not tabloları | Kaydetmeden başka tabloya geçince "Değişiklikler kaybolacak" uyarısı | İstek 5 | ✅ (GT-17, GT-18) |
+| FE-C-16 | Not tabloları | Kaydetmeden başka tabloya geçince "Değişiklikler kaybolacak" uyarısı | İstek 5 | ✅ (GT-17, GT-18); `f2ef1ce` menüden başka sayfaya, geri tuşu, Çıkış yap'ta da soruluyor (A9), bütün ekranlarda · `unsaved.test`, `GradeTablesPage.test`; test sitesinde: not tablosu, kayıt formu (boş formda sormuyor, kaydedince sormadan kaydın adresine geçiyor) |
+| FE-C-31 | Bütün ekranlar | Hata varken Kaydet / Güncelle'ye basınca hiçbir şey gönderilmez; üstte hataların listesi çıkar, maddeye basınca o kutuya gidilir | 0.5 | ✅ `170757a` · `ErrorSummary.test`, sayfa testleri; test sitesinde: aktif yıl "2026.5", yeni formda boş alanlar + eksi kredi (7 madde, tıklayınca kredi kutusuna gidildi, kayıt oluşmadı) |
 | FE-C-17 | Not tabloları | Aralık kutusuna harf yazılamaz | İstek 5 | ✅ anında kırmızı uyarı, kaydedilmez (GT-15) |
 | FE-C-18 | Ders planları | `bsm` yazınca `BSM` olur | İstek 3 | ✅ (DP-03) |
 | FE-C-19 | Ders planları | 1. sınıf planına ders eklerken sadece 1–2. dönem seçilebilir | İstek 3 | ✅ (DP-05, DP-06) |
