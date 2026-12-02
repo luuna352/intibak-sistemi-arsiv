@@ -40,7 +40,7 @@ export default function PlacementPanel({ placement, chosen, warning, disabled, o
       <Paper
         role="region"
         aria-label="Kredi ve sınıf"
-        sx={{ p: 2.5, borderLeft: 5, borderColor: warning ? 'error.main' : 'primary.main' }}
+        sx={{ p: 2.5, borderLeft: 5, borderLeftColor: warning ? 'error.main' : 'primary.main' }}
       >
         <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1.5, letterSpacing: 0.3 }}>
           Kredi ve sınıf
