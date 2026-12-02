@@ -15,7 +15,11 @@ import tr.edu.yalova.intibak.transfer.ClassRule;
 import tr.edu.yalova.intibak.transfer.TransferType;
 import tr.edu.yalova.intibak.transfer.TransferTypeFixtures;
 
-/** İntibak hesapları: not dönüşümü, öğrenci lehine yuvarlama, çoğa-bir, dil kuralı, sınıf/dönem eşikleri. */
+/**
+ * İntibak hesaplarının `MatchRulesTest`'te olmayan kısımları: öğrencinin not tablosu, eksik bilgi ile kural önerisinin
+ * farkı, içerik yüzdesi, kredi uyumu, Ayarlar'dan gelen kayıt türüyle yerleşim. Not çevirme, eşleştirme kuralları, ad
+ * karşılaştırma, çoğa-bir not ve kredi sınırları tek yerde, `MatchRulesTest`'te.
+ */
 class MatchCalculatorTest {
 
     // PT1'e benzer 100'lük tablo (85-89 ile 90-100 arasında 89.01-89.99 boşluğu var) + birkaç harf satırı.
@@ -33,31 +37,6 @@ class MatchCalculatorTest {
 
     private static MatchCalculator.CourseIn yalova(String credit, CourseLanguage language) {
         return new MatchCalculator.CourseIn("BSM101", "Yalova dersi", new BigDecimal(credit), null, language, null);
-    }
-
-    @Test
-    void convertsScoresAndLetters() {
-        assertThat(MatchCalculator.convert("92", ROWS)).isEqualTo(YalovaGrade.AA);
-        assertThat(MatchCalculator.convert("85,0", ROWS)).isEqualTo(YalovaGrade.BA);
-        assertThat(MatchCalculator.convert(" bb ", ROWS)).isEqualTo(YalovaGrade.BB);
-        assertThat(MatchCalculator.convert("XY", ROWS)).isNull();
-        assertThat(MatchCalculator.convert("101", ROWS)).isNull();
-    }
-
-    @Test
-    void convertsEk1LetterSystemByLetterOrCoefficient() {
-        // EK-1 harf sistemi (PT2'nin bir kısmı): karşı sayı alt = üst olarak tutulur, F0 devamsız -> DZ.
-        List<GradeTableRow> pt2 = List.of(
-                new GradeTableRow(0, "A", new BigDecimal("4.00"), new BigDecimal("4.00"), YalovaGrade.AA),
-                new GradeTableRow(1, "A-", new BigDecimal("3.70"), new BigDecimal("3.70"), YalovaGrade.AA),
-                new GradeTableRow(2, "B+", new BigDecimal("3.30"), new BigDecimal("3.30"), YalovaGrade.BA),
-                new GradeTableRow(3, "F0", null, null, YalovaGrade.DZ));
-        assertThat(MatchCalculator.convert("a-", pt2)).isEqualTo(YalovaGrade.AA);
-        assertThat(MatchCalculator.convert("B+", pt2)).isEqualTo(YalovaGrade.BA);
-        assertThat(MatchCalculator.convert("3,30", pt2)).isEqualTo(YalovaGrade.BA);
-        // 3.5 iki sayının (3.30 ile 3.70) arasında: öğrenci lehine üstteki A- -> AA.
-        assertThat(MatchCalculator.convert("3.5", pt2)).isEqualTo(YalovaGrade.AA);
-        assertThat(MatchCalculator.convert("F0", pt2)).isEqualTo(YalovaGrade.DZ);
     }
 
     @Test
@@ -95,28 +74,6 @@ class MatchCalculatorTest {
                 new MatchCalculator.ScaleRow("BB", null, new BigDecimal("80")));
         assertThat(MatchCalculator.evaluate(bb, lettersOnly, scale).problems())
                 .singleElement().asString().contains("80 puan", "PT1");
-    }
-
-    @Test
-    void scoreInGapGetsTheHigherGradeForTheStudent() {
-        // 89.5 hiçbir aralıkta değil: 85-89 (BA) ile 90-100 (AA) arasında; öğrenci lehine AA.
-        assertThat(MatchCalculator.convert("89.5", ROWS)).isEqualTo(YalovaGrade.AA);
-    }
-
-    @Test
-    void manyToOneUsesCreditWeightedAverageRoundedUp() {
-        // AA (4.0, 3 kredi) + BB (3.0, 3 kredi) = 3.5 -> BA.
-        MatchCalculator.MatchResult equal = MatchCalculator.evaluate(new MatchCalculator.MatchIn(true,
-                List.of(incoming("92", "3", CourseLanguage.TR), incoming("BB", "3", CourseLanguage.TR)),
-                List.of(yalova("5", CourseLanguage.TR))), ROWS);
-        assertThat(equal.grade()).isEqualTo(YalovaGrade.BA);
-        assertThat(equal.incomingGrades()).containsExactly(YalovaGrade.AA, YalovaGrade.BB);
-
-        // BB (3.0) + CB (2.5), eşit kredi = 2.75: BB ile CB arasında, öğrenci lehine BB.
-        MatchCalculator.MatchResult between = MatchCalculator.evaluate(new MatchCalculator.MatchIn(true,
-                List.of(incoming("BB", "2", CourseLanguage.TR), incoming("CB", "2", CourseLanguage.TR)),
-                List.of(yalova("4", CourseLanguage.TR))), ROWS);
-        assertThat(between.grade()).isEqualTo(YalovaGrade.BB);
     }
 
     @Test
@@ -159,36 +116,6 @@ class MatchCalculatorTest {
     }
 
     @Test
-    void sameNameAndCommonCoursesAreDirectAcceptOthersGoToContent() {
-        // Ad sadeleştirme: harf büyüklüğü, boşluk, noktalama ve sondaki Roma rakamı fark etmez.
-        assertThat(MatchCalculator.normalizeName("  Veri   Yapıları ")).isEqualTo("veri yapıları");
-        assertThat(MatchCalculator.normalizeName("FİZİK - II")).isEqualTo(MatchCalculator.normalizeName("fizik 2"));
-        assertThat(MatchCalculator.normalizeName("Fizik I")).isEqualTo("fizik 1");
-        assertThat(MatchCalculator.normalizeName("Fizik I")).isNotEqualTo(MatchCalculator.normalizeName("Fizik II"));
-
-        // Kural 4: aynı ad (Türkçe büyük İ ile).
-        assertThat(MatchCalculator.basis(new MatchCalculator.MatchIn(true, List.of(named("VERİ YAPILARI")),
-                List.of(named("Veri Yapıları"))))).isEqualTo(MatchBasis.SAME_NAME);
-        // Kural 3: Türk Dili / tarih dersi, ad farklı olsa da doğrudan kabul.
-        assertThat(MatchCalculator.basis(new MatchCalculator.MatchIn(true, List.of(named("Türkçe I")),
-                List.of(named("Türk Dili 1"))))).isEqualTo(MatchBasis.COMMON_COURSE);
-        assertThat(MatchCalculator.basis(new MatchCalculator.MatchIn(true, List.of(named("Tarih")),
-                List.of(named("Atatürk İlkeleri ve İnkılap Tarihi I"))))).isEqualTo(MatchBasis.COMMON_COURSE);
-        // Kural 5: ad farklı (dil farkı da adı değiştirir) -> içerik karşılaştırması.
-        assertThat(MatchCalculator.basis(new MatchCalculator.MatchIn(true, List.of(named("Data Structures")),
-                List.of(named("Veri Yapıları"))))).isEqualTo(MatchBasis.CONTENT);
-        // Birden çok Yalova dersi: hepsinin karşı tarafta aynı adlı dersi olmalı.
-        assertThat(MatchCalculator.basis(new MatchCalculator.MatchIn(true,
-                List.of(named("Fizik 1"), named("Fizik Lab")), List.of(named("Fizik I"), named("Fizik Lab")))))
-                .isEqualTo(MatchBasis.SAME_NAME);
-        assertThat(MatchCalculator.basis(new MatchCalculator.MatchIn(true, List.of(named("Fizik 1")),
-                List.of(named("Fizik I"), named("Fizik Laboratuvarı"))))).isEqualTo(MatchBasis.CONTENT);
-        // Bir taraf boşsa değerlendirme yok.
-        assertThat(MatchCalculator.basis(new MatchCalculator.MatchIn(true, List.of(), List.of(named("X")))))
-                .isNull();
-    }
-
-    @Test
     void contentPercentIsCoveredYalovaTopicsOverAll() {
         MatchCalculator.CourseIn yalovaWithTopics = new MatchCalculator.CourseIn("BSM201", "Veri Yapıları",
                 new BigDecimal("4"), null, CourseLanguage.TR, null, List.of(
@@ -208,31 +135,9 @@ class MatchCalculatorTest {
                 List.of(named("Y"))))).isNull();
     }
 
+    /** Kredi sınırları `MatchRulesTest.placementBoundaries`'te; burada sabit sınıflı tür ve türü seçilmemiş kayıt. */
     @Test
-    void differentNameWithoutYalovaContentIsNotSuggested() {
-        // Kural 5b: ad farklı ve Yalova dersinin içeriği yok -> karşılaştırma yapılamaz, "sayılmaz" önerilir.
-        MatchCalculator.MatchResult result = MatchCalculator.evaluate(new MatchCalculator.MatchIn(true,
-                List.of(named("Data Structures")), List.of(named("Veri Yapıları"))), ROWS);
-        assertThat(result.basis()).isEqualTo(MatchBasis.CONTENT);
-        assertThat(result.warnings()).containsExactly(
-                "Veri Yapıları: içeriği yok, isim benzerliği yok; içerik karşılaştırması yapılamaz.");
-        assertThat(result.suggestCounted()).isFalse();
-        // Eksik bilgi değil, kural önerisi: komisyon sayarsa kayıt engellenmez.
-        assertThat(result.problems()).isEmpty();
-
-        // Adı aynıysa içerik aranmaz: içeriği olmayan seçmeli ders de doğrudan kabul.
-        MatchCalculator.MatchResult sameName = MatchCalculator.evaluate(new MatchCalculator.MatchIn(true,
-                List.of(named("Oyun Programlama")), List.of(named("Oyun Programlama"))), ROWS);
-        assertThat(sameName.warnings()).isEmpty();
-        assertThat(sameName.suggestCounted()).isTrue();
-    }
-
-    @Test
-    void placementThresholds() {
-        assertThat(MatchCalculator.place(new BigDecimal("29.5"), TransferTypeFixtures.yatay()).classLevel()).isEqualTo(1);
-        assertThat(MatchCalculator.place(new BigDecimal("30"), TransferTypeFixtures.yatay()).semester()).isEqualTo(3);
-        assertThat(MatchCalculator.place(new BigDecimal("60"), TransferTypeFixtures.yatay()).classLevel()).isEqualTo(2);
-        assertThat(MatchCalculator.place(new BigDecimal("60.5"), TransferTypeFixtures.yatay()).semester()).isEqualTo(5);
+    void dgsAndNotYetChosenTypePlacement() {
         // DGS: kredi ne olursa olsun 3. sınıf (5. dönem).
         MatchCalculator.Placement dgs = MatchCalculator.place(BigDecimal.ZERO, TransferTypeFixtures.dgs());
         assertThat(dgs.classLevel()).isEqualTo(3);

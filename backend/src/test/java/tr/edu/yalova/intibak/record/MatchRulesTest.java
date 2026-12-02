@@ -57,10 +57,13 @@ class MatchRulesTest {
 
     // ---- 4.3 PT1 (100'lük) ----
 
-    /** PT1-01, 02, 03, 06, 07, 10, 11, 12: sınırlar, Türkçe virgül, boşluk, büyük/küçük harf. */
+    /**
+     * PT1-01…07, 10, 11, 12: sınırlar, iki aralık arasındaki boşluk (89.5: öğrenci lehine üstteki AA), Türkçe virgül,
+     * boşluk, büyük/küçük harf.
+     */
     @ParameterizedTest(name = "PT1: {0} -> {1}")
     @CsvSource(delimiter = ';', value = {
-        "100;AA", "90;AA", "89;BA",
+        "100;AA", "90;AA", "89.5;AA", "89;BA",
         "85;BA", "84;BB", "80;BB", "79;CB", "75;CB", "74;CC", "65;CC", "64;DC", "58;DC", "57;DD", "50;DD",
         "49;FD", "40;FD", "39;FF", "0;FF",
         "72,5;CC", "'  85  ';BA", "devamsız;DZ", "DEVAMSIZ;DZ"})
@@ -178,6 +181,11 @@ class MatchRulesTest {
         MatchCalculator.MatchResult d8 = row(List.of(in("Physics I", "85", EN, "3")), List.of(yalova("Physics 1", EN, false)));
         assertThat(d8.basis()).isEqualTo(MatchBasis.SAME_NAME);
         assertThat(d8.suggestCounted()).isTrue();
+
+        // DT-E3'ün tersi: çoğa-birde her Yalova dersinin karşı tarafta aynı adlı dersi varsa doğrudan kabul.
+        assertThat(row(List.of(in("Fizik 1", "85"), in("Fizik Lab", "85")),
+                List.of(yalova("Fizik I", TR, false), yalova("Fizik Lab", TR, false))).basis())
+                .isEqualTo(MatchBasis.SAME_NAME);
     }
 
     /** D2: Yalova dersi İngilizce, karşı ders Türkçe → dil uyarısı, "sayılmaz" önerisi. */
@@ -198,12 +206,16 @@ class MatchRulesTest {
         assertThat(d3.suggestCounted()).isTrue();
     }
 
-    /** D6: Yalova dersi Türk Dili → ortak ders, doğrudan kabul (karşı dersin adına bakılmaz). */
+    /** D6: Yalova dersi Türk Dili ya da Atatürk İlkeleri → ortak ders, doğrudan kabul (karşı dersin adına bakılmaz). */
     @Test
     void commonCourseIsDirectAccept() {
         MatchCalculator.MatchResult d6 = row(List.of(in("Türkçe I", "85")), List.of(yalova("Türk Dili I", TR, false)));
         assertThat(d6.basis()).isEqualTo(MatchBasis.COMMON_COURSE);
         assertThat(d6.suggestCounted()).isTrue();
+
+        assertThat(row(List.of(in("Tarih", "85")),
+                List.of(yalova("Atatürk İlkeleri ve İnkılap Tarihi I", TR, false))).basis())
+                .isEqualTo(MatchBasis.COMMON_COURSE);
     }
 
     /** D7: ad farklı, Yalova içeriği var → içerik karşılaştırması, uyarı yok. */
@@ -222,6 +234,8 @@ class MatchRulesTest {
         assertThat(d9.warnings()).containsExactly("Algoritmalar: " + MatchCalculator.NO_CONTENT_NO_NAME
                 + "; içerik karşılaştırması yapılamaz.");
         assertThat(d9.suggestCounted()).isFalse();
+        // Eksik bilgi değil, kural önerisi: komisyon sayarsa kayıt engellenmez.
+        assertThat(d9.problems()).isEmpty();
 
         MatchCalculator.MatchResult d10 = row(List.of(in("Programlamaya Giriş", "30")), List.of(yalova("Algoritmalar", TR, true)));
         assertThat(d10.grade()).isEqualTo(YalovaGrade.FF);
@@ -268,10 +282,11 @@ class MatchRulesTest {
 
     // ---- 4.7 Ad karşılaştırma ----
 
-    /** NM-03, 04, 05, 12: tire, Türkçe büyük harf, IV ve sondaki nokta aynı ad sayılır. */
+    /** NM-02, 03, 04, 05, 12: fazla boşluk, tire, Türkçe büyük harf, IV ve sondaki nokta aynı ad sayılır. */
     @ParameterizedTest(name = "NM: \"{0}\" = \"{1}\"")
     @CsvSource(delimiter = ';', value = {
-        "Fizik - II;fizik 2", "İŞLETİM SİSTEMLERİ;işletim sistemleri", "Fizik IV;Fizik 4", "Matematik I.;Matematik 1"})
+        "'  Veri   Yapıları ';veri yapıları", "Fizik - II;fizik 2", "İŞLETİM SİSTEMLERİ;işletim sistemleri",
+        "Fizik IV;Fizik 4", "Matematik I.;Matematik 1"})
     void namesThatAreTheSame(String a, String b) {
         assertThat(MatchCalculator.normalizeName(a)).isEqualTo(MatchCalculator.normalizeName(b));
     }
@@ -303,6 +318,15 @@ class MatchRulesTest {
     void singleCourseAndExactAverage() {
         assertThat(MatchCalculator.combine(List.of(in("A", "x")), List.of(YalovaGrade.CB))).isEqualTo(YalovaGrade.CB);
         assertThat(combine("3", YalovaGrade.AA, "3", YalovaGrade.BB)).isEqualTo(YalovaGrade.BA);
+    }
+
+    /** CB-02 satırın içinden: iki dersin notları ayrı ayrı çevrilir, satırın notu ikisinin ortalamasıdır. */
+    @Test
+    void manyToOneRowGetsTheCombinedGrade() {
+        MatchCalculator.MatchResult r = row(List.of(in("Fizik", "92"), in("Fizik Lab", "80")),
+                List.of(yalova("Fizik", TR, true)));
+        assertThat(r.incomingGrades()).containsExactly(YalovaGrade.AA, YalovaGrade.BB);
+        assertThat(r.grade()).isEqualTo(YalovaGrade.BA);
     }
 
     /** CB-04, CB-05: bir dersin kredisi yoksa ya da 0 ise düz ortalama alınır. */

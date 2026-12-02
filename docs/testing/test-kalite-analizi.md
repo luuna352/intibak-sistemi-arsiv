@@ -221,6 +221,8 @@ Hiçbiri yapılmadı; her biri onaydan sonra ayrı commit olur.
 | 5. API katmanı (K9, K10) | ✅ `RecordApiTest`: Word indirme (dosya türü, Türkçe dosya adı, CSRF'siz 403, iptal edilmiş kayıtta 400), arşivden aynı dosya, başka kaydın adresinden 404; transkript yükleme ve aynı baytlarla geri indirme, içeriği uzantısına uymayan dosya reddi. `@WebMvcTest` yerine gerçek veritabanıyla |
 | 6. Form ve liste ekran testleri (K11, K12) | ✅ `RecordFormPage.test` (5), `RecordsPage.test` (5). Ayrıca Playwright ile ana akış (`frontend/e2e/main-flow.spec.ts`) |
 | 4. Sınırlar (K4–K8) | ✅ `RecordServiceTest`: ad / üniversite / bölüm uzunluğu, ders adı / kodu / notu, 100 konu ve 500 karakter, 200 ders, not tablosunda 40 satır ve satır sınırları, olmayan not tablosu; `LoginServiceTest`: yeni şifre 7 / 8 karakter. Test planında LEN-01…09, LEN-16…18, SC-07…14 kapandı. İlk çalıştırmada uygulamada hata çıkmadı |
+| 7. Tekrarları birleştirme (bölüm 8) | ✅ Not çevirme, eşleştirme kuralları, ad karşılaştırma, çoğa-bir not ve kredi sınırları artık tek yerde, `MatchRulesTest`'te. `MatchCalculatorTest`'ten 6 tekrar test çıktı; orada olup `MatchRulesTest`'te olmayan durumlar önce oraya taşındı (89.5 boşluğu, fazla boşluklu ad, Atatürk İlkeleri ortak ders, çoğa-birde hepsi aynı adlı, satırdan birleşik not, içeriksiz derste eksik bilgi olmaması). `MatchCalculatorTest`'te sadece öğrencinin not tablosu, içerik yüzdesi, kredi uyumu ve kayıt türüyle yerleşim kaldı (9 test). Mutation aynı: 124'ten 121 (%98), kalan 3 yine davranışı değiştirmeyen değişiklik; yani hiçbir kural testsiz kalmadı |
+| 8. PIT kalıcı | ✅ `pom.xml`'de `pit` profili: normal derlemede ve CI'da çalışmaz, elle tek komutla çalışır (bölüm 12) |
 
 ## 12. Nasıl tekrar ölçülür
 
@@ -239,10 +241,12 @@ npx.cmd vitest run --coverage --coverage.include='src/**/*.{ts,tsx}' --coverage.
 
 Frontend raporu `frontend/coverage/` klasörüne yazılır.
 
-PIT, `pom.xml`'e `pitest-maven` 1.30.2 ve `pitest-junit5-plugin` 1.2.3 eklenince çalışır:
+PIT (`pom.xml`'deki `pit` profili; `pitest-maven` 1.30.2, `pitest-junit5-plugin` 1.2.3; sadece `MatchCalculator`):
 
 ```powershell
-.\mvnw.cmd test-compile org.pitest:pitest-maven:mutationCoverage
+cd backend
+.\mvnw.cmd -P pit test-compile org.pitest:pitest-maven:mutationCoverage
 ```
 
-Bu ölçümde eklenti geçici bir pom kopyasıyla çalıştırıldı; kopya sonra silindi.
+Rapor `backend/target/pit-reports/index.html` dosyasına yazılır. İlk ölçümde (1 Aralık) eklenti geçici bir pom
+kopyasıyla çalıştırılmıştı; öneri 8 ile profil kalıcı oldu.
