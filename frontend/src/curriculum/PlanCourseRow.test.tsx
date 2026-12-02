@@ -53,11 +53,14 @@ describe('PlanCourseRow', () => {
     expect(options).toEqual(['3', '4'])
   })
 
-  it('içeriği sadece gösterir: "2 konu" konuları açar, düzenleme kutusu yok', async () => {
+  it('içeriği sadece gösterir: "Göster" konuları açar, "Gizle" kapatır; konu sayısı yazmaz, düzenleme kutusu yok', async () => {
     render(<Harness content={'Diziler\nAğaçlar'} />)
-    await userEvent.click(screen.getByRole('button', { name: '2 konu' }))
+    expect(screen.queryByText(/konu$/i)).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Göster' }))
     expect(screen.getByText('Ağaçlar')).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: /Konular/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Gizle' }))
+    expect(screen.queryByText('Ağaçlar')).not.toBeInTheDocument()
   })
 
   it('içeriği olmayan derste düğme yok, "İçerik yok" yazar', () => {

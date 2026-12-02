@@ -546,8 +546,11 @@ export default function PlansPage() {
                       <TableCell colSpan={showGroup ? 7 : 6} sx={{ fontWeight: 'bold', color: 'text.primary' }}>
                         {t.title}
                       </TableCell>
+                      {/* Rakam, üstteki derslerin kutusundaki rakamla aynı hizada ve boyutta: hücre boşluğu (4 px)
+                          + kutu çizgisi (1 px) + kutunun iç boşluğu (8 px). */}
                       {[t.t, t.u, t.credit, t.ects].map((n, i) => (
-                        <TableCell key={i} sx={{ fontWeight: 'bold', color: 'text.primary' }}>
+                        <TableCell key={i} sx={{ fontWeight: 'bold', color: 'text.primary', fontSize: '1rem',
+                          pl: '13px !important' }}>
                           {fmt(n)}
                         </TableCell>
                       ))}

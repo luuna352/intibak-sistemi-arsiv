@@ -160,10 +160,11 @@ function PlanCourseRow({ row: r, semesters, showGroup, open, onChange, onToggle,
         ))}
         <TableCell>
           {/* Dersin içeriği (kural 5): formda bu ders seçilince konular kendiliğinden gelir. Burada düzenlenmez,
-              sadece gösterilir; içerik üniversitenin ders içerik belgesinden ("İçerik belgesi yükle") gelir. */}
+              sadece gösterilir; içerik üniversitenin ders içerik belgesinden ("İçerik belgesi yükle") gelir. Konu sayısı
+              yazılmaz; düğme konuları altta açar / kapatır. */}
           {topicCount(r.content) > 0 ? (
             <Button size="small" sx={{ whiteSpace: 'nowrap' }} onClick={() => onToggle(r.key)}>
-              {topicCount(r.content)} konu
+              {open ? 'Gizle' : 'Göster'}
             </Button>
           ) : (
             <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
