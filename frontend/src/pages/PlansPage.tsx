@@ -525,9 +525,10 @@ export default function PlansPage() {
             ))}
           </Tabs>
 
-          {/* Uzun listede aşağı kaydırınca sütun başlıkları (Kod, Ders adı, Kredi, AKTS ...) üstte sabit kalır:
-              kaydırma tablonun kendi kutusunda olur. */}
-          <Paper sx={{ overflow: 'auto', maxHeight: '70vh', mb: 2 }}>
+          {/* Tek kaydırma çubuğu: sayfanın kendisi kayar, tablonun ayrı kaydırma kutusu yok (iki çubuk yan yana
+              durmasın). Uzun listede aşağı kaydırınca sütun başlıkları (Kod, Ders adı, Kredi, AKTS ...) ekranın en
+              üstünde sabit kalır. Kutu kırpmaz (overflow görünür); kırpsaydı başlık sayfaya değil kutuya yapışırdı. */}
+          <Paper sx={{ mb: 2 }}>
             <Table size="small" stickyHeader sx={PLAN_TABLE_SX}>
               <TableHead>
                 <TableRow>
