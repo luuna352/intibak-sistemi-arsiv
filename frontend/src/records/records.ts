@@ -56,7 +56,7 @@ export const statusMeaning: Record<RecordStatus, string> = {
   OLUSTURULUYOR: 'Kayıt yeni açıldı, henüz değiştirilmedi.',
   DEGISTIRILIYOR: 'Kayıt açıldıktan sonra en az bir kez değiştirildi (Word\'e aktarıldıktan sonra değişirse de bu duruma döner).',
   IPTAL: 'Kayıt iptal edildi; listede gizli, silinmedi. "İptali geri al" ile önceki durumuna döner.',
-  WORDE_AKTARILDI: 'İntibak formu Word belgesi olarak alındı (Word çıktısı 7 Aralık aşamasında eklenecek).',
+  WORDE_AKTARILDI: 'İntibak formu Word belgesi olarak alındı; kayıt kilitli. Değiştirmek için kaydı açıp "Düzenlemeyi Aç"a basılır.',
 }
 
 // Backend /api/records/status-counts: her durumda kaç kayıt var (bütün kayıtlar, aramadan bağımsız).
