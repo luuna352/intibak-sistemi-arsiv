@@ -3,6 +3,7 @@ package tr.edu.yalova.intibak.curriculum;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -183,6 +184,29 @@ class CurriculumServiceTest {
         assertThatThrownBy(() -> service.importExcel(2025, "bos.xlsx", new ByteArrayInputStream(file), "x"))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("ders bulunamadı");
+    }
+
+    /** A6: planın yılı 2000 ile 2100 arasında (sınırlar dahil); dışındaki yıl yüklenmez ve plan aranmaz. */
+    @Test
+    void planYearMustBeBetween2000And2100() {
+        when(repository.findByStartYear(anyInt())).thenReturn(Optional.empty());
+        when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        byte[] file = PlanExcel.write(List.of(new PlanCourse(0, 1, null, "BSM151", "Programlama", true,
+                CourseLanguage.TR, new BigDecimal("3"), new BigDecimal("2"), new BigDecimal("4"),
+                new BigDecimal("7"))));
+
+        assertThat(service.importExcel(2000, "p.xlsx", new ByteArrayInputStream(file), "x").label())
+                .isEqualTo("2000-2001");
+        assertThat(service.importExcel(2100, "p.xlsx", new ByteArrayInputStream(file), "x").label())
+                .isEqualTo("2100-2101");
+        for (int year : new int[] {1999, 2101}) {
+            assertThatThrownBy(() -> service.importExcel(year, "p.xlsx", new ByteArrayInputStream(file), "x"))
+                    .isInstanceOf(BadRequestException.class).hasMessage("Yıl 2000 ile 2100 arasında olmalı.");
+            assertThatThrownBy(() -> service.resolve(year))
+                    .isInstanceOf(BadRequestException.class).hasMessage("Yıl 2000 ile 2100 arasında olmalı.");
+        }
+        assertThat(service.resolve(2000).requestedLabel()).isEqualTo("2000-2001");
+        assertThat(service.resolve(2100).requestedLabel()).isEqualTo("2100-2101");
     }
 
     @Test

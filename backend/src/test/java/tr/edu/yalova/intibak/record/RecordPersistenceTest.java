@@ -1,6 +1,7 @@
 package tr.edu.yalova.intibak.record;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.io.ByteArrayInputStream;
 import java.math.BigDecimal;
@@ -17,6 +18,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.jdbc.core.JdbcTemplate;
 
 import tr.edu.yalova.intibak.PostgresTestConfig;
+import tr.edu.yalova.intibak.common.BadRequestException;
 import tr.edu.yalova.intibak.curriculum.CourseLanguage;
 import tr.edu.yalova.intibak.grade.YalovaGrade;
 import tr.edu.yalova.intibak.record.RecordService.CourseInput;
@@ -198,6 +200,47 @@ class RecordPersistenceTest {
         assertThat(chemistry.incoming()).extracting(RecordService.CourseView::source).containsExactly(1);
         assertThat(chemistry.grade()).isEqualTo(YalovaGrade.BA);
         assertThat(read.evaluation().placement().countedCredit()).isEqualByComparingTo("3");
+    }
+
+    /** IT-06: "sayıldı" satırında not yoksa hiçbir şey kaydedilmez; yeni kayıt da değişiklik de yarım kalmaz. */
+    @Test
+    void invalidRowSavesNothing() {
+        RecordService.Detail created = createFullRecord();
+        long id = created.id();
+        int recordsBefore = jdbc.queryForObject("SELECT count(*) FROM intibak_record", Integer.class);
+        List<SourceCourseInput> noGrade = List.of(source("Fizik I", "1", "4", "BA", null),
+                new SourceCourseInput(null, "Matematik", "1", new BigDecimal("5"), null, CourseLanguage.TR, null,
+                        null));
+        List<MatchInput> matches = List.of(new MatchInput(true, List.of(fromList(1)),
+                List.of(yalova("BSM101", "Matematik", "5", null))));
+
+        assertThatThrownBy(() -> records.create(input(noGrade, matches, null), "Üye 1"))
+                .isInstanceOf(BadRequestException.class);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM intibak_record", Integer.class)).isEqualTo(recordsBefore);
+
+        assertThatThrownBy(() -> records.update(id, input(noGrade, matches, created.version()), "Üye 2"))
+                .isInstanceOf(BadRequestException.class);
+        // Kayıt, dersleri, satırları ve sürümü olduğu gibi.
+        assertThat(sourceRows(id)).extracting(r -> r.get("name")).containsExactly("Fizik I", "Kimya", "Biyoloji");
+        assertThat(count("SELECT count(*) FROM intibak_match WHERE record_id = ?", id)).isEqualTo(2);
+        assertThat(jdbc.queryForObject("SELECT version FROM intibak_record WHERE id = ?", Long.class, id))
+                .isEqualTo(created.version());
+        assertThat(jdbc.queryForObject("SELECT updated_by_name FROM intibak_record WHERE id = ?", String.class, id))
+                .isNull();
+    }
+
+    /** IT-15: her durum listelenir, kaydı olmayan durum 0 ile; sayılar veritabanındakiyle aynı. */
+    @Test
+    void statusCountsListEveryStatusIncludingZero() {
+        createFullRecord();
+
+        List<RecordService.StatusCount> counts = records.statusCounts();
+
+        assertThat(counts).extracting(RecordService.StatusCount::status).containsExactly(RecordStatus.values());
+        for (RecordService.StatusCount c : counts) {
+            assertThat(c.count()).as(c.status().name()).isEqualTo(jdbc.queryForObject(
+                    "SELECT count(*) FROM intibak_record WHERE status = ?", Long.class, c.status().name()));
+        }
     }
 
     @Test

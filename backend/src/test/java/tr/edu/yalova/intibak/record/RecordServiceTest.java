@@ -157,6 +157,28 @@ class RecordServiceTest {
                 .isInstanceOf(BadRequestException.class).hasMessageContaining("Eğitim-öğretim yılı");
     }
 
+    /** A6: kaydın yılı 2000 ile 2100 arasında (sınırlar dahil), yeni kayıtta da değiştirirken de. */
+    @Test
+    void recordYearBoundsAre2000And2100() {
+        when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+        RecordService.Input base = input(VALID_TC, "Ayşe");
+
+        assertThat(service.create(withYear(base, 2000), "Üye 1").academicYearLabel()).isEqualTo("2000-2001");
+        assertThat(service.create(withYear(base, 2100), "Üye 1").academicYearLabel()).isEqualTo("2100-2101");
+        assertThatThrownBy(() -> service.create(withYear(base, 2101), "Üye 1"))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("Eğitim-öğretim yılı 2000 ile 2100 arasında olmalı.");
+
+        IntibakRecord record = existing();
+        record.setAcademicStartYear(2024);
+        for (int year : new int[] {1999, 2101}) {
+            assertThatThrownBy(() -> service.update(1L, withYear(base, year), "Üye 2"))
+                    .isInstanceOf(BadRequestException.class).hasMessageContaining("Eğitim-öğretim yılı");
+        }
+        // Reddedilen değişiklik kaydın yılını değiştirmez.
+        assertThat(record.getAcademicStartYear()).isEqualTo(2024);
+    }
+
     private static RecordService.Input withYear(RecordService.Input in, int year) {
         return new RecordService.Input(in.tcNo(), in.fullName(), in.transferTypeId(), in.university(),
                 in.facultyDepartment(), in.registrationDate(), in.prepStatus(), in.departmentLanguage(),

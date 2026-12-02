@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -107,6 +108,56 @@ class WordFormExporterTest {
         XWPFDocument doc = fill(List.of());
 
         assertThat(doc.getTables().get(0).getRows()).hasSize(HEADER_ROWS);
+        // W-05: belge bozulmaz; üst bilgi ve imzalar yerinde.
+        assertThat(text(doc)).doesNotContain("{{").contains("DENEME ÖĞRENCİ", "İNTİBAK KOMİSYONU BAŞKANI");
+    }
+
+    /** W-06: tek sayılan ders tek satır olur, birleşik hücre yok. */
+    @Test
+    void oneCountedCourseIsOneRow() throws IOException {
+        XWPFDocument doc = fill(List.of(new WordFormExporter.Block(List.of(left("Fizik I", "AA")),
+                List.of(right("Fizik 1", "BA")))));
+        XWPFTable table = doc.getTables().get(0);
+
+        assertThat(table.getRows()).hasSize(HEADER_ROWS + 1);
+        List<XWPFTableCell> row = table.getRow(HEADER_ROWS).getTableCells();
+        assertThat(row.get(2).getText()).isEqualTo("Fizik I");
+        assertThat(row.get(7).getText()).isEqualTo("AA");
+        assertThat(row.get(10).getText()).isEqualTo("Fizik 1");
+        assertThat(row.get(15).getText()).isEqualTo("BA");
+        assertThat(row).noneMatch(c -> c.getCTTc().getTcPr() != null && c.getCTTc().getTcPr().isSetVMerge());
+    }
+
+    /** W-07: şablonda tek ders satırı var; 60 ders 60 satıra çoğaltılır, sırası ve değerleri korunur. */
+    @Test
+    void sixtyCountedCoursesAreSixtyRowsInOrder() throws IOException {
+        List<WordFormExporter.Block> blocks = new ArrayList<>();
+        for (int i = 1; i <= 60; i++) {
+            blocks.add(new WordFormExporter.Block(List.of(left("Ders " + i, "AA")), List.of(right("Yalova " + i,
+                    "BB"))));
+        }
+        XWPFDocument doc = fill(blocks);
+        XWPFTable table = doc.getTables().get(0);
+
+        assertThat(table.getRows()).hasSize(HEADER_ROWS + 60);
+        for (int i = 0; i < 60; i++) {
+            List<XWPFTableCell> row = table.getRow(HEADER_ROWS + i).getTableCells();
+            assertThat(row.get(2).getText()).isEqualTo("Ders " + (i + 1));
+            assertThat(row.get(10).getText()).isEqualTo("Yalova " + (i + 1));
+        }
         assertThat(text(doc)).doesNotContain("{{");
+    }
+
+    /** W-09: Türkçe harfler belgeye olduğu gibi yazılır (ders hücreleri büyük harfe çevrilmez). */
+    @Test
+    void turkishLettersAreKept() throws IOException {
+        String name = "Çağdaş Şiir ve Öğütücü Işık: ĞÜŞİÖÇ ğüşıöç";
+        XWPFDocument doc = fill(List.of(new WordFormExporter.Block(List.of(left(name, "AA")),
+                List.of(right("Türk Dili ve İnkılâp Tarihi", "AA")))));
+        List<XWPFTableCell> row = doc.getTables().get(0).getRow(HEADER_ROWS).getTableCells();
+
+        assertThat(row.get(2).getText()).isEqualTo(name);
+        assertThat(row.get(10).getText()).isEqualTo("Türk Dili ve İnkılâp Tarihi");
+        assertThat(text(doc)).contains("DENEME ÖĞRENCİ", "ANKARA ÜNİVERSİTESİ", "ÜYE İKİ");
     }
 }
