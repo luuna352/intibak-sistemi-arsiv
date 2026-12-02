@@ -26,7 +26,7 @@ Son güncelleme: 2 Aralık 2026.
 ### Şu anki durum (2 Aralık 2026)
 - **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi. Asıl site
   ile birleştirilmedi.
-- **Bitti:** 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.6, 1.7, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1, 5.4. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor), 5.2 (DBeaver / pgAdmin kurulunca ekranda deneme), 5.5 (Word çıktısı testleri ve Playwright ana akış bitti; W-08 elle bakılacak).
+- **Bitti:** 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.6, 1.7, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1, 5.2, 5.4. Kaldırıldı: 5.3 (tezde AI bölümü olmayacak). Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor), 5.5 (Word çıktısı testleri ve Playwright ana akış bitti; W-08 elle bakılacak).
 - **Teslim:** 28–30 Aralık 2026 civarı. 1 Aralık itibarıyla yaklaşık 4 hafta var; kalan işin haftalık planı onay bekliyor.
 - **Testler:** backend 259 (33'ü gerçek PostgreSQL ile, Docker gerekir), frontend 198 test geçiyor; lint ve tip kontrolü temiz.
   Uçtan uca (Playwright) ana akış ayrıca: test sitesi açıkken `npm run e2e` (parola `E2E_PASSWORD` ile).
@@ -329,7 +329,7 @@ Kararların tam listesi `docs/roadmap.md` "Cevaplanan sorular"dadır. Burada ger
 
 ## 7. Açık kalanlar ve sonraki işler
 
-- **Sıradaki adımlar:** 5.3 (tez bölümü), 5.5'in kalanı (W-08 Word'e elle bakma), 5.2'nin ekranlı denemesi.
+- **Sıradaki adımlar:** 5.5'in kalanı (W-08 Word'e elle bakma).
 - **Karar bekleyen testler:** `docs/testing/test-raporu.md` bölüm 5 (PT1-05, CB-06/07, NM-08…10, DP-09, ST-12, SEC-03).
 - **Cevap bekleyen sorular:** S1 (kredi oranı), S8 (BL, YT, M, YZ, BZ notları), S9 (aynı planda aynı kod), S15 (sınıf
   hesabı), S5 (kitap atıfları).
@@ -541,3 +541,5 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   testlerin `MatchRulesTest`'te eksik olan durumları önce oraya taşındı. Mutation testi `pom.xml`'de `pit` profili
   oldu (elle çalışır, CI'da çalışmaz). Ölçüm önceki gibi 124'ten 121 (%98): birleştirmede hiçbir kural testsiz
   kalmadı. Backend 259 test geçiyor (262 − 6 tekrar + 3 taşınan durum). Uygulama kodu değişmedi.
+- **2 Aralık 2026 (5.2 ve 5.3):** Kullanıcı DBeaver'ı kurup veritabanına bağlandı; 5.2 bitti. 5.3 (tezde "AI nerede,
+  ne amaçla kullanıldı" bölümü) kullanıcının kararıyla kaldırıldı.
