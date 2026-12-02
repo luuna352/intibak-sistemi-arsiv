@@ -40,15 +40,15 @@ export default function PlacementPanel({ placement, chosen, warning, disabled, o
       <Paper
         role="region"
         aria-label="Kredi ve sınıf"
-        sx={{ p: 2.5, borderLeft: 5, borderLeftColor: warning ? 'error.main' : 'primary.main' }}
+        sx={{ p: 2, display: 'flex', flexDirection: 'column', borderLeft: 5, borderLeftColor: warning ? 'error.main' : 'primary.main' }}
       >
-        <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1.5, letterSpacing: 0.3 }}>
+        <Typography variant="h6" sx={{ mb: 1.5 }}>
           Kredi ve sınıf
         </Typography>
         {placement ? (
           <>
             <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 2,
-              alignItems: 'end' }}>
+              alignItems: 'end', mb: 1.5 }}>
               <Value label="Sayılan kredi" value={placement.countedCredit.toLocaleString('tr-TR')} />
               <Value label="Önerilen sınıf" value={classLabel(placement.classLevel, placement.semester)} />
               <Value label="Seçilen sınıf" value={chosen ? classLabel(chosen.classLevel, chosen.semester) : '-'}
@@ -60,7 +60,7 @@ export default function PlacementPanel({ placement, chosen, warning, disabled, o
                 </Button>
               )}
             </Box>
-            <Divider sx={{ my: 1.5 }} />
+            <Divider sx={{ mt: 'auto', mb: 1.5 }} />
             <Typography variant="body2" color="text.secondary">
               {placement.reason}
             </Typography>
@@ -77,8 +77,8 @@ export default function PlacementPanel({ placement, chosen, warning, disabled, o
         )}
       </Paper>
       {actions && (
-        <Paper role="region" aria-label="Onay ve kayıt" sx={{ p: 2.5 }}>
-          <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1, letterSpacing: 0.3 }}>
+        <Paper role="region" aria-label="Onay ve kayıt" sx={{ p: 2 }}>
+          <Typography variant="h6" sx={{ mb: 1.5 }}>
             Onay ve kayıt
           </Typography>
           {actions}
@@ -91,10 +91,10 @@ export default function PlacementPanel({ placement, chosen, warning, disabled, o
 function Value({ label, value, error = false }: { label: string; value: string; error?: boolean }) {
   return (
     <Box>
-      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.4 }}>
+      <Typography variant="body2" color="text.secondary" sx={{ display: 'block' }}>
         {label}
       </Typography>
-      <Typography sx={{ fontWeight: 600, fontSize: '1.15rem', lineHeight: 1.3, whiteSpace: 'nowrap' }}
+      <Typography sx={{ fontWeight: 600, fontSize: '1.25rem', lineHeight: 1.3, whiteSpace: 'nowrap' }}
         color={error ? 'error' : 'text.primary'}>
         {value}
       </Typography>

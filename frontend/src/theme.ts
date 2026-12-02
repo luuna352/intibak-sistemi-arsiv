@@ -31,8 +31,8 @@ export const theme = createTheme({
   shape: { borderRadius: 8 },
   typography: {
     fontFamily: FONT,
-    h5: { fontWeight: 600, letterSpacing: 0.2 },
-    h6: { fontWeight: 600, fontSize: '1.15rem' },
+    h5: { fontWeight: 600, fontSize: '1.6rem', letterSpacing: 0.2 },
+    h6: { fontWeight: 600, fontSize: '1.25rem' },
     subtitle2: { fontWeight: 600 },
     // Düğmelerde büyük harf yok: "Kaydet ve Word'e aktar" yazıldığı gibi okunur.
     button: { textTransform: 'none', fontWeight: 600 },

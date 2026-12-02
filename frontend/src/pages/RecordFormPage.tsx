@@ -650,7 +650,7 @@ export default function RecordFormPage() {
       )}
 
       <Paper sx={{ p: 2, mb: 2 }}>
-        <Typography variant="h6" sx={{ mb: 2 }}>
+        <Typography variant="h6" sx={{ mb: 1.5 }}>
           Öğrenci bilgileri
         </Typography>
         {/* İki sütunlu düzen; dar ekranda tek sütun. */}
@@ -751,7 +751,7 @@ export default function RecordFormPage() {
       </Paper>
 
       <Paper sx={{ p: 2, mb: 2 }}>
-        <Typography variant="h6" sx={{ mb: 1 }}>
+        <Typography variant="h6" sx={{ mb: 1.5 }}>
           Belgeler
         </Typography>
         <RecordDocuments recordId={record?.id ?? null} pending={pendingDocs} onPendingChange={editPending}
@@ -759,7 +759,7 @@ export default function RecordFormPage() {
       </Paper>
 
       <Paper sx={{ p: 2, mb: 2 }}>
-        <Typography variant="h6" sx={{ mb: 2 }}>
+        <Typography variant="h6" sx={{ mb: 1.5 }}>
           Ders eşleştirme
         </Typography>
         <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mb: 2 }}>
@@ -804,8 +804,8 @@ export default function RecordFormPage() {
       </Paper>
 
       {record && (
-        <Paper sx={{ p: 2, mb: 1 }}>
-          <Typography variant="h6" sx={{ mb: 1 }}>
+        <Paper sx={{ p: 2, mb: 2 }}>
+          <Typography variant="h6" sx={{ mb: 1.5 }}>
             Word çıktıları
           </Typography>
           <RecordExports recordId={record.id} refreshKey={exportsKey}
