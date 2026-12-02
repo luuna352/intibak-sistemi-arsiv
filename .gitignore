@@ -31,4 +31,7 @@ backend/.mvn/wrapper/maven-wrapper.jar
 frontend/node_modules/
 frontend/dist/
 frontend/*.tsbuildinfo
+# Playwright (uçtan uca testler) sonuçları: ekran görüntüsü, iz, rapor
+frontend/e2e-results/
+frontend/playwright-report/
 npm-debug.log*
