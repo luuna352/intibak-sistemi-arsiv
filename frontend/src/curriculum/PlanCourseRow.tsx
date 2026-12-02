@@ -96,7 +96,18 @@ function PlanCourseRow({ row: r, semesters, showGroup, open, onChange, onToggle,
             value={r.code}
             placeholder="kod yok"
             // Ders kodu büyük harfle yazılır (bsm -> BSM); Türkçe kuralıyla i -> İ (İSG, AİB gibi kodlar var).
-            onChange={(e) => onChange(r.key, 'code', e.target.value.toLocaleUpperCase('tr-TR'))}
+            // Büyütülen yazı kutuya burada yazılır ve imleç yerinde bırakılır; yoksa kutu yeni değeri alınca imleç
+            // sona atlar (kodun ortasında düzeltme yaparken, A13).
+            onChange={(e) => {
+              const input = e.target as HTMLInputElement
+              const upper = input.value.toLocaleUpperCase('tr-TR')
+              if (upper !== input.value) {
+                const { selectionStart, selectionEnd } = input
+                input.value = upper
+                input.setSelectionRange(selectionStart, selectionEnd)
+              }
+              onChange(r.key, 'code', upper)
+            }}
             sx={{ width: 82 }}
           />
         </TableCell>

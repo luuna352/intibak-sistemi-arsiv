@@ -36,6 +36,16 @@ describe('PlanCourseRow', () => {
     expect(screen.getByPlaceholderText('kod yok')).toHaveValue('İSG101 BSM')
   })
 
+  it('kodun ortasına harf yazılınca imleç orada kalır (A13)', async () => {
+    render(<Harness />)
+    const code = screen.getByPlaceholderText('kod yok') as HTMLInputElement
+    await userEvent.type(code, 'BSM101')
+    await userEvent.type(code, 'ab', { initialSelectionStart: 3, initialSelectionEnd: 3 })
+    expect(code).toHaveValue('BSMAB101')
+    expect(code.selectionStart).toBe(5)
+    expect(code.selectionEnd).toBe(5)
+  })
+
   it('yarıyıl listesinde sadece verilen yarıyıllar var', async () => {
     render(<Harness semesters={['3', '4']} />)
     await userEvent.click(screen.getAllByRole('combobox')[0])
