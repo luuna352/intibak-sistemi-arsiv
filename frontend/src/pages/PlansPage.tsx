@@ -128,10 +128,31 @@ type Total = { title: string; t: number; u: number; credit: number; ects: number
 // Plan tablosunun görünümü: sağa kaydırmadan sığsın diye hücre boşlukları dar; üstte sabit kalan başlıklar büyük,
 // kalın ve renkli zeminli (aşağı kaydırınca satırlarla karışmasın; zemin opak olmalı, altından satır görünmesin).
 // Sütunlar kutuları kadar dar kalır (width 1%), artan genişliğin hepsini Ders adı sütunu alır (plan-name).
+// İlk ve son sütunda kenardan biraz fazla boşluk var (silme düğmesi kaydırma çubuğuna yapışmasın). Toplam satırları
+// derslerden kalın bir çizgiyle ayrılır; yıl toplamı başlıktaki renkle vurgulanır. Toplam rakamları üstteki kutulardaki
+// rakamlarla aynı hizada: hücre boşluğu + kutunun iç boşluğu.
+const CELL_PX = 6
+const INPUT_PX = 8
 const PLAN_TABLE_SX = {
-  '& .MuiTableCell-root': { px: 0.5, width: '1%' },
+  '& .MuiTableCell-root': { px: `${CELL_PX}px`, width: '1%' },
+  '& .MuiTableCell-root:first-of-type': { pl: 1 },
+  '& .MuiTableCell-root:last-of-type': { pr: 1.5 },
   '& .MuiTableCell-root.plan-name': { width: 'auto' },
   '& .MuiTableBody-root .MuiTableCell-root': { py: 0.5 },
+  '& .MuiTableBody-root .MuiTableRow-root:hover': { bgcolor: 'action.hover' },
+  '& .MuiTableFooter-root .MuiTableCell-root': {
+    fontWeight: 700,
+    fontSize: '0.875rem',
+    color: 'text.primary',
+    bgcolor: '#f4f7fa',
+    py: 1,
+  },
+  '& .MuiTableFooter-root .MuiTableCell-root.plan-total': { fontSize: '1rem', pl: `${CELL_PX + INPUT_PX}px` },
+  '& .MuiTableFooter-root .MuiTableRow-root:first-of-type .MuiTableCell-root': {
+    borderTop: 2,
+    borderTopColor: 'primary.main',
+  },
+  '& .MuiTableFooter-root .MuiTableRow-root:last-of-type .MuiTableCell-root': { bgcolor: '#dce7f1' },
   '& .MuiOutlinedInput-input:not(.MuiSelect-select)': { px: 1 },
   '& .MuiSelect-select': { pl: 1 },
   '& .MuiTableHead-root .MuiTableCell-root': {
@@ -541,15 +562,10 @@ export default function PlansPage() {
               {totals.length > 0 && (
                 <TableFooter>
                   {totals.map((t) => (
-                    <TableRow key={t.title} sx={{ bgcolor: 'action.hover' }}>
-                      <TableCell colSpan={showGroup ? 7 : 6} sx={{ fontWeight: 'bold', color: 'text.primary' }}>
-                        {t.title}
-                      </TableCell>
-                      {/* Rakam, üstteki derslerin kutusundaki rakamla aynı hizada ve boyutta: hücre boşluğu (4 px)
-                          + kutu çizgisi (1 px) + kutunun iç boşluğu (8 px). */}
+                    <TableRow key={t.title}>
+                      <TableCell colSpan={showGroup ? 7 : 6}>{t.title}</TableCell>
                       {[t.t, t.u, t.credit, t.ects].map((n, i) => (
-                        <TableCell key={i} sx={{ fontWeight: 'bold', color: 'text.primary', fontSize: '1rem',
-                          pl: '13px !important' }}>
+                        <TableCell key={i} className="plan-total">
                           {fmt(n)}
                         </TableCell>
                       ))}

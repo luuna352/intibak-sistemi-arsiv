@@ -70,7 +70,7 @@ function PlanCourseRow({ row: r, semesters, showGroup, open, onChange, onToggle,
               size="small"
               value={r.semester}
               onChange={(e) => onChange(r.key, 'semester', e.target.value)}
-              sx={{ width: 78 }}
+              sx={{ width: 60 }}
             >
               {semesters.map((s) => (
                 <MenuItem key={s} value={s}>
