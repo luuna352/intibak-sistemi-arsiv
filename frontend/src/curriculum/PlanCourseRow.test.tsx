@@ -53,20 +53,21 @@ describe('PlanCourseRow', () => {
     expect(options).toEqual(['3', '4'])
   })
 
-  it('içeriği sadece gösterir: "Göster" konuları açar, "Gizle" kapatır; konu sayısı yazmaz, düzenleme kutusu yok', async () => {
+  it('içerik sütunu yok; soldaki ok konuları dersin altında açar ve kapatır, düzenleme kutusu yok', async () => {
     render(<Harness content={'Diziler\nAğaçlar'} />)
     expect(screen.queryByText(/konu$/i)).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Göster' }))
+    expect(screen.queryByRole('button', { name: /Göster|Gizle/ })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Konuları aç' }))
     expect(screen.getByText('Ağaçlar')).toBeInTheDocument()
     expect(screen.queryByRole('textbox', { name: /Konular/ })).not.toBeInTheDocument()
-    await userEvent.click(screen.getByRole('button', { name: 'Gizle' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Konuları kapat' }))
     expect(screen.queryByText('Ağaçlar')).not.toBeInTheDocument()
   })
 
-  it('içeriği olmayan derste düğme yok, "İçerik yok" yazar', () => {
+  it('içeriği olmayan ders açılınca "İçerik girilmemiş." yazar', async () => {
     render(<Harness />)
-    expect(screen.getByText('İçerik yok')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Ekle' })).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Konuları aç' }))
+    expect(screen.getByText('İçerik girilmemiş.')).toBeInTheDocument()
   })
 
   it('negatif ya da iki ondalıklı sayı anında kırmızı olur', async () => {

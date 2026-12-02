@@ -1,6 +1,5 @@
 import { Fragment, memo } from 'react'
 import Box from '@mui/material/Box'
-import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
 import MenuItem from '@mui/material/MenuItem'
 import TableCell from '@mui/material/TableCell'
@@ -18,8 +17,9 @@ const NUMBER_LABELS = { theory: 'T', practice: 'U', credit: 'Kredi', ects: 'AKTS
 // Sayı kutularının genişliği: ders saatleri (T, U) tek-iki haneli; kredi ve AKTS'de ondalık olabilir (7.5).
 const NUMBER_WIDTHS = { theory: 46, practice: 46, credit: 52, ects: 52 } as const
 
-// Konular satırı tablodaki bütün sütunları kaplar (ok + 11 sütun + silme; Grup gizliyse bir eksik).
-const COLUMN_COUNT = 13
+// Konular satırı tablodaki bütün sütunları kaplar (ok + 10 sütun + silme; Grup gizliyse bir eksik). Ayrı bir İçerik
+// sütunu yok: konular soldaki okla dersin altında açılır.
+const COLUMN_COUNT = 12
 
 type Props = {
   row: EditRow
@@ -158,20 +158,6 @@ function PlanCourseRow({ row: r, semesters, showGroup, open, onChange, onToggle,
             />
           </TableCell>
         ))}
-        <TableCell>
-          {/* Dersin içeriği (kural 5): formda bu ders seçilince konular kendiliğinden gelir. Burada düzenlenmez,
-              sadece gösterilir; içerik üniversitenin ders içerik belgesinden ("İçerik belgesi yükle") gelir. Konu sayısı
-              yazılmaz; düğme konuları altta açar / kapatır. */}
-          {topicCount(r.content) > 0 ? (
-            <Button size="small" sx={{ whiteSpace: 'nowrap' }} onClick={() => onToggle(r.key)}>
-              {open ? 'Gizle' : 'Göster'}
-            </Button>
-          ) : (
-            <Typography variant="body2" color="text.secondary" sx={{ whiteSpace: 'nowrap' }}>
-              İçerik yok
-            </Typography>
-          )}
-        </TableCell>
         <TableCell>
           <IconButton size="small" aria-label="Dersi sil" onClick={() => onDelete(r.key)}>
             <DeleteOutlined fontSize="small" />

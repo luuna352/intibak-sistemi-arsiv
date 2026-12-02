@@ -529,7 +529,6 @@ export default function PlansPage() {
                   </TableCell>
                   <TableCell>Kredi</TableCell>
                   <TableCell>AKTS</TableCell>
-                  <TableCell>İçerik</TableCell>
                   <TableCell />
                 </TableRow>
               </TableHead>
@@ -554,7 +553,7 @@ export default function PlansPage() {
                           {fmt(n)}
                         </TableCell>
                       ))}
-                      <TableCell colSpan={2} />
+                      <TableCell />
                     </TableRow>
                   ))}
                 </TableFooter>

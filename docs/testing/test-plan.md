@@ -447,7 +447,7 @@ yapıldıktan sonraki durumdur.
 | DP-04 | API ile kod `isg101` | `İSG101` kaydedilir (Excel'den gelen küçük kod da) | Küçük kaydediliyor | ✅ `a3e9dfc` |
 | DP-05 | 1. sınıf sekmesinde yarıyıl listesi | Sadece 1 ve 2 | 1–8 ve Havuz | ✅ `678499a` |
 | DP-06 | Seçmeli havuzları sekmesinde yarıyıl listesi | Sadece Havuz | 1–8 ve Havuz | ✅ `678499a`; `d5e54cc` sonra seçmeli sekmelerinde yarıyıl yerine "Tür" kutusu (Teknik / Sosyal) geldi |
-| DP-07 | İçerik sütunu | İçerik varsa "N konu" konuları açar, yoksa "İçerik yok"; düzenleme penceresi yok | "Ekle" / "N konu" düzenleme penceresi açıyor | ✅ `73f02f3` |
+| DP-07 | İçerik sütunu | Ayrı İçerik sütunu yok: konular soldaki okla dersin altında açılır, içerik yoksa "İçerik girilmemiş."; düzenleme penceresi yok | "Ekle" / "N konu" düzenleme penceresi açıyor | ✅ `73f02f3`; sütun kullanıcı isteğiyle kaldırıldı · `PlanCourseRow.test.tsx` |
 | DP-12 | Kod kutusunda Enter | Plan kaydedilir ("2025-2026 planı kaydedildi."); düğmenin adı "Güncelle" | "Kaydet"e basmak gerekiyor | ✅ `f0df85d` |
 | DP-08 | API ile yarıyıl 9 | 400 "yarıyıl 1 ile 8 arasında olmalı" | 400 | ✅ |
 | DP-09 | Aynı plan ve yarıyılda aynı kod | 400 | Kabul | ❓ S9: mevcut planda BSM4XX yer tutucuları ve İME gruplarındaki BSM492, STJ401 tekrar ediyor |
