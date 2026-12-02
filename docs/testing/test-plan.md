@@ -752,19 +752,19 @@ Hedef: `MatchCalculator` ve `TcNo` için mutation score ≥ %85. `pitest-maven` 
 |---|---|---|---|---|
 | IT-01 | Kayıt oluştur → aç | Bütün alanlar, ders listesi, satırlar, konular, not tablosu aynen geri gelir (round-trip) | | ✅ `345e4d4` `RecordPersistenceTest`: gerçek PostgreSQL'de 3 ders, 2 satır (biri çoğa-bir), konular ve öğrencinin not tablosu yazılıp yeni işlemde okunuyor; satırların derslere bağlantısı veritabanında doğru, yeniden hesap aynı sonucu veriyor (`resultOutdated` yok) |
 | IT-02 | **V19:** ders listesinin sırası değiştirilip kaydedilir | Eşleştirme satırındaki karşı ders hâlâ **aynı derse** bağlı (sıra kaymıyor) | R5 | ✅ `345e4d4` `RecordPersistenceTest`: bir ders silinip ikisinin yeri değişince kalanlar kimliğini korur, satır aynı derse bağlı kalır, silinen satırın konuları veritabanından da silinir, sürüm artar |
-| IT-03 | Listeden ders silinir | O dersi içeren satırlardan da çıkar | | ⬜ |
+| IT-03 | Listeden ders silinir | O dersi içeren satırlardan da çıkar | | ✅ Ekranda `matchRows.test.ts` (`withoutSource`: çoğa-bir satırda sadece o ders çıkar, tek dersli satır silinir) ve `MatchBoard.test.tsx`; veritabanında `RecordPersistenceTest` (silinen satır ve konuları kalmaz) |
 | IT-04 | **V17:** kayıt kaydedilir → Ayarlar'da PT1 değiştirilir → kayıt açılır → sadece ad düzeltilip kaydedilir | Saklanan not ve sınıf **değişmez**; formda "tablo değişti" bilgisi ve "Yeniden hesapla" düğmesi | R8 | ✅ `616bac6`, `73add22` test sitesinde: 95 puan AA kaydedildi, PT1'de 90-100 BA yapıldı; ad düzeltilip kaydedilince AA kaldı (API ve ekran); "Yeniden hesapla" ekranda BA gösterdi, Kaydet'e basılınca BA saklandı · `RecordServiceTest` |
-| IT-05 | IT-04'ten sonra Word | Word saklanan değerleri kullanır | R3, R8 | ⬜ |
+| IT-05 | IT-04'ten sonra Word | Word saklanan değerleri kullanır | R3, R8 | ✅ `RecordWordOutputTest`: 95 → AA saklandı, PT1'de 90-100 BA yapıldı; kayıt "tablo değişti" gösteriyor, Word'de AA |
 | IT-11 | Hesaba giren bilgi değişir (not 95 → 92) | Kayıt şu anki tabloyla yeniden hesaplanır | R8 | ✅ `616bac6` `RecordServiceTest.changingAGradeRecalculatesWithTheCurrentTable` |
 | IT-12 | Ad, kod, dil farkı; "4" / "4.0"; "ba" / "BA" | Hesaba giren bilgi sayılmaz (saklanan sonuç kalır); kredi, "sayıldı", PT, geçiş türü, öğrencinin not tablosu değişince sayılır | R8 | ✅ `616bac6` `onlyGradeCreditTableAndCountedChangeTheResultInputs` |
 | IT-13 | **S14:** Word alınır → kayıt açılır | Alanlar, belge yükleme, Kaydet düğmeleri kapalı; üstte "Düzenlemeyi Aç". Sunucu değişikliği ve belge yüklemeyi 400 ile reddeder | R8 | ✅ `3c75e7a`, `fcfa99d` test sitesinde (PUT 400 "kayıt kilitli") · `RecordServiceTest`, `RecordDocumentServiceTest` |
 | IT-14 | "Düzenlemeyi Aç" | Uyarı: "Bu kaydın Word çıktısı alınmıştır. Değişiklik yaparsanız yeni Word belgesi üretilmesi gerekecektir." Onaylanınca durum "Değiştiriliyor", alanlar açılır; açan ve zaman `intibak_unlock`'a yazılır ve Word çıktıları altında "Kilidi açanlar" listesinde görünür. Kilitli olmayan kayıtta 400 "Kayıt kilitli değil." | R8 | ✅ `3c75e7a`, `fcfa99d` test sitesinde |
-| IT-06 | Kaydetme sırasında bir satır hatalı (sayıldı + not yok) | **Hiçbir şey kaydedilmez** (transaction rollback): kayıt, liste, belge | | ⬜ |
+| IT-06 | Kaydetme sırasında bir satır hatalı (sayıldı + not yok) | **Hiçbir şey kaydedilmez** (transaction rollback): kayıt, liste, belge | | ✅ `RecordPersistenceTest`: yeni kayıt açılmaz; değiştirmede dersler, satırlar, sürüm ve "son değiştiren" aynı kalır |
 | IT-07 | Word iki kez alınır | Arşivde sürüm 1 ve 2 | | ✅ `4cf60ad` `RecordConcurrencyTest.twoWordExportsAtTheSameTimeGetDifferentVersions` (aynı anda bile 1 ve 2) |
 | IT-08 | Aynı TC'li iki kayıt | `same-student` ikisini de döner, iptal edilmiş olan da görünür mü? | ❓ | ⬜ |
 | IT-09 | Plan çözümü: aktif yıl 2026, 3. sınıf (2024 planı yok) | En yakın eski plan | | ✅ `2b63397` test sitesinde (planlar 2021 ve 2025): 3. sınıf → 2021 planı, "2024-2025 planı yüklenmemiş" bilgisiyle; 2. sınıf → 2025 tam eşleşme; 2020 yılı kaydında plan yok, kırmızı yazı · `placement.test.ts` (`planStartYear`) |
-| IT-10 | Excel tekrar yüklenince | Ders içerikleri kod + ada göre korunur | | ⬜ |
-| IT-15 | `status-counts` | 0 olan durumlar da listelenir | | ⬜ |
+| IT-10 | Excel tekrar yüklenince | Ders içerikleri kod + ada göre korunur | | ✅ `CurriculumPersistenceTest` (gerçek veritabanı): küçük harfli kod ve fazla boşluklu adda içerik kalır, adı değişen derste kalmaz |
+| IT-15 | `status-counts` | 0 olan durumlar da listelenir | | ✅ `RecordPersistenceTest`: 4 durumun hepsi, sayılar veritabanındakiyle aynı |
 
 ### 6.4 Concurrency testleri
 
@@ -952,16 +952,16 @@ hücreler okunur.
 |---|---|---|
 | W-01 | Hiç `{{...}}` etiketi kalmamış | ✅ (kontrol et) |
 | W-02 | Hiç sarı/kırmızı vurgu kalmamış | ✅ (kontrol et) |
-| W-03 | Sadece **sayılan** satırlar var; sayılmayan satır yok | ⬜ |
+| W-03 | Sadece **sayılan** satırlar var; sayılmayan satır yok | ✅ `RecordWordOutputTest` |
 | W-04 | Çoğa-bir satırda Yalova hücreleri dikey birleştirilmiş | ✅ (kontrol et) |
-| W-05 | 0 sayılan ders | Tablo boş ama belge bozulmuyor | ⬜ (BVA: 0 satır) |
-| W-06 | 1 sayılan ders | ⬜ (BVA) |
-| W-07 | 60 sayılan ders (şablonda 5 örnek satır var) | Satırlar çoğaltılmış, sayfa taşınca başlık tekrarı | ⬜ (BVA: çok satır) |
+| W-05 | 0 sayılan ders | Tablo boş ama belge bozulmuyor | ✅ `WordFormExporterTest` |
+| W-06 | 1 sayılan ders | ✅ `WordFormExporterTest` |
+| W-07 | 60 sayılan ders (şablonda 5 örnek satır var) | Satırlar çoğaltılmış, sayfa taşınca başlık tekrarı | 🔶 `WordFormExporterTest`: 60 satır sırasıyla. Bulgu: şablonda tekrarlanan başlık yok, sayfa taşınca sütun başlıkları tekrar etmiyor (A17) |
 | W-08 | Ad-soyad 200 karakter | Hücre taşıyor mu (görsel, elle bak) | ⬜ |
-| W-09 | Türkçe harfler (ĞÜŞİÖÇ ğüşıöç) | Bozulmadan | ⬜ |
-| W-10 | İmza adları = Word alındığı andaki görünen adlar; sonra ad değişse eski arşiv dosyası değişmez | ⬜ |
-| W-11 | Eğitim yılı = kaydın kendi yılı (aktif yıl değil) | ⬜ |
-| W-12 | Yalova yarıyılı ve T/U plandan geliyor | ⬜ |
+| W-09 | Türkçe harfler (ĞÜŞİÖÇ ğüşıöç) | Bozulmadan | ✅ `WordFormExporterTest` |
+| W-10 | İmza adları = Word alındığı andaki görünen adlar; sonra ad değişse eski arşiv dosyası değişmez | ✅ `RecordWordOutputTest` |
+| W-11 | Eğitim yılı = kaydın kendi yılı (aktif yıl değil) | ✅ `RecordWordOutputTest` |
+| W-12 | Yalova yarıyılı ve T/U plandan geliyor | ✅ `RecordWordOutputTest` (gerçek veritabanındaki plandan) |
 
 **Golden file testi:** bilinen bir test kaydından üretilen Word'ün metin içeriği (tablo hücreleri sırayla) bir kez
 elle doğrulanıp `src/test/resources/golden/` altına konur. Sonraki her çalıştırmada üretilen metin bununla

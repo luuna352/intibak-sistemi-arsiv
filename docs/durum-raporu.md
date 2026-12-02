@@ -316,15 +316,14 @@ Cevaplananlar:
 | # | Konu | Ne olacak |
 |---|---|---|
 | A5 | Girişsiz değiştirme isteği 401 yerine 403 alıyor (yine reddediliyor) | Karar verilir |
-| A6 | 2000–2100 yıl sınırı plan yılında ve kayıt yılında denenmedi | 1.4 / 2.1 |
 | A7 | Görünen adda küçük sunucu ayrıntıları (içteki çift boşluk vb.) | İstekte yok |
 | A10 | 100'lük tabloda aynı kutu hem aralık hem özel not (DEVAMSIZ) için; rakamsız yazı özel not sayılıyor | Ayrı kutu istenirse yapılır |
 | A11 | Ders planı için "Excel ve PDF tek düğmeden" yapılmadı: PDF plan okuyucu yok | PDF plan örneği gelince |
 | A12 | "Excel'e aktar" düğmesi kalktı ama sunucudaki adresi duruyor | Sonra silinir |
-| A13 | Ders kodunun ortasında harf düzeltilince imleç sona atlıyor | Küçük |
-| A14 | UP-21, LEN-15, IT-10 test sitesinde dosya yüklenerek denenmedi (birim testleri var) | 0.3 |
+| A14 | UP-21, LEN-15 test sitesinde dosya yüklenerek denenmedi (birim testleri var) | 0.3 |
 | A15 | Hazırlık ve bölüm dili formdan ve hesaptan kalktı ama veritabanı kolonları ve API alanları duruyor | Sonra migration ile silinir |
 | A16 | Ad-soyad, üniversite, fakülte / bölüm karakter sınırları (LEN-01…03) test sitesinde denenmedi | 0.3 |
+| A17 | Word'de sayfa taşınca sütun başlıkları tekrar etmiyor (tekrar ettirilirse öğrenci bilgileri de tekrar eder) | Karar verilir |
 
 ## Sıradaki işler
 

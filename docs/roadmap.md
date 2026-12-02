@@ -107,7 +107,7 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 | 5.2 | DBeaver / pgAdmin ile Docker veritabanına bağlanma belgesi ve deneme | 12.2 | 🔶 `787b2df` `docs/veritabani-baglanti.md`: bağlantı bilgileri, DBeaver ve pgAdmin adımları (salt okunur bağlantı), sunum sorguları, yedek alma / geri yükleme. Bağlantı 127.0.0.1:5433'ten, sorgular ve yedek / geri yükleme test veritabanında denendi. Kalan: DBeaver ya da pgAdmin kurulunca ekranda bir kez denemek (kurulum indirme ister) |
 | 5.3 | Tez için "AI nerede, ne amaçla kullanıldı" bölümü taslağı | | ⬜ |
 | 5.4 | Sunumda istenebilecek değişiklikler için kısa rehber (düğme rengi, sorgu, kütüphane nerede) | | ✅ `96353cd` `docs/sunum-rehberi.md`: isteğin ekrandan veritabanına yolu, tema ve düğme rengi, metot adından sorgular, kural sabitleri, yeni sütun adımları, kütüphaneler, Word şablonu. Renk değiştirme test sitesinde denendi |
-| 5.5 | Word çıktısı testleri ve ana akışın E2E testi | 10, 11 | ⬜ |
+| 5.5 | Word çıktısı testleri ve ana akışın E2E testi | 10, 11 | 🔶 Word çıktısı testleri bitti (W-03, W-05…W-07, W-09…W-12, IT-05); W-08 elle bakılacak. E2E için Playwright indirilmesi gerekiyor |
 
 ### 6. Sonra
 
@@ -122,15 +122,14 @@ Bir adım biterken yapılmadan bırakılan ya da başka adıma taşınan işler.
 | # | Konu | Nerede bulundu | Ne olacak |
 |---|---|---|---|
 | A5 | Girişsiz değiştirme isteği 401 yerine 403 alıyor (CSRF kontrolü önce çalışıyor). İstek yine reddediliyor | AY-08 (1.1) | Küçük; değiştirilmesi gerekip gerekmediğine karar verilir |
-| A6 | 2000–2100 yıl sınırı sadece aktif yılda denendi; plan yılında ve kaydın yılında denenmedi | YR-01…04 (1.1) | 1.4 (plan yılı), 2.1 (kayıt yılı) |
 | A7 | Görünen adda küçük sunucu ayrıntıları: içteki çift boşluk kalıyor; 200 sınırı kırpmadan önce sayılıyor (ekran kırparak gönderdiği için ekrandan olmuyor); ad yerine sayı gönderilirse metin olarak kaydediliyor | KU-02, KU-05, KU-08 (1.2) | İstek listesinde yok; gerekip gerekmediğine karar verilir |
 | A10 | 100'lük tabloda "100'lü not" kutusu hem aralık hem özel not (DEVAMSIZ) için kullanılıyor. Rakam içeren yazı tam sayı aralığı olmalı (`85.5-89`, `8a` reddedilir); rakamsız yazı özel not sayılıyor | GT-15 (1.3) | "Aralığa harf girilemez" isteği aralıklara uygulandı. Özel not için ayrı kutu istenirse ayrıca yapılır |
 | A11 | Ders planında "Excel ve PDF tek düğmeden" isteği yapılmadı: planı PDF'ten okuyan bir okuyucu yok, sadece Excel okunuyor. Düğme ve pencere Excel için | 1.4 | PDF ders planı örneği gelince okuyucu yazılıp aynı pencereye eklenir |
 | A12 | Ders planında "Excel'e aktar" düğmesi kalktı ama sunucudaki dışarı aktarma adresi (`/api/plans/{id}/excel`) duruyor; boş şablon aynı yazıcıyı kullanıyor | DP-01 (1.4) | Kullanılmıyorsa sonra silinir |
-| A13 | Ders planında kodun ortasında bir harf düzeltilince imleç kutunun sonuna atlıyor (büyük harfe çevirme yüzünden) | DP-03 (1.4) | Küçük |
-| A14 | UP-21 (Excel'de kredi hücresinde yazı), LEN-15 (1000 satır) ve IT-10 (Excel tekrar yüklenince içerik korunur) test sitesinde dosya yüklenerek denenmedi; üçünün de birim testi var (`80a7df0`) | 1.4 | 0.3'te Testcontainers ile uçtan uca |
+| A14 | UP-21 (Excel'de kredi hücresinde yazı) ve LEN-15 (1000 satır) test sitesinde dosya yüklenerek denenmedi; birim testleri var (`80a7df0`). IT-10 gerçek veritabanında sınandı | 1.4 | 0.3'te Testcontainers ile uçtan uca |
 | A15 | "İngilizce hazırlık" ve "bölümün eğitim dili" formdan ve hesaptan kalktı ama veritabanı kolonları (`prep_status`, `department_language`) ve API alanları duruyor; eski kayıtların değeri korunuyor | 2.3 | Sonra bir migration ile kaldırılır |
 | A16 | LEN-01…03 (ad-soyad 200, üniversite 200, fakülte / bölüm 300 karakter sınırı) test sitesinde denenmedi; birim testlerinde ve ekrandaki uyarıda var | 2.1 | 0.3 ile birlikte |
+| A17 | Word'de sayfa taşınca ders tablosunun sütun başlıkları yeni sayfada tekrar etmiyor. Word sadece tablonun ilk satırlarından başlayarak tekrar ettirebiliyor; şablonda ilk satır öğrenci bilgileri, yani tekrar edilirse o da her sayfada çıkar | W-07 (5.5) | Karar verilir: öğrenci bilgileri de tekrar etsin mi, tekrar olmasın mı, şablon mu değişsin |
 
 ## Açık sorular
 

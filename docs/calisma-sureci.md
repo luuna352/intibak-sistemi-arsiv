@@ -26,9 +26,9 @@ Son güncelleme: 2 Aralık 2026.
 ### Şu anki durum (2 Aralık 2026)
 - **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `f2ef1ce`). Asıl site
   ile birleştirilmedi.
-- **Bitti:** 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.6, 1.7, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1, 5.4. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor), 5.2 (DBeaver / pgAdmin kurulunca ekranda deneme).
+- **Bitti:** 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.6, 1.7, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1, 5.4. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor), 5.2 (DBeaver / pgAdmin kurulunca ekranda deneme), 5.5 (Word çıktısı testleri bitti; E2E için Playwright indirilmeli).
 - **Teslim:** 28–30 Aralık 2026 civarı. 1 Aralık itibarıyla yaklaşık 4 hafta var; kalan işin haftalık planı onay bekliyor.
-- **Testler:** backend 245 (21'i gerçek PostgreSQL ile, Docker gerekir), frontend 187 test geçiyor; lint ve tip kontrolü temiz.
+- **Testler:** backend 256 (27'si gerçek PostgreSQL ile, Docker gerekir), frontend 188 test geçiyor; lint ve tip kontrolü temiz.
   GitHub Actions (CI) her push'ta hepsini çalıştırıyor; son çalışma yeşil.
 - **Veritabanı:** Flyway V1–V25 (V25: üniversite / fakülte / bölüm listesi). Test veritabanında V25'e kadar uygulandı.
   Asıl veritabanı V19'da duruyor; V20–V25 dal birleştirilince eklenir.
@@ -526,3 +526,8 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
 - **2 Aralık 2026 (2.4 ek):** Üniversite değişince "Fakülte / Bölüm" kutusu boşalıyor (eski üniversitenin bölümü
   kalmasın); sadece harf / boşluk farkında boşalmıyor. Test sitesinde Ordu → Beslenme ve Diyetetik seçilip üniversite
   Yalova yapılınca kutu boşaldı, Yalova'da öneri çıkmadı.
+- **2 Aralık 2026 (karar gerektirmeyen işler):** 5.5'in Word kısmı: Word çıktısı testleri (W-03, W-05…W-07,
+  W-09…W-12) ve gerçek veritabanıyla IT-05, IT-06, IT-10, IT-15 yazıldı; IT-03 var olan testlerle işaretlendi. A6
+  (2000–2100 yıl sınırı plan ve kayıtta) testleri yazıldı. A13 düzeltildi: ders planında kodun ortasına harf yazınca
+  imleç yerinde kalıyor (test sitesinde denendi, plan kaydedilmedi). Uygulamada hata çıkmadı. Bulgu: Word'de sayfa
+  taşınca sütun başlıkları tekrar etmiyor (A17, karar bekliyor).
