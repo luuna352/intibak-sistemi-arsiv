@@ -24,7 +24,7 @@ Son güncelleme: 2 Aralık 2026.
 6. `git log --oneline -20` (dal: `feature/requirements-update`).
 
 ### Şu anki durum (2 Aralık 2026)
-- **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi (son kod commit'i `f2ef1ce`). Asıl site
+- **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi. Asıl site
   ile birleştirilmedi.
 - **Bitti:** 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.6, 1.7, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1, 5.4. Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor), 5.2 (DBeaver / pgAdmin kurulunca ekranda deneme), 5.5 (Word çıktısı testleri ve Playwright ana akış bitti; W-08 elle bakılacak).
 - **Teslim:** 28–30 Aralık 2026 civarı. 1 Aralık itibarıyla yaklaşık 4 hafta var; kalan işin haftalık planı onay bekliyor.
@@ -33,8 +33,8 @@ Son güncelleme: 2 Aralık 2026.
   GitHub Actions (CI) her push'ta hepsini çalıştırıyor; son çalışma yeşil.
 - **Veritabanı:** Flyway V1–V25 (V25: üniversite / fakülte / bölüm listesi). Test veritabanında V25'e kadar uygulandı.
   Asıl veritabanı V19'da duruyor; V20–V25 dal birleştirilince eklenir.
-- **Test kalite analizi:** `docs/testing/test-kalite-analizi.md` (1 Aralık). Kod ve test değiştirilmedi; öneriler
-  (bölüm 10) onay bekliyor. Öneri 1 (kaydın tamamı gerçek veritabanında) yapıldı: `345e4d4`.
+- **Test kalite analizi:** `docs/testing/test-kalite-analizi.md` (1 Aralık). Öneriler (bölüm 10): 1–6 yapıldı
+  (bölüm 11); 7 (tekrarları birleştirme) ve 8 (PIT'i kalıcı ekleme) kaldı.
 - **Sıradaki iş:** danışmanla görüşülecek karar soruları kullanıcıya listelendi (1 Aralık; S1, S8, S9, S15, karar
   bekleyen testler, 4 haftalık plan). 1.6 (üniversite listesi) ve 2.4 (formda yazarken bu listeden öneri)
   bitti. Test raporu `docs/testing/test-raporu.md`'de,
