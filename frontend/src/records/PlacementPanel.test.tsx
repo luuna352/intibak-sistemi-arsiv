@@ -13,9 +13,9 @@ describe('PlacementPanel', () => {
     render(<PlacementPanel placement={placement(31.5, 2, 3, 'Sunucunun gerekçesi.')} chosen={parseChoice('2-3')}
       warning={null} disabled={false} onChooseSuggested={() => {}} />)
     const panel = screen.getByRole('region', { name: 'Kredi ve sınıf' })
-    expect(panel).toHaveTextContent('Sayılan kredi:31,5')
-    expect(panel).toHaveTextContent('Önerilen sınıf:2. sınıf / 3. dönem')
-    expect(panel).toHaveTextContent('Seçilen sınıf:2. sınıf / 3. dönem')
+    expect(panel).toHaveTextContent('Sayılan kredi31,5')
+    expect(panel).toHaveTextContent('Önerilen sınıf2. sınıf / 3. dönem')
+    expect(panel).toHaveTextContent('Seçilen sınıf2. sınıf / 3. dönem')
     expect(panel).toHaveTextContent('Sunucunun gerekçesi.')
     expect(screen.queryByRole('button', { name: 'Önerilen sınıfı seç' })).not.toBeInTheDocument()
   })
@@ -45,10 +45,12 @@ describe('PlacementPanel', () => {
     expect(screen.getByText('Sayılan kredi ve önerilen sınıf hesaplanıyor…')).toBeInTheDocument()
   })
 
-  it('formun düğmeleri (onay, Kaydet) panelin içinde durur: sayfa kaydırılınca da görünür', () => {
+  it('formun düğmeleri (onay, Kaydet) kredi kutusundan ayrı, kendi kutusunda durur', () => {
     render(<PlacementPanel placement={placement(10, 1, 1, 'Gerekçe.')} chosen={parseChoice('1-1')} warning={null}
       disabled={false} onChooseSuggested={() => {}} actions={<button type="button">Kaydet</button>} />)
-    const panel = screen.getByRole('region', { name: 'Kredi ve sınıf' })
-    expect(within(panel).getByRole('button', { name: 'Kaydet' })).toBeInTheDocument()
+    const actions = screen.getByRole('region', { name: 'Onay ve kayıt' })
+    expect(within(actions).getByRole('button', { name: 'Kaydet' })).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: 'Kredi ve sınıf' })).queryByRole('button', { name: 'Kaydet' }))
+      .not.toBeInTheDocument()
   })
 })

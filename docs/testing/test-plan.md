@@ -1082,7 +1082,8 @@ komisyon) birlikte yazılır. Biçim: **Given / When / Then**.
 - **Sonuç:** ✅ `0ed3407`. Panel formun en üstünde ve sayfa kaydırılınca da görünüyor; değerler sunucudan geliyor ve
   her değişiklikte yenileniyor (kredi 0 → 4 denendi). Sınıf seçimi 2. sınıf yapılınca panel kırmızı oldu, "Önerilen
   sınıfı seç" 1. sınıfa döndürdü. 28 → 31 kredi geçişi (öneri 1. sınıftan 2. sınıf 3. döneme) birim testiyle sınandı
-  (`00d9204`, `MatchRulesTest.addingACourseMovesToSecondClass`)
+  (`00d9204`, `MatchRulesTest.addingACourseMovesToSecondClass`). Sonraki değişiklik: panel artık sayfayla birlikte
+  kayar (formun üstüne binmiyor); yanında ayrı bir "Onay ve kayıt" kutusu var (onay kutusu, Kaydet, Word'e aktar).
 
 **AC-05: Yalova dersi seçme (autocomplete)**
 - *Given* eşleştirme satırı açık

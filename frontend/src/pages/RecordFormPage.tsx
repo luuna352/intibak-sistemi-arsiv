@@ -558,41 +558,46 @@ export default function RecordFormPage() {
         <Button onClick={() => navigate('/kayitlar')}>← Listeye dön</Button>
       </Box>
 
-      {/* 3.4: sayılan kredi ve sınıf önerisi en üstte, sayfa kaydırılınca da görünür; değerler sunucudan gelir. */}
-      {/* Onay kutusu ve Kaydet / Word düğmeleri de bu panelin sağında: sayfanın neresindeyken de basılabilir. */}
+      {/* 3.4: solda sayılan kredi ve sınıf önerisi (değerler sunucudan gelir), sağda ayrı kutuda onay ve kayıt. */}
       <PlacementPanel placement={placement} chosen={chosen} warning={classWarningText} disabled={readOnly}
         onChooseSuggested={() => suggestedChoice && chooseClass(suggestedChoice)}
         actions={
           <>
-            <FormControlLabel sx={{ mr: 0 }}
-              control={<Checkbox size="small" checked={confirmed} disabled={readOnly}
+            <FormControlLabel sx={{ mr: 0, alignItems: 'flex-start', mb: 1.5 }}
+              control={<Checkbox checked={confirmed} disabled={readOnly} sx={{ pt: 0.25 }}
                 onChange={(e) => setConfirmed(e.target.checked)} />}
-              label={<Typography variant="body2">Kontrol ettim / Onaylıyorum (notlar ve dersler doğru aktarıldı)</Typography>}
+              label={
+                <Typography variant="body2" sx={{ pt: 0.5 }}>
+                  Kontrol ettim / Onaylıyorum (notlar ve dersler doğru aktarıldı)
+                </Typography>
+              }
             />
-            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            <Box sx={{ display: 'grid', gap: 1, '& .MuiButton-root': { textTransform: 'none', fontWeight: 600 } }}>
               {/* Onay kutusu işaretlenmeden kaydedilemez (backend de ayrıca kontrol eder). */}
-              <Button size="small" variant="contained" onClick={() => run(() => save())}
+              <Button variant="contained" disableElevation onClick={() => run(() => save())}
                 disabled={readOnly || !confirmed || busy}>
                 Kaydet
               </Button>
               {/* Word çıktısı da onay ister: önce kaydedilir, sonra resmi form (.docx) indirilir. */}
-              <Button size="small" variant="outlined" onClick={() => run(() => save(true))}
+              <Button variant="outlined" onClick={() => run(() => save(true))}
                 disabled={readOnly || !confirmed || busy}>
                 Kaydet ve Word'e aktar
               </Button>
-              {record && !cancelled && (
-                <Button size="small" color="error" onClick={() => run(() => changeStatus('cancel'))} disabled={busy}>
-                  İptal et
-                </Button>
-              )}
-              {cancelled && (
-                <Button size="small" onClick={() => run(() => changeStatus('restore'))} disabled={busy}>
-                  İptali geri al
-                </Button>
-              )}
             </Box>
+            {record && !cancelled && (
+              <Button size="small" color="error" sx={{ mt: 1, textTransform: 'none' }}
+                onClick={() => run(() => changeStatus('cancel'))} disabled={busy}>
+                İptal et
+              </Button>
+            )}
+            {cancelled && (
+              <Button size="small" sx={{ mt: 1, textTransform: 'none' }} onClick={() => run(() => changeStatus('restore'))}
+                disabled={busy}>
+                İptali geri al
+              </Button>
+            )}
             {message && message.at === 'actions' && (
-              <Alert severity={message.type} sx={{ mt: 1, py: 0 }} onClose={() => setMessage(null)}>
+              <Alert severity={message.type} sx={{ mt: 1.5 }} onClose={() => setMessage(null)}>
                 {message.text}
               </Alert>
             )}

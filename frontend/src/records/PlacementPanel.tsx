@@ -1,5 +1,6 @@
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
+import Divider from '@mui/material/Divider'
 import Paper from '@mui/material/Paper'
 import Typography from '@mui/material/Typography'
 import type { ReactNode } from 'react'
@@ -13,58 +14,58 @@ type Props = {
   warning: string | null
   disabled: boolean
   onChooseSuggested: () => void
-  // Panelin sağında duran düğmeler (formdaki onay kutusu, Kaydet, Word'e aktar): kaydırınca da görünür.
+  // Sağdaki ayrı kutuda duran onay kutusu ve Kaydet / Word'e aktar düğmeleri.
   actions?: ReactNode
 }
 
 const classLabel = (classLevel: number, semester: number) => `${classLevel}. sınıf / ${semester}. dönem`
 
 /**
- * Formun en üstünde, sayfa kaydırılınca da görünen panel (3.4, AC-04): sayılan toplam kredi, sistemin önerdiği sınıf
- * ve gerekçesi, seçilen sınıf. Değerler sunucunun hesabıdır (MatchCalculator.place); sınıf sınırları (30, 60...)
- * burada yazılmaz, gerekçe metniyle sunucudan gelir. Böylece kural değişirse sadece sunucu değişir. Dersler
- * eşleştirildikçe sayfa yenilenmeden güncellenir (önizleme her değişiklikte yeniden hesaplanır).
+ * Formun en üstündeki iki kutu (3.4, AC-04). Soldaki: sayılan toplam kredi, sistemin önerdiği sınıf ve gerekçesi,
+ * seçilen sınıf. Değerler sunucunun hesabıdır (MatchCalculator.place); sınıf sınırları (30, 60...) burada yazılmaz,
+ * gerekçe metniyle sunucudan gelir. Böylece kural değişirse sadece sunucu değişir. Dersler eşleştirildikçe sayfa
+ * yenilenmeden güncellenir. Sağdaki: onay kutusu ve kayıt düğmeleri. Kutular sayfayla birlikte kayar, formun üstüne
+ * binmez.
  */
 export default function PlacementPanel({ placement, chosen, warning, disabled, onChooseSuggested, actions }: Props) {
   return (
-    <Paper
-      elevation={3}
-      role="region"
-      aria-label="Kredi ve sınıf"
+    <Box
       sx={{
-        position: 'sticky',
-        top: 0,
-        zIndex: 10,
-        mb: 2,
-        px: 2,
-        py: 1,
-        borderLeft: 5,
-        borderColor: warning ? 'error.main' : 'primary.main',
-        display: 'flex',
+        display: 'grid',
+        gridTemplateColumns: { xs: '1fr', sm: actions ? 'minmax(0, 1fr) minmax(260px, 340px)' : '1fr' },
         gap: 2,
-        flexWrap: 'wrap',
-        alignItems: 'center',
+        mb: 2,
       }}
     >
-      <Box sx={{ flex: '1 1 380px', minWidth: 0 }}>
+      <Paper
+        role="region"
+        aria-label="Kredi ve sınıf"
+        sx={{ p: 2.5, borderLeft: 5, borderColor: warning ? 'error.main' : 'primary.main' }}
+      >
+        <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1.5, letterSpacing: 0.3 }}>
+          Kredi ve sınıf
+        </Typography>
         {placement ? (
           <>
-            <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap', alignItems: 'center' }}>
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 2,
+              alignItems: 'end' }}>
               <Value label="Sayılan kredi" value={placement.countedCredit.toLocaleString('tr-TR')} />
               <Value label="Önerilen sınıf" value={classLabel(placement.classLevel, placement.semester)} />
               <Value label="Seçilen sınıf" value={chosen ? classLabel(chosen.classLevel, chosen.semester) : '-'}
                 error={warning !== null} />
               {warning && (
-                <Button size="small" color="error" variant="outlined" disabled={disabled} onClick={onChooseSuggested}>
+                <Button size="small" color="error" variant="outlined" disabled={disabled} onClick={onChooseSuggested}
+                  sx={{ textTransform: 'none', justifySelf: 'start' }}>
                   Önerilen sınıfı seç
                 </Button>
               )}
             </Box>
+            <Divider sx={{ my: 1.5 }} />
             <Typography variant="body2" color="text.secondary">
               {placement.reason}
             </Typography>
             {warning && (
-              <Typography variant="body2" color="error" sx={{ fontWeight: 600 }}>
+              <Typography variant="body2" color="error" sx={{ mt: 0.5, fontWeight: 500 }}>
                 {warning} Kayıt engellenmez; karar komisyonundur.
               </Typography>
             )}
@@ -74,21 +75,29 @@ export default function PlacementPanel({ placement, chosen, warning, disabled, o
             Sayılan kredi ve önerilen sınıf hesaplanıyor…
           </Typography>
         )}
-      </Box>
-      {actions && <Box sx={{ flex: '0 1 auto', ml: 'auto', maxWidth: 560 }}>{actions}</Box>}
-    </Paper>
+      </Paper>
+      {actions && (
+        <Paper role="region" aria-label="Onay ve kayıt" sx={{ p: 2.5 }}>
+          <Typography variant="subtitle2" color="text.secondary" sx={{ mb: 1, letterSpacing: 0.3 }}>
+            Onay ve kayıt
+          </Typography>
+          {actions}
+        </Paper>
+      )}
+    </Box>
   )
 }
 
 function Value({ label, value, error = false }: { label: string; value: string; error?: boolean }) {
   return (
-    <Typography component="div" sx={{ display: 'flex', gap: 0.75, alignItems: 'baseline' }}>
-      <Typography component="span" variant="body2" color="text.secondary">
-        {label}:
+    <Box>
+      <Typography variant="caption" color="text.secondary" sx={{ display: 'block', lineHeight: 1.4 }}>
+        {label}
       </Typography>
-      <Typography component="span" sx={{ fontWeight: 700, fontSize: '1.1rem' }} color={error ? 'error' : 'text.primary'}>
+      <Typography sx={{ fontWeight: 600, fontSize: '1.15rem', lineHeight: 1.3, whiteSpace: 'nowrap' }}
+        color={error ? 'error' : 'text.primary'}>
         {value}
       </Typography>
-    </Typography>
+    </Box>
   )
 }

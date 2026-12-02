@@ -168,8 +168,9 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 - Komisyon tike tıkladıktan sonra sistem onu değiştirmez. Kaydedilmiş kayıt açıldığında da kayıttaki karar kalır.
 
 ### 3.4 Kredi ve sınıf paneli ✅
-- Formun en üstünde, sayfa aşağı kaydırılınca da görünen bir panel: sayılan kredi, önerilen sınıf, seçilen sınıf ve
-  önerinin gerekçesi.
+- Formun en üstünde iki ayrı kutu. Soldaki: sayılan kredi, önerilen sınıf, seçilen sınıf ve önerinin gerekçesi.
+  Sağdaki: "Kontrol ettim / Onaylıyorum" kutusu, Kaydet ve "Kaydet ve Word'e aktar" düğmeleri. Kutular sayfayla
+  birlikte kayar, formun üstüne binmez.
 - Ders eşleştirildikçe ya da "Sayılır" tiki değiştikçe sayfa yenilenmeden güncellenir.
 - Seçilen sınıf öneriden farklıysa panel kırmızı olur ve "Önerilen sınıfı seç" düğmesi çıkar. Kayıt engellenmez.
 - Sayılar ve gerekçe sunucudan gelir; sınıf sınırları (30, 60) ekranda ayrıca yazılmaz. Sınır kuralı değişirse
