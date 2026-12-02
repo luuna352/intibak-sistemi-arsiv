@@ -43,7 +43,7 @@ export default function GradeTablePreview({ gradeTableId }: { gradeTableId: stri
   }
 
   return (
-    <Accordion defaultExpanded variant="outlined" sx={{ mt: 2 }}>
+    <Accordion defaultExpanded variant="outlined">
       <AccordionSummary expandIcon={<ExpandMore />}>
         <Typography variant="subtitle2">
           Kullanılan not dönüşüm tablosu: {table.code} · {table.name}

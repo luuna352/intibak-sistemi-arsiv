@@ -559,8 +559,45 @@ export default function RecordFormPage() {
       </Box>
 
       {/* 3.4: sayılan kredi ve sınıf önerisi en üstte, sayfa kaydırılınca da görünür; değerler sunucudan gelir. */}
+      {/* Onay kutusu ve Kaydet / Word düğmeleri de bu panelin sağında: sayfanın neresindeyken de basılabilir. */}
       <PlacementPanel placement={placement} chosen={chosen} warning={classWarningText} disabled={readOnly}
-        onChooseSuggested={() => suggestedChoice && chooseClass(suggestedChoice)} />
+        onChooseSuggested={() => suggestedChoice && chooseClass(suggestedChoice)}
+        actions={
+          <>
+            <FormControlLabel sx={{ mr: 0 }}
+              control={<Checkbox size="small" checked={confirmed} disabled={readOnly}
+                onChange={(e) => setConfirmed(e.target.checked)} />}
+              label={<Typography variant="body2">Kontrol ettim / Onaylıyorum (notlar ve dersler doğru aktarıldı)</Typography>}
+            />
+            <Box sx={{ display: 'flex', gap: 1, flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+              {/* Onay kutusu işaretlenmeden kaydedilemez (backend de ayrıca kontrol eder). */}
+              <Button size="small" variant="contained" onClick={() => run(() => save())}
+                disabled={readOnly || !confirmed || busy}>
+                Kaydet
+              </Button>
+              {/* Word çıktısı da onay ister: önce kaydedilir, sonra resmi form (.docx) indirilir. */}
+              <Button size="small" variant="outlined" onClick={() => run(() => save(true))}
+                disabled={readOnly || !confirmed || busy}>
+                Kaydet ve Word'e aktar
+              </Button>
+              {record && !cancelled && (
+                <Button size="small" color="error" onClick={() => run(() => changeStatus('cancel'))} disabled={busy}>
+                  İptal et
+                </Button>
+              )}
+              {cancelled && (
+                <Button size="small" onClick={() => run(() => changeStatus('restore'))} disabled={busy}>
+                  İptali geri al
+                </Button>
+              )}
+            </Box>
+            {message && message.at === 'actions' && (
+              <Alert severity={message.type} sx={{ mt: 1, py: 0 }} onClose={() => setMessage(null)}>
+                {message.text}
+              </Alert>
+            )}
+          </>
+        } />
 
       {message && message.at !== 'actions' && (
         <Alert severity={message.type} sx={{ mb: 2 }} onClose={() => setMessage(null)}>
@@ -733,7 +770,15 @@ export default function RecordFormPage() {
             ))}
           </TextField>
         </Box>
-        <GradeScaleTable rows={scale} onChange={editScale} grades={grades} disabled={readOnly} />
+        {/* Öğrencinin not tablosu ile seçilen PT tablosu yan yana: kontrol için başka sayfaya gitmeye gerek kalmasın. */}
+        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'flex-start', mb: 2 }}>
+          <Box sx={{ flex: '1 1 420px', minWidth: 0 }}>
+            <GradeScaleTable rows={scale} onChange={editScale} grades={grades} disabled={readOnly} />
+          </Box>
+          <Box sx={{ flex: '1 1 420px', minWidth: 0 }}>
+            <GradeTablePreview gradeTableId={gradeTableId} />
+          </Box>
+        </Box>
         {plans.length === 0 && (
           <Alert severity="warning" sx={{ mb: 2 }}>
             Henüz ders planı yüklenmemiş. Ayarlar &gt; Ders planları'ndan yükleyin.
@@ -747,43 +792,12 @@ export default function RecordFormPage() {
           Notlar seçilen PT tablosuyla Yalova notuna çevrilir (öğrencinin not tablosu girildiyse önce harfin üst puanı
           alınır). Puan iki aralığın arasında kalırsa ya da birleştirilen
           derslerin ortalaması iki harf arasında kalırsa öğrenci lehine üstteki not verilir. İngilizce Yalova dersi
-          Türkçe dersle ve FD/FF/DZ notuyla sistem "sayılmaz" önerir; komisyon yine de sayabilir.
-        </Typography>
-        {/* Seçilen PT tablosu burada da görünür: kontrol için başka sayfaya gitmeye gerek kalmasın. */}
-        <GradeTablePreview gradeTableId={gradeTableId} />
-      </Paper>
-
-      <Paper sx={{ p: 2, mb: 1 }}>
-        <FormControlLabel
-          control={<Checkbox checked={confirmed} disabled={readOnly} onChange={(e) => setConfirmed(e.target.checked)} />}
-          label="Kontrol ettim / Onaylıyorum (notlar ve dersler doğru aktarıldı)"
-        />
-        <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', mt: 1 }}>
-          {/* Onay kutusu işaretlenmeden kaydedilemez (backend de ayrıca kontrol eder). */}
-          <Button variant="contained" onClick={() => run(() => save())} disabled={readOnly || !confirmed || busy}>
-            Kaydet
-          </Button>
-          {/* Word çıktısı da onay ister: önce kaydedilir, sonra resmi form (.docx) indirilir. */}
-          <Button variant="outlined" onClick={() => run(() => save(true))} disabled={readOnly || !confirmed || busy}>
-            Kaydet ve Word'e aktar
-          </Button>
-          {record && !cancelled && (
-            <Button color="error" onClick={() => run(() => changeStatus('cancel'))} disabled={busy}>
-              İptal et
-            </Button>
-          )}
-          {cancelled && <Button onClick={() => run(() => changeStatus('restore'))} disabled={busy}>İptali geri al</Button>}
-        </Box>
-        {message && message.at === 'actions' && (
-          <Alert severity={message.type} sx={{ mt: 2 }} onClose={() => setMessage(null)}>
-            {message.text}
-          </Alert>
-        )}
-        <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          Onay kutusu işaretlenmeden kayıt yapılamaz ve Word çıktısı alınamaz. Word'e sadece &quot;Sayılır&quot; tiki işaretli
+          Türkçe dersle ve FD/FF/DZ notuyla sistem "sayılmaz" önerir; komisyon yine de sayabilir. Üstteki onay kutusu
+          işaretlenmeden kayıt yapılamaz ve Word çıktısı alınamaz; Word'e sadece &quot;Sayılır&quot; tiki işaretli
           eşleştirmeler girer.
         </Typography>
       </Paper>
+
       {record && (
         <Paper sx={{ p: 2, mb: 1 }}>
           <Typography variant="h6" sx={{ mb: 1 }}>

@@ -59,6 +59,10 @@ describe('RecordFormPage', () => {
     expect(await screen.findByText('YENİ İNTİBAK FORMU')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Kaydet' })).toBeDisabled()
     expect(screen.getByRole('button', { name: "Kaydet ve Word'e aktar" })).toBeDisabled()
+    // Onay ve düğmeler üstteki kredi / sınıf panelinde: sayfanın neresindeyken de basılabilir.
+    const panel = screen.getByRole('region', { name: 'Kredi ve sınıf' })
+    expect(within(panel).getByRole('checkbox', { name: /Kontrol ettim/ })).toBeInTheDocument()
+    expect(within(panel).getByRole('button', { name: 'Kaydet' })).toBeInTheDocument()
     await userEvent.click(screen.getByRole('checkbox', { name: /Kontrol ettim/ }))
     expect(screen.getByRole('button', { name: 'Kaydet' })).toBeEnabled()
   })

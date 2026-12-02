@@ -1,5 +1,5 @@
 // 3.4 (AC-04, FE-C-09): formun üstündeki kredi / sınıf paneli sunucunun hesabını gösterir.
-import { render, screen } from '@testing-library/react'
+import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import PlacementPanel from './PlacementPanel'
@@ -43,5 +43,12 @@ describe('PlacementPanel', () => {
     render(<PlacementPanel placement={undefined} chosen={null} warning={null} disabled={false}
       onChooseSuggested={() => {}} />)
     expect(screen.getByText('Sayılan kredi ve önerilen sınıf hesaplanıyor…')).toBeInTheDocument()
+  })
+
+  it('formun düğmeleri (onay, Kaydet) panelin içinde durur: sayfa kaydırılınca da görünür', () => {
+    render(<PlacementPanel placement={placement(10, 1, 1, 'Gerekçe.')} chosen={parseChoice('1-1')} warning={null}
+      disabled={false} onChooseSuggested={() => {}} actions={<button type="button">Kaydet</button>} />)
+    const panel = screen.getByRole('region', { name: 'Kredi ve sınıf' })
+    expect(within(panel).getByRole('button', { name: 'Kaydet' })).toBeInTheDocument()
   })
 })
