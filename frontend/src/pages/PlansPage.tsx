@@ -450,7 +450,15 @@ export default function PlansPage() {
 
   return (
     <>
-      <Typography variant="h5">AYARLAR · Ders Planları</Typography>
+      {/* Güncelle sağ üst köşede, başlığın hizasında. Düğme formun dışında; form özniteliğiyle plan formunu gönderir. */}
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 2 }}>
+        <Typography variant="h5">AYARLAR · Ders Planları</Typography>
+        {detail && (
+          <Button type="submit" form="plan-form" variant="contained">
+            Güncelle
+          </Button>
+        )}
+      </Box>
       <Typography color="text.secondary" sx={{ mb: 2 }}>
         Her akademik yılın planı şablona uygun Excel ile yüklenir ve burada düzenlenir. Toplamlar dosyadan okunmaz,
         sistem derslerden hesaplar; orijinal planla karşılaştırarak aktarımın doğru olduğunu kontrol edin.
@@ -510,13 +518,21 @@ export default function PlansPage() {
       {plans.length === 0 && !message && <Alert severity="info">Henüz plan yok. "Excel'den İçeri Aktar" ile ilk planı ekleyin.</Alert>}
 
       {detail && (
-        // Form: bir kutuda Enter'a basınca plan kaydedilir (Güncelle ile aynı).
+        // Form: bir kutuda Enter'a basınca plan kaydedilir (Güncelle ile aynı). Güncelle düğmesi formun dışında (sağ
+        // üstte) olduğu için tarayıcının kendi "Enter'da gönder" davranışına güvenilmez; Enter burada yakalanır.
         <Box
           component="form"
+          id="plan-form"
           noValidate
           onSubmit={(e) => {
             e.preventDefault()
             void save()
+          }}
+          onKeyDown={(e) => {
+            if (e.key === 'Enter' && e.target instanceof HTMLInputElement && !e.nativeEvent.isComposing) {
+              e.preventDefault()
+              e.currentTarget.requestSubmit()
+            }
           }}
         >
           <Tabs value={tab} onChange={(_, v: TabKey) => setTab(v)} variant="scrollable" sx={{ mb: 1 }}>
@@ -581,9 +597,6 @@ export default function PlansPage() {
           <Box sx={{ display: 'flex', gap: 2, mb: 1 }}>
             <Button variant="outlined" onClick={addRow}>
               + Ders ekle
-            </Button>
-            <Button type="submit" variant="contained">
-              Güncelle
             </Button>
           </Box>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
