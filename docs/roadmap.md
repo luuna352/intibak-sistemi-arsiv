@@ -107,7 +107,7 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 | 5.2 | DBeaver / pgAdmin ile Docker veritabanına bağlanma belgesi ve deneme | 12.2 | 🔶 `787b2df` `docs/veritabani-baglanti.md`: bağlantı bilgileri, DBeaver ve pgAdmin adımları (salt okunur bağlantı), sunum sorguları, yedek alma / geri yükleme. Bağlantı 127.0.0.1:5433'ten, sorgular ve yedek / geri yükleme test veritabanında denendi. Kalan: DBeaver ya da pgAdmin kurulunca ekranda bir kez denemek (kurulum indirme ister) |
 | 5.3 | Tez için "AI nerede, ne amaçla kullanıldı" bölümü taslağı | | ⬜ |
 | 5.4 | Sunumda istenebilecek değişiklikler için kısa rehber (düğme rengi, sorgu, kütüphane nerede) | | ✅ `96353cd` `docs/sunum-rehberi.md`: isteğin ekrandan veritabanına yolu, tema ve düğme rengi, metot adından sorgular, kural sabitleri, yeni sütun adımları, kütüphaneler, Word şablonu. Renk değiştirme test sitesinde denendi |
-| 5.5 | Word çıktısı testleri ve ana akışın E2E testi | 10, 11 | 🔶 Word çıktısı testleri bitti (W-03, W-05…W-07, W-09…W-12, IT-05); W-08 elle bakılacak. E2E için Playwright indirilmesi gerekiyor |
+| 5.5 | Word çıktısı testleri ve ana akışın E2E testi | 10, 11 | 🔶 Word çıktısı testleri bitti (W-03, W-05…W-07, W-09…W-12, IT-05). Playwright ile ana akış (E2E-03): giriş, yeni kayıt, eşleştirme, Word indirme, iptal (`frontend/e2e/`, test sitesine karşı, `npm run e2e`). Kalan: W-08 elle bakılacak |
 
 ### 6. Sonra
 

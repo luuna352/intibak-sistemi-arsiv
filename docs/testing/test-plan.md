@@ -85,7 +85,7 @@ En çok test edilen sınıflar: `RecordServiceTest` (16), `MatchCalculatorTest` 
 | Eksik | Neden önemli |
 |---|---|
 | Gerçek PostgreSQL ile integration test | Flyway migration'ları (V1–V19), CHECK kısıtları, `ddl-auto=validate` ve V19'daki ders kimliği bağlantısı hiç gerçek veritabanında test edilmiyor |
-| E2E test | "Giriş → kayıt aç → eşleştir → onayla → Word indir" akışı sadece elle deneniyor |
+| E2E test | ~~"Giriş → kayıt aç → eşleştir → onayla → Word indir" akışı sadece elle deneniyor~~ Playwright ile (`frontend/e2e/`) |
 | CI | Bu repoda `.github/workflows` yok; testler sadece elle çalışınca koşuyor |
 | Coverage ölçümü | Hangi satırların/dalların test edilmediği bilinmiyor |
 | Güvenlik testi | CSRF ve 401 kısmen `AuthFlowTest`'te var; brute force, dosya yükleme saldırıları yok |
@@ -150,9 +150,9 @@ tekrar test edilmez.
 |---|---|---|---|
 | Unit (backend) | JUnit 5, AssertJ, Mockito | `MatchCalculator`, `TcNo`, `GradeTableService` doğrulamaları, `WordFormExporter` | ✅ |
 | Integration (backend) | `@SpringBootTest` + **Testcontainers** (PostgreSQL 17) | Flyway, JPA, CHECK kısıtları, transaction'lar | ⬜ (bağımlılık eklenecek) |
-| API | MockMvc (`@WebMvcTest` / `@AutoConfigureMockMvc`) | HTTP status, JSON, CSRF, 401 | Kısmen ✅ |
+| API | MockMvc (`@WebMvcTest` / `@AutoConfigureMockMvc`) | HTTP status, JSON, CSRF, 401 | ✅ `RecordApiTest`: kayıt JSON alan adları, Word indirme ve arşiv, belge yükleme |
 | Unit / component (frontend) | Vitest, Testing Library, user-event, jsdom | Yardımcı fonksiyonlar, form davranışı | ✅ |
-| E2E | **Playwright** | Tarayıcıda tüm akış | ⬜ |
+| E2E | **Playwright** | Tarayıcıda tüm akış | ✅ ana akış (E2E-03, E2E-05'in iptal kısmı) |
 | Coverage | **JaCoCo** (backend), `vitest --coverage` (frontend) | Test edilmeyen satır/dal | ⬜ |
 | Mutation | **PIT (pitest)** | Testlerin hatayı gerçekten yakalayıp yakalamadığı | ⬜ |
 | Static | ESLint, `tsc -b`, (isteğe bağlı) SpotBugs | Kod okumadan bulunan hatalar | ✅ ESLint, tsc |
@@ -921,16 +921,17 @@ burada mock kullanmak doğru.
 
 ## 10. End-to-end (E2E) testler
 
-Araç: **Playwright** (`frontend/e2e/` klasörü). Gerçek backend + Testcontainers ya da ayrı bir test veritabanıyla
-çalışır. Az sayıda, en değerli akışlar:
+Araç: **Playwright** (`frontend/e2e/` klasörü). Açık test sitesine (5176 / 8081, `intibak_sistemi_test`) karşı
+çalışır; gerçek siteye (5173 / 8080) karşı çalıştırılamaz. Test hesabının parolası `E2E_PASSWORD` ortam değişkeniyle
+verilir, sonra `npm run e2e`. GitHub CI'da çalışmaz (orada açık site yok). Az sayıda, en değerli akışlar:
 
 | ID | Senaryo | Kontrol |
 |---|---|---|
 | E2E-01 | İlk kurulum: 4 rolün ilk girişi, şifre belirleme, görünen ad değiştirme | Her rol giriş yapabiliyor |
 | E2E-02 | Ayarlar: aktif yılı 2026 yap, 3 plan Excel'ini ve içerik DOCX'lerini yükle | Plan ekranında dersler ve konular var |
-| E2E-03 | **Ana akış:** yeni kayıt (geçerli sahte TC) → öğrencinin 10 dersini gir → "Otomatik eşleştir" → bir dersi elle içerikle eşleştir → onay → "Kaydet ve Word'e aktar" | Durum "Word'e aktarıldı", indirilen `.docx` var (içeriği Bölüm 11'deki test kontrol eder) |
+| E2E-03 | **Ana akış:** yeni kayıt (geçerli sahte TC) → öğrencinin 10 dersini gir → "Otomatik eşleştir" → bir dersi elle içerikle eşleştir → onay → "Kaydet ve Word'e aktar" | Durum "Word'e aktarıldı", indirilen `.docx` var (içeriği Bölüm 11'deki test kontrol eder) | ✅ `main-flow.spec.ts`: bir ders, elle eşleştirme (10 ders ve "Otomatik eşleştir" yok) |
 | E2E-04 | E2E-03'teki kaydı aç, bir notu değiştir, kaydet | Durum "Değiştiriliyor", sınıf önerisi güncel |
-| E2E-05 | İptal → listede görünmez → "İptal edilenleri göster" → geri al | Eski durumuna döner |
+| E2E-05 | İptal → listede görünmez → "İptal edilenleri göster" → geri al | Eski durumuna döner | 🔶 `main-flow.spec.ts` iptal ve "İptal edilenleri göster"; geri al ekran testinde (`RecordFormPage.test`) |
 | E2E-06 | Transkript ve içerik belgesi yükle → "Belgede bul" | Karşı dersin içeriği kutuya gelir |
 | E2E-07 | İki tarayıcı sekmesi, iki farklı rol, aynı kayıt (CC-01'in kullanıcı gözünden hali) | Kayıp değişiklik olmamalı | ✅ `4cf60ad` CC-01 ile aynı: iki oturum, aynı kayıt; ikinci kaydedene uyarı, kayıp yok. Uyarı Kaydet düğmesinin altında çıkar (`c50b8ea`) |
 | E2E-08 | Oturum açıkken backend yeniden başlatılır | Sonraki işlemde giriş ekranına düşer, sessizce veri kaybı olmaz | ✅ `36089a2` Oturum düşünce giriş ekranına atılmaz: sayfanın üstünde yeniden giriş penceresi açılır, formda yazılanlar kalır; giriş yapınca kaydedilir. Sunucu kapalıyken "Sunucuya ulaşılamıyor…" uyarısı. Test sitesinde backend durdurulup yeniden başlatılarak denendi · `SessionLostDialog.test`, `AuthProvider.test`, `client.test` |

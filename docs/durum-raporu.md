@@ -15,8 +15,8 @@ Yol haritasında 32 adım var.
 | Durum | Sayı | Adımlar |
 |---|---|---|
 | ✅ Bitti ve test sitesinde denendi | 25 | 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1, 5.4 |
-| 🔶 Yarım | 3 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, sonraya), 5.2 (araç kurulunca ekranda deneme) |
-| ⬜ Başlanmadı | 4 | 1.6, 2.4, 5.3, 5.5 |
+| 🔶 Yarım | 4 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, sonraya), 5.2 (araç kurulunca ekranda deneme), 5.5 (kalanı W-08 elle) |
+| ⬜ Başlanmadı | 3 | 1.6, 2.4, 5.3 |
 
 Çalışma şekli:
 - Her ekran test sitesinde (frontend 5176, backend 8081, test veritabanı `intibak_sistemi_test`) baştan sona denenir.
@@ -279,7 +279,6 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 | 1.6 | Üniversite / fakülte / bölüm listesi | Sırası gelmedi; kaynak: açık kaynak, ör. YÖK Atlas (S4) |
 | 2.4 | Üniversite / fakülte / bölüm yazarak aranır | 1.6'ya bağlı |
 | 5.3 | Tez için "AI nerede, ne amaçla kullanıldı" bölümü | İçeriği kullanıcının kendi kullanımına dayanıyor; soruldu |
-| 5.5 | Word çıktısı ve ana akışın E2E testi | Playwright indirme ister; soruldu |
 
 ## Cevap bekleyen sorular
 
@@ -328,7 +327,7 @@ Cevaplananlar:
 ## Sıradaki işler
 
 Sırayla:
-1. 5.3 (tez bölümü) ve 5.5 (Word ve E2E testleri); 5.2'nin ekranlı denemesi araç kurulunca.
+1. 5.3 (tez bölümü), 5.5'in kalanı (W-08 Word'e elle bakma); 5.2'nin ekranlı denemesi araç kurulunca.
 2. 1.6 ve 2.4 (üniversite listesi; kaynağı S4 bekliyor).
 3. Karar bekleyen testler (test raporu bölüm 5).
 4. Sonraya bırakılan sorular (S5, S8, S9) ve açık kalanlar (A1–A16).

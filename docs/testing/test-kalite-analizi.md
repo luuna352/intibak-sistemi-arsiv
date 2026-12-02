@@ -217,6 +217,9 @@ Hiçbiri yapılmadı; her biri onaydan sonra ayrı commit olur.
 |---|---|
 | 1. Kaydın tamamı gerçek veritabanında (K1, M1, M2) | ✅ `345e4d4` `RecordPersistenceTest` (3 test): dersleri, çoğa-bir dahil eşleştirmeleri, konuları ve öğrencinin not tablosuyla kaydet → yeni işlemde oku; bir dersi sil, sırayı değiştir, notu değiştir → kaydet → oku; dolu kayıttan Word. Satırların derslere bağlantısı, silinen satırlar, konular ve sürüm numarası doğrudan veritabanından kontrol ediliyor. İlk çalıştırmada uygulamada hata çıkmadı; testteki bir beklenti yanlıştı (Word şablonunda öğrenci bilgileri büyük harf biçimli) ve düzeltildi. M2'deki `flush` kontrolü yerinde duruyor; artık asıl sonucu bu test sınıyor |
 | 3. Çoğa-bir ağırlıklı ortalama (K3) | ✅ `MatchRulesTest.unequalCreditsWeighTheAverage`. Mutation yeniden ölçüldü: 124 değişiklikten 121'i yakalanıyor (%98); kalan 3'ü davranışı değiştirmeyen değişiklikler (302, 303, 354) |
+| 2. Sunucu–ekran sözleşmesi (M3) | ✅ `RecordApiTest`: kayıt detayı, liste ve durum sayılarının JSON alan adları gerçek veritabanıyla, ekranın okuduğu adlarla |
+| 5. API katmanı (K9, K10) | ✅ `RecordApiTest`: Word indirme (dosya türü, Türkçe dosya adı, CSRF'siz 403, iptal edilmiş kayıtta 400), arşivden aynı dosya, başka kaydın adresinden 404; transkript yükleme ve aynı baytlarla geri indirme, içeriği uzantısına uymayan dosya reddi. `@WebMvcTest` yerine gerçek veritabanıyla |
+| 6. Form ve liste ekran testleri (K11, K12) | ✅ `RecordFormPage.test` (5), `RecordsPage.test` (5). Ayrıca Playwright ile ana akış (`frontend/e2e/main-flow.spec.ts`) |
 | 4. Sınırlar (K4–K8) | ✅ `RecordServiceTest`: ad / üniversite / bölüm uzunluğu, ders adı / kodu / notu, 100 konu ve 500 karakter, 200 ders, not tablosunda 40 satır ve satır sınırları, olmayan not tablosu; `LoginServiceTest`: yeni şifre 7 / 8 karakter. Test planında LEN-01…09, LEN-16…18, SC-07…14 kapandı. İlk çalıştırmada uygulamada hata çıkmadı |
 
 ## 12. Nasıl tekrar ölçülür
