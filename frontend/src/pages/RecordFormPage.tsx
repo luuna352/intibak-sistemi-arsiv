@@ -163,7 +163,11 @@ export default function RecordFormPage() {
   const [types, setTypes] = useState<TransferType[]>([])
   // 2.4: YÖK Atlas listesi (1.6). Fakülteler, kutuya yazılan üniversite listede varsa onunkilerdir.
   const [universities, setUniversities] = useState<University[]>([])
+  const [universitiesError, setUniversitiesError] = useState(false)
+  const [universitiesRetry, setUniversitiesRetry] = useState(0)
   const [faculties, setFaculties] = useState<{ universityId: number; list: Faculty[] } | null>(null)
+  const [facultiesError, setFacultiesError] = useState<number | null>(null)
+  const [facultiesRetry, setFacultiesRetry] = useState(0)
   const [gradeTables, setGradeTables] = useState<GradeTableSummary[]>([])
   const [plans, setPlans] = useState<PlanSummary[]>([])
   const [record, setRecord] = useState<Detail | null>(null)
@@ -222,6 +226,7 @@ export default function RecordFormPage() {
   // Kayıt açılınca ekranda kayıttaki (saklanan) sonuç durur; canlı hesap ancak komisyon bir şeyi değiştirince
   // çalışır. loaded: kaydın ekrana alındığı andaki değerler (canlı hesabı tetikleyen alanlar).
   const loaded = useRef<unknown[] | null>(null)
+  const evaluationRequest = useRef(0)
   // Şu anki tablolarla hesap kayıttakinden farklı mı (backend söyler); canlı hesap başlayınca uyarı kalkar.
   const [outdated, setOutdated] = useState(false)
   // "Yeniden hesapla"ya basıldı: canlı hesap bir kez daha tetiklenir (sayaç artar) ve ekranda bilgi çıkar.
@@ -252,10 +257,18 @@ export default function RecordFormPage() {
 
   // 2.4: "Geldiği üniversite" önerileri (YÖK Atlas listesi, 1.6). Gelmezse kutu öneri göstermeden çalışır.
   useEffect(() => {
+    let current = true
     api<University[]>('/api/universities')
-      .then(setUniversities)
-      .catch(() => {})
-  }, [])
+      .then((list) => {
+        if (!current) return
+        setUniversities(list)
+        setUniversitiesError(false)
+      })
+      .catch(() => {
+        if (current) setUniversitiesError(true)
+      })
+    return () => { current = false }
+  }, [universitiesRetry])
 
   const universityNames = useMemo(() => universities.map((u) => u.name), [universities])
   const knownUniversityId = findUniversity(universities, form.university)?.id ?? null
@@ -266,11 +279,13 @@ export default function RecordFormPage() {
       .then((list) => {
         if (current) setFaculties({ universityId: knownUniversityId, list })
       })
-      .catch(() => {})
+      .catch(() => {
+        if (current) setFacultiesError(knownUniversityId)
+      })
     return () => {
       current = false
     }
-  }, [knownUniversityId])
+  }, [knownUniversityId, facultiesRetry])
   // Yazılan üniversite listede yoksa fakülte / bölüm önerisi yok.
   const departmentChoices = useMemo(
     () => (faculties !== null && faculties.universityId === knownUniversityId ? departmentOptions(faculties.list) : []),
@@ -298,22 +313,28 @@ export default function RecordFormPage() {
   // Adres /kayitlar/5 ise kayıt yüklenir; /yeni-form ise form boş kalır.
   useEffect(() => {
     if (!id) return
+    let current = true
     api<Detail>(`/api/records/${id}`)
-      .then(show)
-      .catch((e: Error) => setMessage({ type: 'error', text: e.message }))
+      .then((d) => { if (current) show(d) })
+      .catch((e: Error) => { if (current) setMessage({ type: 'error', text: e.message }) })
+    return () => { current = false }
   }, [id])
 
   // Seçilen planın dersleri sağ taraftaki açılır listeye gelir.
   useEffect(() => {
     if (planId === '') return
+    let current = true
     api<PlanDetail>(`/api/plans/${planId}`)
-      .then((p) => setLoadedPlan({ id: planId, courses: p.courses }))
-      .catch((e: Error) => setMessage({ type: 'error', text: e.message }))
+      .then((p) => { if (current) setLoadedPlan({ id: planId, courses: p.courses }) })
+      .catch((e: Error) => { if (current) setMessage({ type: 'error', text: e.message }) })
+    return () => { current = false }
   }, [planId])
 
   // Canlı hesap: form değiştikçe (yarım saniye bekleyip) backend'e kaydetmeden hesaplatılır. Hesap kuralları tek
   // yerde (backend MatchCalculator) durur; ekran sadece sonucu gösterir.
   useEffect(() => {
+    const request = ++evaluationRequest.current
+    let current = true
     // Kayıt yeni açıldı ve hiçbir şey değişmedi: kayıttaki sonuç gösterilir, yeniden hesaplanmaz. Not tablosu
     // sonradan değişse bile komisyonun onayladığı notlar ve sınıf ekranda (ve Word'de) aynı kalır.
     const now = [form.transferType, gradeTableId, sources, matches, scale]
@@ -333,6 +354,7 @@ export default function RecordFormPage() {
         },
       })
         .then((e) => {
+          if (!current || request !== evaluationRequest.current) return
           // startTransition: sonucun ekrana çizilmesi acil değil; kullanıcı o sırada yazıyorsa önce yazdığı harf
           // gösterilir, sonuç arkadan çizilir (sayfa takılmaz).
           startTransition(() => {
@@ -347,7 +369,10 @@ export default function RecordFormPage() {
           // Önizleme hatası formu engellemez; kaydederken kurallar ayrıca kontrol edilir.
         })
     }, 500)
-    return () => clearTimeout(timer)
+    return () => {
+      current = false
+      clearTimeout(timer)
+    }
   }, [form.transferType, gradeTableId, sources, matches, scale, recalcKey])
 
   // Seçilen sınıf/dönem. Ders planı bu sınıfa göre belirlenir.
@@ -358,12 +383,15 @@ export default function RecordFormPage() {
   // Sınıfın ders planı: kaydın yılında o sınıftakilerin başladığı yılın planı, yüklenmemişse en yakın eski plan.
   useEffect(() => {
     if (classLevel === undefined || recordYear === undefined) return
+    let current = true
     api<Resolution>(`/api/plans/resolve?startYear=${planStartYear(recordYear, classLevel)}`)
       .then((r) => {
+        if (!current) return
         setResolution(r)
         if (planFollowsClass.current) setPlanId(r.planId === null ? '' : String(r.planId))
       })
-      .catch(() => setResolution(null))
+      .catch(() => { if (current) setResolution(null) })
+    return () => { current = false }
   }, [classLevel, recordYear])
 
   // Sınıf değiştirilince plan da yeni sınıfa göre gelir.
@@ -382,6 +410,8 @@ export default function RecordFormPage() {
   }
 
   function show(d: Detail) {
+    // Saklanan kayıt sonucu yetkili olur; önceki canlı hesap cevapları bu state'i sonradan ezemez.
+    evaluationRequest.current++
     setRecord(d)
     setEdited(false)
     setPlanId(d.planId === null ? '' : String(d.planId))
@@ -719,6 +749,27 @@ export default function RecordFormPage() {
             ))}
           </TextField>
         </Box>
+        {universitiesError && (
+          <Alert severity="warning" sx={{ mt: 1 }} action={
+            <Button color="inherit" size="small" onClick={() => setUniversitiesRetry((n) => n + 1)}>
+              Tekrar dene
+            </Button>
+          }>
+            Üniversite önerileri yüklenemedi. Üniversite adını yazmaya devam edebilirsiniz.
+          </Alert>
+        )}
+        {knownUniversityId !== null && facultiesError === knownUniversityId && (
+          <Alert severity="warning" sx={{ mt: 1 }} action={
+            <Button color="inherit" size="small" onClick={() => {
+              setFacultiesError(null)
+              setFacultiesRetry((n) => n + 1)
+            }}>
+              Tekrar dene
+            </Button>
+          }>
+            Bu üniversitenin fakülte ve bölüm önerileri yüklenemedi. Alanı serbestçe doldurabilirsiniz.
+          </Alert>
+        )}
         {/* Plan seçilmez: seçilen sınıftan gelir (salt okunur). */}
         {resolution && (
           <Typography variant="body2" sx={{ mt: 2 }} color={planId === '' ? 'error.main' : 'text.primary'}>

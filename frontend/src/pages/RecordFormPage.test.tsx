@@ -21,8 +21,10 @@ const detail = (over: Record<string, unknown> = {}) => ({
 })
 
 // Sunucunun cevapları: adrese göre. Kaydın kendisi (GET/POST) verilen detail ile döner.
-function renderForm(path: string, record = detail()) {
+function renderForm(path: string, record = detail(), override?: (url: string, init?: RequestInit) => Promise<Response> | undefined) {
   const fetch = vi.fn().mockImplementation((url: string, init?: RequestInit) => {
+    const overridden = override?.(url, init)
+    if (overridden) return overridden
     const method = init?.method ?? 'GET'
     let body: unknown = []
     if (url === '/api/transfer-types') body = [{
@@ -48,8 +50,19 @@ function renderForm(path: string, record = detail()) {
   const view = renderWithRouter(page, path, [{ path: '/kayitlar/:id', element: page }, { path: '/yeni-form', element: page }])
   const calls = (url: string, method: string) =>
     fetch.mock.calls.filter(([u, init]) => u === url && ((init as RequestInit | undefined)?.method ?? 'GET') === method)
-  return { ...view, calls }
+  return { ...view, calls, fetch }
 }
+
+function deferred<T>() {
+  let resolve!: (value: T) => void
+  let reject!: (reason?: unknown) => void
+  const promise = new Promise<T>((res, rej) => { resolve = res; reject = rej })
+  return { promise, resolve, reject }
+}
+
+const evaluationWithReason = (reason: string) => ({
+  matches: [], placement: { countedCredit: 0, classLevel: 2, semester: 3, reason },
+})
 
 afterEach(() => vi.unstubAllGlobals())
 
@@ -120,5 +133,141 @@ describe('RecordFormPage', () => {
     expect(screen.queryByRole('button', { name: 'İptal et' })).not.toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'İptali geri al' }))
     await waitFor(() => expect(calls('/api/records/7/restore', 'POST')).toHaveLength(1))
+  })
+
+  it('önceki kayıt detayı geç dönse de yeni adresin formunu ezmez', async () => {
+    const oldDetail = deferred<Response>()
+    const newDetail = deferred<Response>()
+    const { router, calls } = renderForm('/kayitlar/7', detail(), (url) => {
+      if (url === '/api/records/7') return oldDetail.promise
+      if (url === '/api/records/8') return newDetail.promise
+      return undefined
+    })
+    await waitFor(() => expect(calls('/api/records/7', 'GET')).toHaveLength(1))
+    await router.navigate('/kayitlar/8')
+    await waitFor(() => expect(calls('/api/records/8', 'GET')).toHaveLength(1))
+    newDetail.resolve(new Response(JSON.stringify(detail({ id: 8, fullName: 'Yeni kayıt' }))))
+    expect(await screen.findByDisplayValue('Yeni kayıt')).toBeInTheDocument()
+    oldDetail.resolve(new Response(JSON.stringify(detail({ id: 7, fullName: 'Eski kayıt' }))))
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Ad-Soyad' })).toHaveValue('Yeni kayıt'))
+  })
+
+  it('önceki sınıfın plan çözümü geç dönse de yeni sınıfın sonucu kalır', async () => {
+    const resolutions = new Map<string, ReturnType<typeof deferred<Response>>>()
+    const { calls } = renderForm('/yeni-form', detail(), (url) => {
+      if (!url.startsWith('/api/plans/resolve')) return undefined
+      const deferredResponse = deferred<Response>()
+      resolutions.set(url, deferredResponse)
+      return deferredResponse.promise
+    })
+    await waitFor(() => expect(calls('/api/plans/resolve?startYear=2026', 'GET')).toHaveLength(1))
+    await userEvent.click(screen.getByRole('combobox', { name: 'Yerleşeceği sınıf / dönem' }))
+    await userEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: '2. Sınıf / 3. Dönem' }))
+    await waitFor(() => expect(resolutions.size).toBeGreaterThanOrEqual(2))
+    const urls = [...resolutions.keys()]
+    const latestUrl = urls[urls.length - 1]
+    resolutions.get(latestUrl)!.resolve(new Response(JSON.stringify({ requestedLabel: 'Yeni sınıf planı', planId: null, planLabel: null })))
+    expect(await screen.findByText(/Yeni sınıf planı ve öncesine ait/)).toBeInTheDocument()
+    resolutions.get(urls[0])!.resolve(new Response(JSON.stringify({ requestedLabel: 'Eski sınıf planı', planId: null, planLabel: null })))
+    await waitFor(() => expect(screen.getByText(/Yeni sınıf planı ve öncesine ait/)).toBeInTheDocument())
+    expect(screen.queryByText(/Eski sınıf planı/)).not.toBeInTheDocument()
+  })
+
+  it('önceki planın dersleri geç dönse de yeni planın dersleri kalır', async () => {
+    const plan11 = deferred<Response>()
+    const plan12 = deferred<Response>()
+    const { router, calls } = renderForm('/kayitlar/7', detail({ planId: 11 }), (url) => {
+      if (url === '/api/records/8') return Promise.resolve(new Response(JSON.stringify(detail({ id: 8, planId: 12, fullName: 'Yeni kayıt' }))))
+      if (url === '/api/plans/11') return plan11.promise
+      if (url === '/api/plans/12') return plan12.promise
+      return undefined
+    })
+    await waitFor(() => expect(calls('/api/plans/11', 'GET')).toHaveLength(1))
+    await router.navigate('/kayitlar/8')
+    await waitFor(() => expect(calls('/api/plans/12', 'GET')).toHaveLength(1))
+    plan12.resolve(new Response(JSON.stringify({ id: 12, label: 'Yeni plan', courses: [{ code: 'NEW1', name: 'Yeni ders', credit: 3, ects: 5, language: 'TR', content: null, semester: 1, groupName: null, compulsory: true }] })))
+    plan11.resolve(new Response(JSON.stringify({ id: 11, label: 'Eski plan', courses: [{ code: 'OLD1', name: 'Eski ders', credit: 3, ects: 5, language: 'TR', content: null, semester: 1, groupName: null, compulsory: true }] })))
+    await waitFor(() => expect(screen.getByRole('textbox', { name: 'Ad-Soyad' })).toHaveValue('Yeni kayıt'))
+    await userEvent.click(screen.getByRole('button', { name: '+ Ders ekle' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Ders adı' }), 'Yeni ders')
+    expect(screen.getByRole('button', { name: 'Otomatik eşleştir (1)' })).toBeEnabled()
+  })
+
+  it('eski değerlendirme en son dönse de en yeni form hesabı kalır', async () => {
+    const evaluations: ReturnType<typeof deferred<Response>>[] = []
+    renderForm('/yeni-form', detail(), (url) => {
+      if (url !== '/api/records/evaluate') return undefined
+      const request = deferred<Response>()
+      evaluations.push(request)
+      return request.promise
+    })
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Geçiş türü' })).toBeEnabled())
+    await userEvent.click(screen.getByRole('combobox', { name: 'Geçiş türü' }))
+    await userEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /Yatay geçiş/ }))
+    await waitFor(() => expect(evaluations).toHaveLength(1), { timeout: 3000 })
+    await userEvent.click(screen.getByRole('button', { name: '+ Ders ekle' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Ders adı' }), 'Yeni ders')
+    await waitFor(() => expect(evaluations).toHaveLength(2), { timeout: 3000 })
+    evaluations[1].resolve(new Response(JSON.stringify(evaluationWithReason('Yeni değerlendirme'))))
+    expect(await screen.findByText('Yeni değerlendirme')).toBeInTheDocument()
+    evaluations[0].resolve(new Response(JSON.stringify(evaluationWithReason('Eski değerlendirme'))))
+    await waitFor(() => expect(screen.getByText('Yeni değerlendirme')).toBeInTheDocument())
+    expect(screen.queryByText('Eski değerlendirme')).not.toBeInTheDocument()
+  })
+
+  it('kaydetme sonrası geç dönen değerlendirme kayıtlı sonucu ezmez', async () => {
+    const pendingEvaluation = deferred<Response>()
+    const saved = detail({ evaluation: evaluationWithReason('Kayıtlı sonuç') })
+    const { fetch } = renderForm('/yeni-form', saved, (url) =>
+      url === '/api/records/evaluate' ? pendingEvaluation.promise : undefined,
+    )
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Geçiş türü' })).toBeEnabled())
+    await userEvent.click(screen.getByRole('combobox', { name: 'Geçiş türü' }))
+    await userEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /Yatay geçiş/ }))
+    await waitFor(() => expect(fetch.mock.calls.some(([url]) => url === '/api/records/evaluate')).toBe(true), { timeout: 3000 })
+    await userEvent.type(screen.getByRole('textbox', { name: 'TC Kimlik No' }), '10000000146')
+    await userEvent.type(screen.getByRole('textbox', { name: 'Ad-Soyad' }), 'Ayşe Yılmaz')
+    await userEvent.type(screen.getByRole('combobox', { name: 'Geldiği üniversite' }), 'Deneme Üniversitesi')
+    await userEvent.type(screen.getByRole('combobox', { name: 'Fakülte / Bölüm' }), 'Deneme Bölümü')
+    await userEvent.type(screen.getByLabelText('Kayıt tarihi'), '2026-09-15')
+    await userEvent.click(screen.getByRole('checkbox', { name: /Kontrol ettim/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Kaydet' }))
+    expect(await screen.findByText('Kayıt kaydedildi.')).toBeInTheDocument()
+    expect(screen.getByText('Kayıtlı sonuç')).toBeInTheDocument()
+    pendingEvaluation.resolve(new Response(JSON.stringify(evaluationWithReason('Geç gelen hesap'))))
+    await waitFor(() => expect(screen.getByText('Kayıtlı sonuç')).toBeInTheDocument())
+    expect(screen.queryByText('Geç gelen hesap')).not.toBeInTheDocument()
+  }, 20_000)
+
+  it('üniversite önerileri yüklenemezse açıklama ve yeniden deneme gösterir', async () => {
+    let attempts = 0
+    renderForm('/yeni-form', detail(), (url) => {
+      if (url !== '/api/universities') return undefined
+      attempts++
+      return attempts === 1 ? Promise.reject(new Error('offline')) : Promise.resolve(new Response(JSON.stringify([])))
+    })
+    expect(await screen.findByText(/Üniversite önerileri yüklenemedi/)).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Tekrar dene' }))
+    await waitFor(() => expect(screen.queryByText(/Üniversite önerileri yüklenemedi/)).not.toBeInTheDocument())
+    expect(attempts).toBe(2)
+  })
+
+  it('fakülte önerileri yüklenemezse alan açık kalır ve yeniden denenebilir', async () => {
+    let attempts = 0
+    const { fetch } = renderForm('/yeni-form', detail(), (url) => {
+      if (url === '/api/universities') return Promise.resolve(new Response(JSON.stringify([{ id: 2, name: 'Deneme Üniversitesi' }])))
+      if (url === '/api/universities/2/faculties') {
+        attempts++
+        return attempts === 1 ? Promise.reject(new Error('offline')) : Promise.resolve(new Response(JSON.stringify([])))
+      }
+      return undefined
+    })
+    await userEvent.type(screen.getByRole('combobox', { name: 'Geldiği üniversite' }), 'Deneme Üniversitesi')
+    await waitFor(() => expect(fetch.mock.calls.some(([url]) => url === '/api/universities/2/faculties')).toBe(true))
+    expect(await screen.findByText(/Bu üniversitenin fakülte ve bölüm önerileri yüklenemedi/)).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: 'Fakülte / Bölüm' })).toBeEnabled()
+    await userEvent.click(screen.getByRole('button', { name: 'Tekrar dene' }))
+    await waitFor(() => expect(screen.queryByText(/Bu üniversitenin fakülte ve bölüm önerileri yüklenemedi/)).not.toBeInTheDocument())
+    expect(attempts).toBe(2)
   })
 })
