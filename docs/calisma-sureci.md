@@ -23,21 +23,25 @@ Son güncelleme: 2 Aralık 2026.
 5. `docs/eslestirme-kurallari.md`: eşleştirme kuralları (kural 1–7).
 6. `git log --oneline -20` (dal: `feature/requirements-update`).
 
-### Şu anki durum (2 Aralık 2026)
+### Şu anki durum (4 Aralık 2026)
 - **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi. Asıl site
   ile birleştirilmedi.
 - **Bitti:** 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.6, 1.7, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1, 5.2, 5.4. Kaldırıldı: 5.3 (tezde AI bölümü olmayacak). Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor), 5.5 (Word çıktısı testleri ve Playwright ana akış bitti; W-08 elle bakılacak).
 - **Teslim:** 28–30 Aralık 2026 civarı. 1 Aralık itibarıyla yaklaşık 4 hafta var; kalan işin haftalık planı onay bekliyor.
-- **Testler:** backend 259 (33'ü gerçek PostgreSQL ile, Docker gerekir), frontend 198 test geçiyor; lint ve tip kontrolü temiz.
+- **Testler:** backend 265 (gerçek PostgreSQL testleri Docker ister), frontend 211 test geçiyor; lint ve tip kontrolü temiz.
   Uçtan uca (Playwright) ana akış ayrıca: test sitesi açıkken `npm run e2e` (parola `E2E_PASSWORD` ile).
   GitHub Actions (CI) her push'ta hepsini çalıştırıyor; son çalışma yeşil.
-- **Veritabanı:** Flyway V1–V25 (V25: üniversite / fakülte / bölüm listesi). Test veritabanında V25'e kadar uygulandı.
-  Asıl veritabanı V19'da duruyor; V20–V25 dal birleştirilince eklenir.
+- **Veritabanı:** Flyway V1–V26 (V26: ders planı ve not tablosuna sürüm alanı). Test veritabanında V25'e kadar
+  uygulandı; V26 test backend'i yeniden başlatılınca uygulanır. Asıl veritabanı V19'da duruyor; V20–V26 dal
+  birleştirilince eklenir.
 - **Test kalite analizi:** `docs/testing/test-kalite-analizi.md` (1 Aralık). Önerilerin (bölüm 10) hepsi yapıldı
   (bölüm 11). Mutation testi: `cd backend; .\mvnw.cmd -P pit test-compile org.pitest:pitest-maven:mutationCoverage`.
-- **Sıradaki iş:** danışmanla görüşülecek karar soruları kullanıcıya listelendi (1 Aralık; S1, S8, S9, S15, karar
-  bekleyen testler, 4 haftalık plan). 1.6 (üniversite listesi) ve 2.4 (formda yazarken bu listeden öneri)
-  bitti. Test raporu `docs/testing/test-raporu.md`'de,
+- **Sıradaki iş (4 Aralık, kalan işler taramasına göre):** eski cevap ve ayar ekranlarında eşzamanlı düzenleme
+  riskleri kapandı (`636061f`, `ed318ef`). Sırada: ders planından silinen/değişen dersin Word'e etkisi (yarıyıl ve T/U
+  güncel plandan okunuyor), iki transkriptle tam kayıt denemesi (belge yükleme dahil), Word'ün gözle kontrolü, bütün
+  sayfaların görünüm kontrolü, belgelerin eşitlenmesi, asıl siteye geçiş hazırlığı. Karar bekleyen hesap kuralları:
+  S15 (sınıf hesabı), S1 (kredi oranı), AA–FF notlarının tablosuz kullanılması, S8 (özel notlar), S9 (tekrarlanan ders
+  kodları), küsuratlı puan, birleştirilen derslerde başarısız not. Test raporu `docs/testing/test-raporu.md`'de,
   veritabanı belgesi `docs/veritabani-baglanti.md`'de, sunum rehberi `docs/sunum-rehberi.md`'de. Kullanıcı 1 Aralık'ta "sorun çıkmadığı sürece tüm adımları devam ettir" dedi:
   adımlar onay beklemeden sırayla yapılır; karar gerektiren bir şey çıkarsa atlanıp not edilir ve sorulur.
 - **Test veritabanının ders planları:** 1 Aralık'ta asıl sitedeki üç plan (2021, 2022, 2025; içerikleri ve BSM800
@@ -198,7 +202,7 @@ Asıl veritabanında sadece okuma yapılır (karşılaştırma için `select`). 
   adımda görünüş değişti, yazılar "Sayılır tiki" diye düzeltildi ve davranış testlerle sabitlendi (`66e8428`).
 
 ### 1 Aralık: Kredi ve sınıf paneli (adım 3.4)
-- Formun en üstünde, kaydırınca da görünen panel: sayılan kredi, önerilen sınıf ve gerekçesi, seçilen sınıf
+- Formun en üstünde panel (2 Aralık'tan beri sayfayla birlikte kayıyor, yanında ayrı "Onay ve kayıt" kutusu): sayılan kredi, önerilen sınıf ve gerekçesi, seçilen sınıf
   (`0ed3407`). Alttaki "Yerleşim" bölümü panele taşındı; ekranda sabit yazılı "<30 / 30-60 / >60" metni
   kaldırıldı, gerekçe sunucudan geliyor.
 
@@ -264,6 +268,16 @@ Asıl veritabanında sadece okuma yapılır (karşılaştırma için `select`). 
 ### 1 Aralık: Ortak uyarı yapısı ve kaydedilmemiş değişiklik uyarısı (adım 0.5 bitti)
 - Bütün ekranlarda aynı hata özeti; Kaydet / Güncelle hata varken kapanmıyor, maddeye basınca kutuya gidiliyor (`170757a`).
 - Kaydedilmemiş değişiklik varken başka sayfaya geçerken, çıkışta ve sayfa kapatılırken soruluyor (`f2ef1ce`; A2, A9).
+
+### 2 Aralık: Form üst kutuları ve görünüm
+- Onay kutusu ve Kaydet / Word düğmeleri formun en üstüne, kredi kutusunun yanındaki ayrı kutuya taşındı; öğrencinin
+  not tablosu ile seçilen PT tablosu yan yana (`02123ae`, `00e000d`). Sistem yazı tipi, düğmelerde büyük harf yok,
+  başlık ve boşluklar eşitlendi (`04b9e2c`, `43ba7fe`).
+
+### 3–4 Aralık: Eşzamanlı düzenleme ve eski cevaplar
+- Ders planı ve not tablosunda sürüm koruması (V26): başkası değiştirdiyse eski ekrandan kaydetme reddedilir, yazılanlar
+  ekranda kalır. Kayıt güncellemede sürüm artık zorunlu. Satır silmede "Geri al". Ayar ekranlarında ve formda geç gelen
+  eski cevap yeni sonucu ezmiyor; üniversite önerileri yüklenemezse "Tekrar dene" uyarısı (`636061f`, `ed318ef`).
 
 ---
 
