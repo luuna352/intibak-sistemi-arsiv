@@ -21,7 +21,7 @@ import Tooltip from '@mui/material/Tooltip'
 import Typography from '@mui/material/Typography'
 import { keepIfSame, useAutoRefresh } from '../api/autoRefresh'
 import { useBusy } from '../api/busy'
-import { api } from '../api/client'
+import { api, ApiError } from '../api/client'
 import ContentImportDialog, { type ContentProposal } from '../curriculum/ContentImportDialog'
 import PlanCourseRow from '../curriculum/PlanCourseRow'
 import { NUMBER_FIELDS, NUMBER_NAMES, numberFieldId, type EditRow, type ElectiveType } from '../curriculum/planRow'
@@ -32,7 +32,7 @@ import { courseNumberError } from '../records/courseNumber'
 import { useActiveYear } from '../settings/activeYear'
 
 // Backend'deki CurriculumService kayıtlarıyla aynı alanlar.
-type Summary = { id: number; startYear: number; label: string; sourceFileName: string | null; courseCount: number }
+type Summary = { id: number; startYear: number; label: string; sourceFileName: string | null; courseCount: number; version: number }
 type Course = {
   semester: number | null
   groupName: string | null
@@ -58,6 +58,7 @@ type Detail = {
   createdAt: string
   updatedByName: string | null
   updatedAt: string | null
+  version: number
   courses: Course[]
 }
 type Resolution = { requestedYear: number; requestedLabel: string; planId: number | null; planLabel: string | null; exact: boolean }
@@ -221,6 +222,9 @@ export default function PlansPage() {
   const [selectedId, setSelectedId] = useState<number | null>(null)
   const [detail, setDetail] = useState<Detail | null>(null)
   const [rows, setRows] = useState<EditRow[]>([])
+  const [deletedRows, setDeletedRows] = useState<{ row: EditRow; index: number }[]>([])
+  const requestEpoch = useRef(0)
+  const currentSelection = useRef<number | null>(null)
   const [tab, setTab] = useState<TabKey>('1')
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [resolutions, setResolutions] = useState<{ classLevel: number; r: Resolution }[]>([])
@@ -262,10 +266,14 @@ export default function PlansPage() {
 
   // Seçim değişince o planın dersleri yüklenir.
   useEffect(() => {
+    currentSelection.current = selectedId
+    requestEpoch.current += 1
+    let cancelled = false
     if (selectedId === null) return
     api<Detail>(`/api/plans/${selectedId}`)
-      .then(show)
+      .then((d) => { if (!cancelled && currentSelection.current === d.id) show(d) })
       .catch((e: Error) => setMessage({ type: 'error', text: e.message }))
+    return () => { cancelled = true }
   }, [selectedId])
 
   // Aktif yıla göre 1-4. sınıfın kullanacağı plan; plan listesi değişince (yükleme sonrası) yeniden sorulur.
@@ -286,9 +294,9 @@ export default function PlansPage() {
   // 4.2: başka bir üyenin değişikliği sayfa yenilemeden gelir. Plan listesi her zaman yenilenir; açık plan sadece
   // ekrandaki tablo kayıtlı planla aynıyken (yazılanlar silinmesin). Cevap gelince de bakılır: bu arada bir hücre
   // değiştiyse ya da başka plana geçildiyse gelen veri ekrana konmaz.
-  const now = useRef({ rows, detail })
+  const now = useRef({ rows, detail, selectedId })
   useEffect(() => {
-    now.current = { rows, detail }
+    now.current = { rows, detail, selectedId }
   })
   useAutoRefresh(() => {
     api<Summary[]>('/api/plans')
@@ -296,10 +304,11 @@ export default function PlansPage() {
       .catch(() => {})
     const shown = now.current.detail
     if (!shown || planEdited(now.current.rows, shown)) return
+    const epoch = requestEpoch.current
     api<Detail>(`/api/plans/${shown.id}`)
       .then((d) => {
         const cur = now.current
-        if (!cur.detail || cur.detail.id !== d.id || planEdited(cur.rows, cur.detail)) return
+        if (epoch !== requestEpoch.current || cur.selectedId !== d.id || !cur.detail || cur.detail.id !== d.id || planEdited(cur.rows, cur.detail)) return
         if (JSON.stringify(cur.detail) !== JSON.stringify(d)) show(d)
       })
       .catch(() => {})
@@ -312,8 +321,23 @@ export default function PlansPage() {
   }, [])
 
   const deleteRow = useCallback((key: number) => {
+    const rows = now.current.rows
+    const index = rows.findIndex((r) => r.key === key)
+    if (index < 0) return
+    setDeletedRows((deleted) => [...deleted, { row: rows[index], index }])
     setRows((prev) => prev.filter((r) => r.key !== key))
   }, [])
+
+  function undoDelete() {
+    const last = deletedRows[deletedRows.length - 1]
+    if (!last) return
+    setRows((prev) => {
+      const next = [...prev]
+      next.splice(last.index, 0, last.row)
+      return next
+    })
+    setDeletedRows(deletedRows.slice(0, -1))
+  }
 
   function addRow() {
     // Sınıf sekmesinde o sınıfın ilk yarıyılına, seçmeli sekmesinde o sekmenin türüyle ve son havuzunun adıyla
@@ -365,6 +389,7 @@ export default function PlansPage() {
       const saved = await api<Detail>(`/api/plans/${detail.id}`, {
         method: 'PUT',
         body: {
+          version: detail.version,
           courses: rows.map((r) => ({
             semester: r.semester === '' ? null : Number(r.semester),
             groupName: r.groupName,
@@ -381,11 +406,17 @@ export default function PlansPage() {
           })),
         },
       })
-      show(saved)
+      requestEpoch.current += 1
+      if (currentSelection.current === saved.id) {
+        show(saved)
+        setDeletedRows([])
+      }
       await reloadList()
       setMessage({ type: 'success', text: `${saved.label} planı kaydedildi.` })
     } catch (e) {
-      setMessage({ type: 'error', text: (e as Error).message })
+      setMessage({ type: 'error', text: (e as ApiError).status === 409
+        ? 'Plan başka biri tarafından değiştirildi. Yazdıklarınız korundu; güncel planı kontrol edip yeniden deneyin.'
+        : (e as Error).message })
     }
   }
 
@@ -403,8 +434,15 @@ export default function PlansPage() {
     const form = new FormData()
     form.append('startYear', uploadYear)
     form.append('file', uploadFile)
+    const replacingPlan = plans.find((p) => p.startYear === parseInt(uploadYear, 10))
+    if (replacingPlan) form.append('version', String(replacingPlan.version))
     try {
       const saved = await api<Detail>('/api/plans/import', { method: 'POST', body: form })
+      requestEpoch.current += 1
+      currentSelection.current = saved.id
+      setDetail(null)
+      setRows([])
+      setDeletedRows([])
       setUploadOpen(false)
       await reloadList()
       setSelectedId(saved.id)
@@ -465,7 +503,13 @@ export default function PlansPage() {
           onChange={(e) => {
             if (!canLeave()) return
             summary.reset()
-            setSelectedId(Number(e.target.value))
+            setDeletedRows([])
+            const nextId = Number(e.target.value)
+            requestEpoch.current += 1
+            currentSelection.current = nextId
+            setDetail(null)
+            setRows([])
+            setSelectedId(nextId)
           }}
           sx={{ minWidth: 240 }}
         >
@@ -503,6 +547,11 @@ export default function PlansPage() {
       {message && (
         <Alert severity={message.type} sx={{ mb: 2 }} onClose={() => setMessage(null)}>
           {message.text}
+        </Alert>
+      )}
+      {deletedRows.length > 0 && (
+        <Alert severity="info" sx={{ mb: 2 }} action={<Button color="inherit" size="small" onClick={undoDelete}>Geri al</Button>}>
+          Silinen ders kaydedilmedi.
         </Alert>
       )}
       <ErrorSummary problems={summary.tried ? problems : []} attempt={summary.attempt} />

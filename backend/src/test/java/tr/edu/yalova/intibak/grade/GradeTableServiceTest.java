@@ -173,7 +173,7 @@ class GradeTableServiceTest {
         when(repository.findById(1L)).thenReturn(Optional.of(table));
 
         GradeTableService.Detail saved = service.update(1L, "100'lük puan",
-                List.of(range("90", "100", YalovaGrade.AA), range("0", "89", YalovaGrade.FF)), "Dr. Deneme");
+                List.of(range("90", "100", YalovaGrade.AA), range("0", "89", YalovaGrade.FF)), "Dr. Deneme", 0L);
 
         assertThat(saved.rows()).hasSize(2);
         assertThat(saved.rows().get(0).targetPoints()).isEqualByComparingTo("4.00");

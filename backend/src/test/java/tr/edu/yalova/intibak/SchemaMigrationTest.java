@@ -37,13 +37,13 @@ class SchemaMigrationTest {
 
     @Test
     void allMigrationsRunOnAnEmptyDatabase() {
-        // DB-01: uygulama açıldı (Flyway + Hibernate validate geçti). Bütün migration'lar başarılı, sonuncusu V25.
+        // DB-01: uygulama açıldı (Flyway + Hibernate validate geçti). Bütün migration'lar başarılı, sonuncusu V26.
         Map<String, Object> history = jdbc.queryForMap(
                 "SELECT max(version::int) AS last, bool_and(success) AS ok, count(*) AS n FROM flyway_schema_history"
                         + " WHERE version IS NOT NULL");
-        assertThat(history.get("last")).isEqualTo(25);
+        assertThat(history.get("last")).isEqualTo(26);
         assertThat(history.get("ok")).isEqualTo(true);
-        assertThat(((Number) history.get("n")).intValue()).isEqualTo(25);
+        assertThat(((Number) history.get("n")).intValue()).isEqualTo(26);
     }
 
     @Test

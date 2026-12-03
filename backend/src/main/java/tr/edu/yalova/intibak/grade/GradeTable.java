@@ -15,6 +15,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 
 /** Bir not dönüşüm tablosu (PT1, PT2 ...) ve satırları (V3__create_grade_table.sql). */
 @Entity
@@ -24,6 +25,14 @@ public class GradeTable {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
+
+    @Version
+    @Column(nullable = false)
+    private long version;
+
+    public long getVersion() {
+        return version;
+    }
 
     @Column(nullable = false, unique = true, length = 10)
     private String code;

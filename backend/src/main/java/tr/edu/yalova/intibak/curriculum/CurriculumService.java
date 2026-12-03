@@ -18,6 +18,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import tr.edu.yalova.intibak.common.BadRequestException;
+import tr.edu.yalova.intibak.common.EditVersion;
+import tr.edu.yalova.intibak.common.ConflictException;
 import tr.edu.yalova.intibak.common.NotFoundException;
 import tr.edu.yalova.intibak.content.ContentDocument;
 
@@ -46,7 +48,7 @@ public class CurriculumService {
 
     // ---- Ekrana giden ve ekrandan gelen veriler ----
 
-    public record Summary(Long id, int startYear, String label, String sourceFileName, int courseCount) {
+    public record Summary(Long id, int startYear, String label, String sourceFileName, int courseCount, long version) {
     }
 
     /**
@@ -59,7 +61,7 @@ public class CurriculumService {
     }
 
     public record Detail(Long id, int startYear, String label, String sourceFileName, String createdByName,
-            Instant createdAt, String updatedByName, Instant updatedAt, List<Course> courses) {
+            Instant createdAt, String updatedByName, Instant updatedAt, List<Course> courses, long version) {
     }
 
     /**
@@ -92,7 +94,7 @@ public class CurriculumService {
     public List<Summary> list() {
         return repository.findAllByOrderByStartYearAsc().stream()
                 .map(p -> new Summary(p.getId(), p.getStartYear(), label(p.getStartYear()), p.getSourceFileName(),
-                        p.getCourses().size()))
+                        p.getCourses().size(), p.getVersion()))
                 .toList();
     }
 
@@ -106,7 +108,7 @@ public class CurriculumService {
      * tekrar yüklenebilsin).
      */
     @Transactional
-    public Detail importExcel(int startYear, String fileName, InputStream file, String actorName) {
+    public Detail importExcel(int startYear, String fileName, InputStream file, String actorName, Long version) {
         checkYear(startYear);
         PlanExcel.ReadResult read = PlanExcel.read(file);
         if (read.courses().isEmpty()) {
@@ -116,7 +118,10 @@ public class CurriculumService {
 
         CurriculumPlan plan = repository.findByStartYear(startYear).orElse(null);
         if (plan != null) {
+            EditVersion.check(version, plan.getVersion(), "Ders planı");
             keepContents(plan.getCourses(), courses);
+        } else if (version != null) {
+            throw new ConflictException("Ders planı artık bulunamıyor. Plan listesini yenileyip tekrar deneyin.");
         }
         if (plan == null) {
             // Yeni plan: oluşturan yazılır, "son değiştiren" boş kalır.
@@ -126,18 +131,22 @@ public class CurriculumService {
             plan.replaceCourses(courses, actorName, Instant.now(clock));
         }
         plan.setSourceFileName(fileName);
-        return toDetail(repository.save(plan));
+        CurriculumPlan saved = repository.save(plan);
+        repository.flush();
+        return toDetail(saved);
     }
 
     /** Ekrandaki düzenlemeyi kaydeder: planın tüm dersleri ekrandaki haliyle değişir. */
     @Transactional
-    public Detail update(long id, List<CourseInput> inputs, String actorName) {
+    public Detail update(long id, List<CourseInput> inputs, String actorName, Long version) {
         CurriculumPlan plan = find(id);
+        EditVersion.check(version, plan.getVersion(), "Ders planı");
         if (inputs == null || inputs.isEmpty()) {
             throw new BadRequestException("Planda en az bir ders olmalı.");
         }
         List<PlanCourse> courses = validate(inputs, i -> describe(inputs.get(i), i));
         plan.replaceCourses(courses, actorName, Instant.now(clock));
+        repository.flush();
         return toDetail(plan);
     }
 
@@ -327,6 +336,6 @@ public class CurriculumService {
                         c.getContent(), c.getElectiveType()))
                 .toList();
         return new Detail(p.getId(), p.getStartYear(), label(p.getStartYear()), p.getSourceFileName(),
-                p.getCreatedByName(), p.getCreatedAt(), p.getUpdatedByName(), p.getUpdatedAt(), courses);
+                p.getCreatedByName(), p.getCreatedAt(), p.getUpdatedByName(), p.getUpdatedAt(), courses, p.getVersion());
     }
 }

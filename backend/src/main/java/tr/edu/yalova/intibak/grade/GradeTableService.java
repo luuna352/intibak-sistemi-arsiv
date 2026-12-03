@@ -16,6 +16,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import tr.edu.yalova.intibak.common.BadRequestException;
+import tr.edu.yalova.intibak.common.EditVersion;
 import tr.edu.yalova.intibak.common.NotFoundException;
 
 /**
@@ -47,7 +48,7 @@ public class GradeTableService {
     }
 
     public record Detail(Long id, String code, String name, GradeSystem system, String description,
-            String createdByName, Instant createdAt, String updatedByName, Instant updatedAt, List<Row> rows) {
+            String createdByName, Instant createdAt, String updatedByName, Instant updatedAt, List<Row> rows, long version) {
     }
 
     /** Ekrandan gelen satır. Yalova puanı gelmez; harften hesaplanır. */
@@ -89,10 +90,12 @@ public class GradeTableService {
 
     /** Tablonun adını ve tüm satırlarını ekrandaki haliyle değiştirir. */
     @Transactional
-    public Detail update(long id, String name, List<RowInput> inputs, String actorName) {
+    public Detail update(long id, String name, List<RowInput> inputs, String actorName, Long version) {
         GradeTable table = find(id);
+        EditVersion.check(version, table.getVersion(), "Not tablosu");
         List<GradeTableRow> rows = validate(table.getSystem(), inputs);
         table.replace(requireName(name), rows, actorName, Instant.now(clock));
+        repository.flush();
         return toDetail(table);
     }
 
@@ -257,6 +260,6 @@ public class GradeTableService {
                         r.getTargetLetter().points()))
                 .toList();
         return new Detail(t.getId(), t.getCode(), t.getName(), t.getSystem(), t.getDescription(),
-                t.getCreatedByName(), t.getCreatedAt(), t.getUpdatedByName(), t.getUpdatedAt(), rows);
+                t.getCreatedByName(), t.getCreatedAt(), t.getUpdatedByName(), t.getUpdatedAt(), rows, t.getVersion());
     }
 }

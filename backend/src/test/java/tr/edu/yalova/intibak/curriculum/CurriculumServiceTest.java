@@ -117,7 +117,7 @@ class CurriculumServiceTest {
                 new BigDecimal("7"))));
 
         CurriculumService.Detail plan = service.importExcel(2025, "plan.xlsx", new ByteArrayInputStream(file),
-                "Dr. Deneme");
+                "Dr. Deneme", null);
 
         assertThat(plan.label()).isEqualTo("2025-2026");
         assertThat(plan.sourceFileName()).isEqualTo("plan.xlsx");
@@ -147,7 +147,7 @@ class CurriculumServiceTest {
                         BigDecimal.ZERO, new BigDecimal("3"), new BigDecimal("5"))));
 
         CurriculumService.Detail reloaded = service.importExcel(2025, "plan.xlsx", new ByteArrayInputStream(file),
-                "Sekreter");
+                "Sekreter", 0L);
 
         assertThat(reloaded.courses().get(0).content()).isEqualTo("Diziler\nAğaçlar");
         assertThat(reloaded.courses().get(1).content()).isNull();
@@ -181,7 +181,7 @@ class CurriculumServiceTest {
     void emptyExcelIsRejected() {
         byte[] file = PlanExcel.write(List.of());
 
-        assertThatThrownBy(() -> service.importExcel(2025, "bos.xlsx", new ByteArrayInputStream(file), "x"))
+        assertThatThrownBy(() -> service.importExcel(2025, "bos.xlsx", new ByteArrayInputStream(file), "x", null))
                 .isInstanceOf(BadRequestException.class)
                 .hasMessageContaining("ders bulunamadı");
     }
@@ -195,12 +195,12 @@ class CurriculumServiceTest {
                 CourseLanguage.TR, new BigDecimal("3"), new BigDecimal("2"), new BigDecimal("4"),
                 new BigDecimal("7"))));
 
-        assertThat(service.importExcel(2000, "p.xlsx", new ByteArrayInputStream(file), "x").label())
+        assertThat(service.importExcel(2000, "p.xlsx", new ByteArrayInputStream(file), "x", null).label())
                 .isEqualTo("2000-2001");
-        assertThat(service.importExcel(2100, "p.xlsx", new ByteArrayInputStream(file), "x").label())
+        assertThat(service.importExcel(2100, "p.xlsx", new ByteArrayInputStream(file), "x", null).label())
                 .isEqualTo("2100-2101");
         for (int year : new int[] {1999, 2101}) {
-            assertThatThrownBy(() -> service.importExcel(year, "p.xlsx", new ByteArrayInputStream(file), "x"))
+            assertThatThrownBy(() -> service.importExcel(year, "p.xlsx", new ByteArrayInputStream(file), "x", null))
                     .isInstanceOf(BadRequestException.class).hasMessage("Yıl 2000 ile 2100 arasında olmalı.");
             assertThatThrownBy(() -> service.resolve(year))
                     .isInstanceOf(BadRequestException.class).hasMessage("Yıl 2000 ile 2100 arasında olmalı.");

@@ -16,6 +16,7 @@ const plan = {
   createdAt: '2026-11-01T00:00:00Z',
   updatedByName: null,
   updatedAt: null,
+  version: 4,
   courses: [
     { semester: 1 as number | null, groupName: null as string | null, code: 'BSM101', name: 'Programlama',
       compulsory: true, language: 'TR', theoryHours: 3, practiceHours: 0, credit: 3, ects: 5,
@@ -25,7 +26,8 @@ const plan = {
 
 function renderPage(shown = plan) {
   const fetch = vi.fn().mockImplementation((path: string) => {
-    const body = path === '/api/plans' ? [{ ...shown, courseCount: shown.courses.length }] : shown
+    const body = path === '/api/plans' ? [{ id: shown.id, startYear: shown.startYear, label: shown.label,
+      sourceFileName: shown.sourceFileName, courseCount: shown.courses.length, version: shown.version }] : shown
     return Promise.resolve(new Response(JSON.stringify(body)))
   })
   vi.stubGlobal('fetch', fetch)
@@ -34,7 +36,7 @@ function renderPage(shown = plan) {
       <PlansPage />
     </ActiveYearContext.Provider>,
   )
-  return { puts: () => fetch.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'PUT') }
+  return { fetch, puts: () => fetch.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'PUT') }
 }
 
 afterEach(() => vi.unstubAllGlobals())
@@ -54,8 +56,56 @@ describe('PlansPage', () => {
     await userEvent.type(name, ' 1{Enter}')
     expect(puts()).toHaveLength(1)
     expect(JSON.parse(puts()[0][1].body as string).courses[0].name).toBe('Programlama 1')
+    expect(JSON.parse(puts()[0][1].body as string).version).toBe(4)
     expect(screen.getByRole('button', { name: 'Güncelle' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Kaydet' })).not.toBeInTheDocument()
+  })
+
+  it('409 çakışmasında yazılan ders alanlarını korur', async () => {
+    const { fetch } = renderPage()
+    const name = await screen.findByDisplayValue('Programlama')
+    await userEvent.clear(name)
+    await userEvent.type(name, 'Yeni ders adı')
+    fetch.mockImplementation((path: string, init?: RequestInit) => {
+      if (init?.method === 'PUT') {
+        return Promise.resolve(new Response(JSON.stringify({ detail: 'Sürüm değişti.' }), { status: 409 }))
+      }
+      const body = path === '/api/plans' ? [{ id: plan.id, startYear: plan.startYear, label: plan.label,
+        sourceFileName: plan.sourceFileName, courseCount: plan.courses.length, version: plan.version }] : plan
+      return Promise.resolve(new Response(JSON.stringify(body)))
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Güncelle' }))
+    expect(await screen.findByText('Plan başka biri tarafından değiştirildi. Yazdıklarınız korundu; güncel planı kontrol edip yeniden deneyin.'))
+      .toBeInTheDocument()
+    expect(screen.getByDisplayValue('Yeni ders adı')).toBeInTheDocument()
+  })
+
+  it('aynı yıllı Excel planını görünen listedeki sürümle değiştirir', async () => {
+    const { fetch } = renderPage()
+    await screen.findByDisplayValue('Programlama')
+    await userEvent.click(screen.getByRole('button', { name: "Excel'den İçeri Aktar" }))
+    await userEvent.type(screen.getByRole('textbox', { name: /Planın ilk yılı/ }), '2025')
+    const file = new File(['xlsx'], 'plan.xlsx', { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' })
+    await userEvent.upload(document.querySelector('input[type="file"]') as HTMLInputElement, file)
+    await userEvent.click(screen.getByRole('button', { name: 'Yükle' }))
+    await vi.waitFor(() => expect(fetch.mock.calls.some(([path]) => path === '/api/plans/import')).toBe(true))
+    const request = fetch.mock.calls.find(([path]) => path === '/api/plans/import')
+    expect((request?.[1] as RequestInit).body).toBeInstanceOf(FormData)
+    expect(((request?.[1] as RequestInit).body as FormData).get('version')).toBe('4')
+  })
+
+  it('silinen ders, sırası ve bütün alanlarıyla kaydetmeden geri alınır', async () => {
+    const { puts } = renderPage()
+    await screen.findByDisplayValue('BSM101')
+    await userEvent.click(screen.getByRole('button', { name: 'Dersi sil' }))
+    expect(screen.queryByDisplayValue('BSM101')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Geri al' }))
+    expect(screen.getByDisplayValue('BSM101')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Programlama')).toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Güncelle' }))
+    const sent = JSON.parse(puts()[0][1].body as string)
+    expect(sent.courses).toHaveLength(1)
+    expect(sent.courses[0]).toMatchObject({ code: 'BSM101', name: 'Programlama', content: 'Değişkenler\nDöngüler', credit: 3, ects: 5 })
   })
 
   it('hatalı kredi varken Güncelle göndermez; özetteki madde dersin sekmesini açıp kutuya götürür (0.5)', async () => {

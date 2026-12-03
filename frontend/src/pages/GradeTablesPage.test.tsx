@@ -13,7 +13,7 @@ const row = (min: number, max: number, targetLetter: string) => ({
   targetLetter,
   targetPoints: 0,
 })
-const base = { description: null, createdByName: 'Sekreter', createdAt: '2026-11-01T00:00:00Z', updatedByName: null, updatedAt: null }
+const base = { description: null, createdByName: 'Sekreter', createdAt: '2026-11-01T00:00:00Z', updatedByName: null, updatedAt: null, version: 7 }
 const tables = {
   1: { ...base, id: 1, code: 'PT1', name: "100'lük", system: 'SCORE', rows: [row(90, 100, 'AA'), row(0, 89, 'FF')] },
   2: { ...base, id: 2, code: 'PT2', name: 'Harf', system: 'LETTER', rows: [{ ...row(0, 0, 'AA'), sourceLetter: 'A1', sourceMin: null, sourceMax: null }] },
@@ -23,7 +23,7 @@ function renderPage() {
   const fetch = vi.fn().mockImplementation((path: string, init?: RequestInit) => {
     const body = (value: unknown) => Promise.resolve(new Response(JSON.stringify(value)))
     if (path === '/api/grade-tables') {
-      return body(Object.values(tables).map((t) => ({ id: t.id, code: t.code, name: t.name, system: t.system, rowCount: t.rows.length })))
+      return body(Object.values(tables).map((t) => ({ id: t.id, code: t.code, name: t.name, system: t.system, rowCount: t.rows.length, version: t.version })))
     }
     if (path === '/api/grade-tables/yalova-grades') return body([{ letter: 'AA', points: 4 }, { letter: 'FF', points: 0 }])
     if (init?.method === 'PUT') return body(tables[1])
@@ -33,7 +33,7 @@ function renderPage() {
   const { router } = renderWithRouter(<GradeTablesPage />, '/ayarlar/not-tablolari',
     [{ path: '/kayitlar', element: <p>Kayıt listesi</p> }])
   const puts = () => fetch.mock.calls.filter(([, init]) => (init as RequestInit | undefined)?.method === 'PUT')
-  return { puts, router }
+  return { puts, router, fetch }
 }
 
 async function chooseTable(name: RegExp) {
@@ -141,6 +141,7 @@ describe('GradeTablesPage', () => {
     const box = await screen.findByDisplayValue('0-89')
     await userEvent.type(box, '{Enter}')
     expect(puts()).toHaveLength(1)
+    expect(JSON.parse(puts()[0][1].body as string).version).toBe(7)
 
     await userEvent.clear(box)
     await userEvent.type(box, '0-88{Enter}')
@@ -154,5 +155,45 @@ describe('GradeTablesPage', () => {
     await chooseTable(/PT2/)
     expect(await screen.findByDisplayValue('A1')).toBeInTheDocument()
     expect(confirm).not.toHaveBeenCalled()
+  })
+
+  it('409 çakışmasında ad ve satır girişlerini korur', async () => {
+    const { fetch } = renderPage()
+    const box = await screen.findByDisplayValue('0-89')
+    const upper = screen.getByDisplayValue('90-100')
+    await userEvent.clear(upper)
+    await userEvent.type(upper, '89-100')
+    await userEvent.clear(box)
+    await userEvent.type(box, '0-88')
+    fetch.mockImplementation((path: string, init?: RequestInit) => {
+      if (init?.method === 'PUT') {
+        return Promise.resolve(new Response(JSON.stringify({ detail: 'Sürüm değişti.' }), { status: 409 }))
+      }
+      const body = (value: unknown) => Promise.resolve(new Response(JSON.stringify(value)))
+      if (path === '/api/grade-tables') {
+        return body(Object.values(tables).map((t) => ({ id: t.id, code: t.code, name: t.name, system: t.system,
+          rowCount: t.rows.length, version: t.version })))
+      }
+      if (path === '/api/grade-tables/yalova-grades') return body([{ letter: 'AA', points: 4 }, { letter: 'FF', points: 0 }])
+      return body(tables[Number(path.split('/').pop()) as 1 | 2])
+    })
+    await userEvent.click(screen.getByRole('button', { name: 'Güncelle' }))
+    expect(await screen.findByText(/Tablo başka biri tarafından değiştirildi/)).toBeInTheDocument()
+    expect(screen.getByDisplayValue('0-88')).toBeInTheDocument()
+  })
+
+  it('silinen not satırı sırası ve bütün değerleriyle kaydetmeden geri alınır', async () => {
+    const { puts } = renderPage()
+    await screen.findByDisplayValue('0-89')
+    await userEvent.click(screen.getAllByRole('button', { name: 'Satırı sil' })[0])
+    expect(screen.queryByDisplayValue('90-100')).not.toBeInTheDocument()
+    await userEvent.click(screen.getByRole('button', { name: 'Geri al' }))
+    expect(screen.getAllByDisplayValue(/^(90-100|0-89)$/).map((input) => (input as HTMLInputElement).value))
+      .toEqual(['90-100', '0-89'])
+    await userEvent.click(screen.getByRole('button', { name: 'Güncelle' }))
+    const sent = JSON.parse(puts()[0][1].body as string)
+    expect(sent.version).toBe(7)
+    expect(sent.rows).toHaveLength(2)
+    expect(sent.rows[0]).toMatchObject({ sourceMin: 90, sourceMax: 100, targetLetter: 'AA' })
   })
 })

@@ -34,7 +34,7 @@ public class GradeTableController {
     public record CreateRequest(String name, GradeSystem system) {
     }
 
-    public record UpdateRequest(String name, List<GradeTableService.RowInput> rows) {
+    public record UpdateRequest(String name, List<GradeTableService.RowInput> rows, Long version) {
     }
 
     /** Yalova harf notu seçeneği ve puanı, örn. {"letter": "BA", "points": 3.50}. */
@@ -67,6 +67,6 @@ public class GradeTableController {
     @PutMapping("/{id}")
     public GradeTableService.Detail update(@PathVariable long id, @RequestBody UpdateRequest body,
             Authentication authentication) {
-        return service.update(id, body.name(), body.rows(), userService.displayNameOf(authentication));
+        return service.update(id, body.name(), body.rows(), userService.displayNameOf(authentication), body.version());
     }
 }

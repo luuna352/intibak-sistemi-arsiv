@@ -45,17 +45,17 @@ class CurriculumPersistenceTest {
     void contentsAreKeptByCodeAndNameWhenTheExcelIsUploadedAgain() {
         byte[] first = PlanExcel.write(List.of(course(0, "BSM201", "Veri Yapıları"), course(1, "BSM202", "Veri Tabanı")));
         CurriculumService.Detail plan = service.importExcel(YEAR, "plan.xlsx", new ByteArrayInputStream(first),
-                "Sekreter");
+                "Sekreter", null);
 
         // İçerikler ekrandan girilir (BSM202'ye girilmez).
         List<CurriculumService.Course> courses = plan.courses();
-        service.update(plan.id(), List.of(withContent(courses.get(0), "Diziler\nAğaçlar"),
-                withContent(courses.get(1), null)), "Sekreter");
+        CurriculumService.Detail updated = service.update(plan.id(), List.of(withContent(courses.get(0), "Diziler\nAğaçlar"),
+                withContent(courses.get(1), null)), "Sekreter", plan.version());
 
         // Excel düzeltilip tekrar yüklenir: kod küçük harfle, adda fazla boşluk; BSM202'nin adı değişmiş, yeni ders var.
         byte[] second = PlanExcel.write(List.of(course(0, "bsm201", "Veri  Yapıları"),
                 course(1, "BSM202", "Veri Tabanı Yönetimi"), course(2, "BSM203", "İşletim Sistemleri")));
-        service.importExcel(YEAR, "plan-duzeltilmis.xlsx", new ByteArrayInputStream(second), "Sekreter");
+        service.importExcel(YEAR, "plan-duzeltilmis.xlsx", new ByteArrayInputStream(second), "Sekreter", updated.version());
 
         CurriculumService.Detail reloaded = service.get(plan.id());
         assertThat(reloaded.sourceFileName()).isEqualTo("plan-duzeltilmis.xlsx");

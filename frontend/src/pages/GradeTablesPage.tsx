@@ -18,7 +18,7 @@ import Typography from '@mui/material/Typography'
 import DeleteOutlined from '@mui/icons-material/DeleteOutlined'
 import { keepIfSame, useAutoRefresh } from '../api/autoRefresh'
 import { useBusy } from '../api/busy'
-import { api } from '../api/client'
+import { api, ApiError } from '../api/client'
 import GradeTableHead from '../grades/GradeTableHead'
 import {
   GRADE_SYSTEMS,
@@ -41,7 +41,7 @@ import { UNSAVED_WARNING, useUnsavedChanges } from '../components/unsaved'
 const sourceField = (row: number) => `not-satiri-${row}`
 
 // Backend'deki GradeTableService kayıtlarıyla aynı alanlar.
-type Summary = { id: number; code: string; name: string; system: GradeSystem; rowCount: number }
+type Summary = { id: number; code: string; name: string; system: GradeSystem; rowCount: number; version: number }
 type Detail = {
   id: number
   code: string
@@ -52,6 +52,7 @@ type Detail = {
   createdAt: string
   updatedByName: string | null
   updatedAt: string | null
+  version: number
   rows: GradeRow[]
 }
 type YalovaGrade = { letter: string; points: number }
@@ -66,6 +67,9 @@ export default function GradeTablesPage() {
   const [detail, setDetail] = useState<Detail | null>(null)
   const [name, setName] = useState('')
   const [rows, setRows] = useState<EditRow[]>([])
+  const [deletedRows, setDeletedRows] = useState<{ row: EditRow; index: number }[]>([])
+  const requestEpoch = useRef(0)
+  const currentSelection = useRef<number | null>(null)
   // Yeni tablo oluşturma: çift tıklama iki tablo açmasın.
   const { busy, run } = useBusy()
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
@@ -93,10 +97,14 @@ export default function GradeTablesPage() {
 
   // Seçim değişince o tablonun satırları yüklenir.
   useEffect(() => {
+    currentSelection.current = selectedId
+    requestEpoch.current += 1
+    let cancelled = false
     if (selectedId === null) return
     api<Detail>(`/api/grade-tables/${selectedId}`)
-      .then(show)
+      .then((d) => { if (!cancelled && currentSelection.current === d.id) show(d) })
       .catch((e: Error) => setMessage({ type: 'error', text: e.message }))
+    return () => { cancelled = true }
   }, [selectedId])
 
   // Kaydedilmemiş değişiklik: ad ya da satırlar kayıtlı halinden farklı. Tamamen boş satırlar sayılmaz (yeni
@@ -116,9 +124,9 @@ export default function GradeTablesPage() {
   // 4.2: başka bir üyenin değişikliği sayfa yenilemeden gelir. Tablo listesi her zaman yenilenir; açık tablo sadece
   // kaydedilmemiş değişiklik yokken (yazılanlar silinmesin). Cevap gelince de bakılır: bu arada yazmaya
   // başlandıysa ya da başka tabloya geçildiyse gelen veri ekrana konmaz.
-  const now = useRef({ dirty, detail })
+  const now = useRef({ dirty, detail, selectedId })
   useEffect(() => {
-    now.current = { dirty, detail }
+    now.current = { dirty, detail, selectedId }
   })
   useAutoRefresh(() => {
     api<Summary[]>('/api/grade-tables')
@@ -126,10 +134,11 @@ export default function GradeTablesPage() {
       .catch(() => {})
     const shown = now.current.detail
     if (!shown || now.current.dirty) return
+    const epoch = requestEpoch.current
     api<Detail>(`/api/grade-tables/${shown.id}`)
       .then((d) => {
         const cur = now.current
-        if (!cur.dirty && cur.detail?.id === d.id && JSON.stringify(cur.detail) !== JSON.stringify(d)) show(d)
+        if (epoch === requestEpoch.current && cur.selectedId === d.id && !cur.dirty && cur.detail?.id === d.id && JSON.stringify(cur.detail) !== JSON.stringify(d)) show(d)
       })
       .catch(() => {})
   })
@@ -170,13 +179,19 @@ export default function GradeTablesPage() {
     try {
       const saved = await api<Detail>(`/api/grade-tables/${detail.id}`, {
         method: 'PUT',
-        body: { name, rows: rows.map((r) => toRowInput(detail.system, r)) },
+        body: { name, rows: rows.map((r) => toRowInput(detail.system, r)), version: detail.version },
       })
-      show(saved)
+      requestEpoch.current += 1
+      if (currentSelection.current === saved.id) {
+        show(saved)
+        setDeletedRows([])
+      }
       await reloadList()
       setMessage({ type: 'success', text: `${saved.code} kaydedildi.` })
     } catch (e) {
-      setMessage({ type: 'error', text: (e as Error).message })
+      setMessage({ type: 'error', text: (e as ApiError).status === 409
+        ? 'Tablo başka biri tarafından değiştirildi. Yazdıklarınız korundu; güncel tabloyu kontrol edip yeniden deneyin.'
+        : (e as Error).message })
     }
   }
 
@@ -191,6 +206,12 @@ export default function GradeTablesPage() {
       setNewName('')
       summary.reset()
       setNewSystem('')
+      requestEpoch.current += 1
+      currentSelection.current = created.id
+      setDetail(null)
+      setName('')
+      setRows([])
+      setDeletedRows([])
       await reloadList()
       setSelectedId(created.id)
       // Yeni tablo boş gelir; doldurmaya başlamak için bir boş satır eklenir.
@@ -200,6 +221,24 @@ export default function GradeTablesPage() {
     } catch (e) {
       setMessage({ type: 'error', text: (e as Error).message })
     }
+  }
+
+  function deleteRow(index: number) {
+    const deleted = rows[index]
+    if (!deleted) return
+    setDeletedRows((previous) => [...previous, { row: deleted, index }])
+    setRows((previous) => previous.filter((_, i) => i !== index))
+  }
+
+  function undoDelete() {
+    const last = deletedRows[deletedRows.length - 1]
+    if (!last) return
+    setRows((previous) => {
+      const next = [...previous]
+      next.splice(last.index, 0, last.row)
+      return next
+    })
+    setDeletedRows(deletedRows.slice(0, -1))
   }
 
   // "Diğer üniversite" hücreleri: tablonun not sistemine göre bir ya da iki kutu.
@@ -248,7 +287,14 @@ export default function GradeTablesPage() {
           onChange={(e) => {
             if (!canLeave()) return
             summary.reset()
-            setSelectedId(Number(e.target.value))
+            setDeletedRows([])
+            const nextId = Number(e.target.value)
+            requestEpoch.current += 1
+            currentSelection.current = nextId
+            setDetail(null)
+            setName('')
+            setRows([])
+            setSelectedId(nextId)
           }}
           sx={{ minWidth: 300 }}
         >
@@ -266,6 +312,11 @@ export default function GradeTablesPage() {
       {message && (
         <Alert severity={message.type} sx={{ mb: 2 }} onClose={() => setMessage(null)}>
           {message.text}
+        </Alert>
+      )}
+      {deletedRows.length > 0 && (
+        <Alert severity="info" sx={{ mb: 2 }} action={<Button color="inherit" size="small" onClick={undoDelete}>Geri al</Button>}>
+          Silinen satır kaydedilmedi.
         </Alert>
       )}
       <ErrorSummary problems={summary.tried ? problems : []} attempt={summary.attempt} />
@@ -325,7 +376,7 @@ export default function GradeTablesPage() {
                       {pointsOf(r.targetLetter)}
                     </TableCell>
                     <TableCell align="center">
-                      <IconButton size="small" aria-label="Satırı sil" onClick={() => setRows(rows.filter((_, j) => j !== i))}>
+                      <IconButton size="small" aria-label="Satırı sil" onClick={() => deleteRow(i)}>
                         <DeleteOutlined fontSize="small" />
                       </IconButton>
                     </TableCell>

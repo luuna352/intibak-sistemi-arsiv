@@ -41,7 +41,7 @@ public class PlanController {
         this.userService = userService;
     }
 
-    public record UpdateRequest(List<CurriculumService.CourseInput> courses) {
+    public record UpdateRequest(List<CurriculumService.CourseInput> courses, Long version) {
     }
 
     @GetMapping
@@ -57,19 +57,20 @@ public class PlanController {
     @PutMapping("/{id}")
     public CurriculumService.Detail update(@PathVariable long id, @RequestBody UpdateRequest body,
             Authentication authentication) {
-        return service.update(id, body.courses(), userService.displayNameOf(authentication));
+        return service.update(id, body.courses(), userService.displayNameOf(authentication), body.version());
     }
 
     /** Excel yükleme: form-data ile startYear (2025) ve file (.xlsx) gelir. */
     @PostMapping(value = "/import", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public CurriculumService.Detail importExcel(@RequestParam int startYear, @RequestParam MultipartFile file,
+            @RequestParam(required = false) Long version,
             Authentication authentication) {
         if (file.isEmpty()) {
             throw new BadRequestException("Dosya seçilmedi ya da dosya boş.");
         }
         try (InputStream in = file.getInputStream()) {
             return service.importExcel(startYear, file.getOriginalFilename(), in,
-                    userService.displayNameOf(authentication));
+                    userService.displayNameOf(authentication), version);
         } catch (IOException e) {
             throw new BadRequestException("Dosya okunamadı.");
         }

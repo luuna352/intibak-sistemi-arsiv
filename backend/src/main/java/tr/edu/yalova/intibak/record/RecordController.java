@@ -20,6 +20,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import tr.edu.yalova.intibak.user.UserService;
+import tr.edu.yalova.intibak.common.EditVersion;
 
 /**
  * İntibak kayıtları. Giriş gerektirir (SecurityConfig: /api/** authenticated). Silme endpoint'i bilerek yok:
@@ -82,6 +83,7 @@ public class RecordController {
     @PutMapping("/{id}")
     public RecordService.Detail update(@PathVariable long id, @RequestBody RecordService.Input body,
             Authentication authentication) {
+        EditVersion.require(body.version());
         return service.update(id, body, userService.displayNameOf(authentication));
     }
 
