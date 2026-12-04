@@ -258,7 +258,7 @@ function MatchBoard({ sources, onSourcesChange, matches, onMatchesChange, result
       </Button>
       {planCourses.length === 0 && (
         <Alert severity="info" sx={{ mt: 1 }}>
-          Seçilen sınıfın ders planı yok ya da boş. Planlar Ayarlar &gt; Ders Planları'ndan yüklenir.
+          Seçilen sınıfın ders planı yok ya da boş. Planlar Ayarlar &gt; Ders Plan ve İçerikleri'nden yüklenir.
         </Alert>
       )}
     </Paper>

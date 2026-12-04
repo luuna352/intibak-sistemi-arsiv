@@ -140,7 +140,7 @@ export default function ActiveYearPage() {
           </TableBody>
         </Table>
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
-          İlgili yılın planı yüklenmemişse en yakın eski plan kullanılır. Planlar Ayarlar &gt; Ders Planları sayfasından
+          İlgili yılın planı yüklenmemişse en yakın eski plan kullanılır. Planlar Ayarlar &gt; Ders Plan ve İçerikleri sayfasından
           yüklenir.
         </Typography>
       </Paper>

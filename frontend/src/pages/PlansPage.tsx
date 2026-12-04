@@ -215,7 +215,7 @@ function semesterTotals(rows: EditRow[], tab: TabKey): Total[] {
 // Ondalık toplamlarda kayan nokta artığı görünmesin (16.499999 yerine 16.5).
 const fmt = (n: number) => String(Math.round(n * 10) / 10)
 
-// Ayarlar > Ders planları (mockup: ekran 5).
+// Ayarlar > Ders Plan ve İçerikleri (mockup: ekran 5).
 export default function PlansPage() {
   const { activeYear } = useActiveYear()
   const [plans, setPlans] = useState<Summary[]>([])
@@ -488,7 +488,7 @@ export default function PlansPage() {
 
   return (
     <>
-      <Typography variant="h5">AYARLAR · Ders Planları</Typography>
+      <Typography variant="h5">AYARLAR · Ders Plan ve İçerikleri</Typography>
       <Typography color="text.secondary" sx={{ mb: 2 }}>
         Her akademik yılın planı şablona uygun Excel ile yüklenir ve burada düzenlenir. Toplamlar dosyadan okunmaz,
         sistem derslerden hesaplar; orijinal planla karşılaştırarak aktarımın doğru olduğunu kontrol edin.

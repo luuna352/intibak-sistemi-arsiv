@@ -26,7 +26,7 @@ import { useActiveYear } from '../settings/activeYear'
 // Ayarlar menüsünün alt sayfaları (mockup'taki sıra).
 const settings = [
   { to: '/ayarlar/kullanicilar', label: 'Kullanıcılar' },
-  { to: '/ayarlar/ders-planlari', label: 'Ders Planları' },
+  { to: '/ayarlar/ders-planlari', label: 'Ders Plan ve İçerikleri' },
   { to: '/ayarlar/not-tablolari', label: 'Not Tabloları' },
   { to: '/ayarlar/aktif-yil', label: 'Aktif Eğitim Yılı' },
   { to: '/ayarlar/kayit-turleri', label: 'Kayıt Türleri' },

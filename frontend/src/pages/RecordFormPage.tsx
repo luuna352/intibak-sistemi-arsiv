@@ -793,7 +793,7 @@ export default function RecordFormPage() {
           <Typography variant="body2" sx={{ mt: 2 }} color={planId === '' ? 'error.main' : 'text.primary'}>
             {planId === '' ? (
               <>
-                {resolution.requestedLabel} ve öncesine ait ders planı yok. Ayarlar &gt; Ders Planları'ndan yükleyin.
+                {resolution.requestedLabel} ve öncesine ait ders planı yok. Ayarlar &gt; Ders Plan ve İçerikleri'nden yükleyin.
               </>
             ) : (
               <>
@@ -856,7 +856,7 @@ export default function RecordFormPage() {
         </Box>
         {plans.length === 0 && (
           <Alert severity="warning" sx={{ mb: 2 }}>
-            Henüz ders planı yüklenmemiş. Ayarlar &gt; Ders planları'ndan yükleyin.
+            Henüz ders planı yüklenmemiş. Ayarlar &gt; Ders Plan ve İçerikleri'nden yükleyin.
           </Alert>
         )}
         {/* Word formu düzeninde: solda öğrencinin dersi, karşısında Yalova dersi (3.1). */}
