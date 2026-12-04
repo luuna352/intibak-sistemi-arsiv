@@ -40,6 +40,16 @@ async function pick(cellIndex: number, typed: string, option: RegExp) {
 }
 
 describe('MatchBoard', () => {
+  it('sayılan krediyi başlık satırında gösterir; hesap yokken üç nokta', () => {
+    const noop = () => undefined
+    const props = { sources: [], onSourcesChange: noop, matches: [], onMatchesChange: noop, results: [],
+      planCourses: [], sections: [], disabled: false }
+    const { rerender } = render(<MatchBoard {...props} countedCredit={85} />)
+    expect(screen.getByText('Sayılan kredi: 85')).toBeInTheDocument()
+    rerender(<MatchBoard {...props} countedCredit={null} />)
+    expect(screen.getByText('Sayılan kredi: …')).toBeInTheDocument()
+  })
+
   it('StrictMode altında kesin ve tahmini dersler yalnızca bir kez kendiliğinden dolar', () => {
     render(<StrictMode><Board initial={[source('Türkçe II'), source('Physics 1')]}
       courses={[plan('TD2', 'Türk Dili II'), plan('F1', 'Fizik I')]} /></StrictMode>)

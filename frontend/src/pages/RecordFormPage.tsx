@@ -862,7 +862,8 @@ export default function RecordFormPage() {
         {/* Word formu düzeninde: solda öğrencinin dersi, karşısında Yalova dersi (3.1). */}
         <MatchBoard sources={sources} onSourcesChange={editSources} matches={matches} onMatchesChange={editMatches}
           results={evaluation?.matches ?? NO_RESULTS} planCourses={planCourses} sections={sections}
-          disabled={readOnly} suggestionsEnabled={record?.status !== 'WORDE_AKTARILDI'} />
+          disabled={readOnly} suggestionsEnabled={record?.status !== 'WORDE_AKTARILDI'}
+          countedCredit={placement?.countedCredit ?? null} />
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           Notlar seçilen PT tablosuyla Yalova notuna çevrilir (öğrencinin not tablosu girildiyse önce harfin üst puanı
           alınır). Puan iki aralığın arasında kalırsa ya da birleştirilen

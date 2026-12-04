@@ -68,6 +68,8 @@ type Props = {
   disabled: boolean
   // Word'e aktarılmış kayıtta alanlar sonradan açılsa bile yeni öneri kendiliğinden eklenmez.
   suggestionsEnabled?: boolean
+  // Hesaplanan sayılan kredi toplamı; tablo kaydırılırken başlık satırında görünür kalır (null: henüz hesaplanmadı).
+  countedCredit?: number | null
 }
 
 // Bloğun sütunları: öğrencinin dersi | Yalova dersi | Yalova notu | sayıldı | içerik karşılaştırması.
@@ -100,7 +102,7 @@ function usedFromSignature(signature: string): Map<string, number> {
  * dersi seçme kutusu (Autocomplete) sadece tıklanınca açılır; 200 satırda 200 açılır liste çizilmez.
  */
 function MatchBoard({ sources, onSourcesChange, matches, onMatchesChange, results, planCourses, sections,
-  disabled, suggestionsEnabled = true }: Props) {
+  disabled, suggestionsEnabled = true, countedCredit = null }: Props) {
   const blocks = useMemo(() => buildBlocks(sources, matches), [sources, matches])
   const choices = useMemo(() => distinctCourses(planCourses), [planCourses])
 
@@ -198,7 +200,9 @@ function MatchBoard({ sources, onSourcesChange, matches, onMatchesChange, result
 
   return (
     <Paper variant="outlined" sx={{ p: 1.5, mb: 2 }}>
-      <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', mb: 1 }}>
+      {/* Sayfa kaydırılırken ekranın üstünde kalır (üst çubuk static olduğundan top: 0). */}
+      <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', mb: 1, py: 0.5,
+        position: 'sticky', top: 0, zIndex: 3, bgcolor: 'background.paper' }}>
         <Typography variant="subtitle1" sx={{ fontWeight: 600 }}>
           Dersler
         </Typography>
@@ -206,6 +210,8 @@ function MatchBoard({ sources, onSourcesChange, matches, onMatchesChange, result
           {sources.length} öğrenci dersi · {unmatched} eşleşmemiş
         </Typography>
         <Box sx={{ flex: 1 }} />
+        <Chip color="primary" variant="outlined" sx={{ fontWeight: 600 }}
+          label={`Sayılan kredi: ${countedCredit === null ? '…' : countedCredit.toLocaleString('tr-TR')}`} />
       </Box>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
         Her satırda solda öğrencinin aldığı ders, sağda en olası Yalova dersi kendiliğinden önerilir.
