@@ -6,6 +6,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { renderWithRouter } from '../test/renderWithRouter'
 import { ActiveYearContext } from '../settings/activeYear'
 import RecordFormPage from './RecordFormPage'
+import type { MatchView } from '../records/records'
 
 const YEAR = { startYear: 2026, label: '2026-2027', updatedByName: null, updatedAt: null, classPlans: [] }
 
@@ -64,9 +65,85 @@ const evaluationWithReason = (reason: string) => ({
   matches: [], placement: { countedCredit: 0, classLevel: 2, semester: 3, reason },
 })
 
+// Formun gerçek önizleme akışını sınamak için sunucu yalnızca sistemin tik önerisini üretir.
+const suggestionSource = (id: number, name: string) => ({
+  id, code: '', name, semester: '1', credit: 3, ects: 5, language: 'TR', grade: '85',
+})
+const suggestionPlan = {
+  id: 11, label: 'Deneme planı', courses: [
+    { code: 'F1', name: 'Fizik I' }, { code: 'DS1', name: 'Veri Yapıları' },
+  ].map((c) => ({ ...c, credit: 3, ects: 5, language: 'TR', content: null, semester: 1, groupName: null, compulsory: true })),
+}
+const suggestionResult = (counted: boolean, suggestCounted: boolean): MatchView => ({
+  counted, suggestCounted, incoming: [], yalova: [], grade: 'BA', yalovaCredit: 3, problems: [], warnings: [],
+  basis: 'SAME_NAME', basisLabel: null, contentPercent: null, creditWarning: null,
+})
+
 afterEach(() => vi.unstubAllGlobals())
 
 describe('RecordFormPage', () => {
+  it('kesin eşleşme sistem önerisini izler; tahmin olumlu önizlemeye rağmen hoca tik atana kadar sayılmaz', async () => {
+    let suggestCounted = true
+    const record = detail({ planId: 11, sourceCourses: [suggestionSource(1, 'Fizik I'), suggestionSource(2, 'Data Structures')] })
+    const { calls } = renderForm('/kayitlar/7', record, (url, init) => {
+      if (url === '/api/plans/11') return Promise.resolve(Response.json(suggestionPlan))
+      if (url !== '/api/records/evaluate') return undefined
+      const body = JSON.parse(init!.body as string)
+      return Promise.resolve(Response.json({ matches: body.matches.map((m: { counted: boolean }) =>
+        suggestionResult(m.counted, suggestCounted)), placement: record.evaluation.placement }))
+    })
+    await screen.findByText('DS1 Veri Yapıları')
+    await waitFor(() => expect(calls('/api/records/evaluate', 'POST').length).toBeGreaterThan(0))
+    const ticks = screen.getAllByRole('checkbox', { name: 'Eşleşme' })
+    expect(ticks[0]).toBeChecked()
+    expect(ticks[1]).not.toBeChecked()
+    const sent = JSON.parse(calls('/api/records/evaluate', 'POST').at(-1)![1].body as string)
+    expect(sent.matches.map((m: { counted: boolean }) => m.counted)).toEqual([true, false])
+    expect(sent.matches.every((m: object) => !('guessed' in m))).toBe(true)
+
+    await userEvent.click(ticks[1])
+    suggestCounted = false
+    await userEvent.type(screen.getAllByRole('textbox', { name: 'Not' })[0], '0')
+    await waitFor(() => expect(ticks[0]).not.toBeChecked(), { timeout: 3000 })
+    expect(ticks[1]).toBeChecked()
+  })
+
+  it.each([
+    { locked: true, status: 'WORDE_AKTARILDI' },
+    { locked: false, status: 'WORDE_AKTARILDI' },
+  ])('Word kaydı açıldığında öneri eklenmez ($locked)', async ({ locked, status }) => {
+    const planResponse = deferred<Response>()
+    const { calls } = renderForm('/kayitlar/7', detail({ locked, status, planId: 11,
+      sourceCourses: [suggestionSource(1, 'Fizik I'), suggestionSource(2, 'Data Structures')] }), (url) =>
+      url === '/api/plans/11' ? planResponse.promise : undefined)
+    await screen.findByDisplayValue('Data Structures')
+    await waitFor(() => expect(calls('/api/plans/11', 'GET')).toHaveLength(1))
+    planResponse.resolve(Response.json(suggestionPlan))
+    // Plan yüklemesinin tamamlandığını bekleyip boş satırların korunmasını kontrol ederiz.
+    await waitFor(() => expect(screen.queryByText(/Seçilen sınıfın ders planı yok ya da boş/)).not.toBeInTheDocument())
+    expect(screen.queryByRole('checkbox', { name: 'Eşleşme' })).not.toBeInTheDocument()
+    expect(screen.getByText('2 öğrenci dersi · 2 eşleşmemiş')).toBeInTheDocument()
+    expect(calls('/api/records/evaluate', 'POST')).toHaveLength(0)
+  })
+
+  it('kayıttan açılan satır tahmin sayılmaz; kayıtlı tik kararı korunur', async () => {
+    const incoming = { ...suggestionSource(1, 'Data Structures'), convertedGrade: 'BA', topics: [], source: 0 }
+    const yalova = { ...incoming, code: 'DS1', name: 'Veri Yapıları', source: null }
+    const saved = { ...suggestionResult(false, true), incoming: [incoming], yalova: [yalova] }
+    const record = detail({ planId: 11, sourceCourses: [suggestionSource(1, 'Data Structures')],
+      evaluation: { matches: [saved], placement: detail().evaluation.placement } })
+    const { calls } = renderForm('/kayitlar/7', record, (url) => {
+      if (url === '/api/plans/11') return Promise.resolve(Response.json(suggestionPlan))
+      return undefined
+    })
+    const tick = await screen.findByRole('checkbox', { name: 'Eşleşme' })
+    expect(tick).not.toBeChecked()
+    // Yeniden hesap istendiğinde de kayıtlı karar sistemin olumlu önerisini izlemez.
+    await userEvent.type(screen.getByRole('textbox', { name: 'Not' }), '0')
+    await waitFor(() => expect(calls('/api/records/evaluate', 'POST')).toHaveLength(1))
+    expect(tick).not.toBeChecked()
+  })
+
   it('onay kutusu işaretlenmeden Kaydet ve Word düğmeleri kapalı', async () => {
     renderForm('/yeni-form')
     expect(await screen.findByText('YENİ İNTİBAK FORMU')).toBeInTheDocument()
@@ -190,7 +267,8 @@ describe('RecordFormPage', () => {
     await waitFor(() => expect(screen.getByRole('textbox', { name: 'Ad-Soyad' })).toHaveValue('Yeni kayıt'))
     await userEvent.click(screen.getByRole('button', { name: '+ Ders ekle' }))
     await userEvent.type(screen.getByRole('textbox', { name: 'Ders adı' }), 'Yeni ders')
-    expect(screen.getByRole('button', { name: 'Otomatik eşleştir (1)' })).toBeEnabled()
+    expect(await screen.findByText('NEW1 Yeni ders')).toBeInTheDocument()
+    expect(screen.queryByText('OLD1 Eski ders')).not.toBeInTheDocument()
   })
 
   it('eski değerlendirme en son dönse de en yeni form hesabı kalır', async () => {

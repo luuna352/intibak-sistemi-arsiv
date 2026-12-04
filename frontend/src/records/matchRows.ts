@@ -29,7 +29,8 @@ export function buildBlocks(sources: EditSource[], matches: EditMatch[]): Block[
     own.forEach((k) => used.add(k))
     placed.push({
       pos: own.length > 0 ? position.get(own[0])! : Number.MAX_SAFE_INTEGER,
-      block: { key: `m${m.key}`, match: m, index, sources: own.map((k) => sources[position.get(k)!]) },
+      // Kendiliğinden eşleşirken aynı öğrenci satırı korunur; ad yazılan kutu odağını kaybetmez.
+      block: { key: own.length ? `s${own[0]}` : `m${m.key}`, match: m, index, sources: own.map((k) => sources[position.get(k)!]) },
     })
   })
   sources.forEach((s, i) => {
@@ -61,7 +62,8 @@ export function pickForSource(
   if (owner === undefined) return [...matches, newMatch([sourceKey], [course], contentOf)]
   return matches.map((m) =>
     m.key === owner
-      ? { ...m, incoming: [...m.incoming, { key: newKey(), sourceKey, content: contentOf(sourceKey) }] }
+      ? { ...m, guessed: false, counted: m.guessed ? true : m.counted,
+        incoming: [...m.incoming, { key: newKey(), sourceKey, content: contentOf(sourceKey) }] }
       : m,
   )
 }
@@ -90,6 +92,9 @@ export function changeYalova(matches: EditMatch[], matchKey: number, value: Yalo
   }
   const merged: EditMatch = {
     ...target,
+    // Elle seçim artık tahmin değildir; daha önce verilmiş tik kararı varsa korunur.
+    guessed: false,
+    counted: target.guessed ? true : target.counted,
     incoming: [
       ...target.incoming,
       ...others.flatMap((m) => m.incoming).filter((c) => !target.incoming.some((x) => x.sourceKey === c.sourceKey)),
@@ -150,8 +155,8 @@ export const fold = (text: string) =>
 const foldCode = (text: string) => fold(text).replace(/[\s-]/g, '')
 
 /**
- * Yalova dersi seçerken yazılan metne uyan dersler (3.2, AC-05). Kutu boşken liste açılmaz: boş metin hiç ders
- * döndürmez. Önce kodu yazılanla başlayan dersler (`BSM3` → BSM301, BSM302 ...), sonra adında yazılan geçen dersler
+ * Yalova dersi seçerken yazılan metne uyan dersler (3.2, AC-05). Boş aramada bu yardımcı kullanılmaz;
+ * ekran önerileri ve tam planı gösterir. Önce kodu yazılanla başlayan dersler (`BSM3` → BSM301, BSM302 ...), sonra adında yazılan geçen dersler
  * gelir; ikisinde de plandaki sıra korunur.
  */
 export function searchCourses<T extends YalovaCourse>(courses: T[], text: string): T[] {

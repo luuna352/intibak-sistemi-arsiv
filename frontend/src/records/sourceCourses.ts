@@ -41,6 +41,8 @@ export type EditSource = {
   language: Language
   // Yalnızca formda tutulur: komisyonun seçtiği/kayıtlı dil, ad önerisiyle değiştirilmez.
   languageTouched: boolean
+  // Yalnızca formda: elle seçilen/boşaltılan ders kendiliğinden yeniden eşleştirilmez.
+  matchDismissed?: boolean
 }
 
 // Plandaki Yalova dersi, ekranda gruplamak için yarıyılı ve seçmeli grubuyla (backend CurriculumService.Course).
@@ -153,7 +155,8 @@ export const sourceNames = (sources: EditSource[]) =>
 
 /**
  * Kural 5b (Yalova dersi seçilirken): Yalova dersinin içeriği yok ve öğrencinin listesinde aynı adlı ders yok. Bu ders
- * ne otomatik eşleşir ne içerikle karşılaştırılabilir; yanında kırmızı ünlem gösterilir. names: sourceNames sonucu.
+ * içerikle karşılaştırılamaz; yanında kırmızı ünlem gösterilir. Puanlı tahminle kutuya gelebilir ama bu kabul
+ * değildir, komisyon onayı gerekir. names: sourceNames sonucu.
  */
 export const noContentNoName = (c: YalovaCourse, names: Set<string>) =>
   lines(c.content ?? '').length === 0 && !names.has(normalizeName(c.name))

@@ -1,5 +1,5 @@
 // records.ts yardımcılarının testleri: konu satırları, belgede bölüm bulma, sayı çevirme, kayda gidecek biçim ve
-// "Sayılır" tiki önerisinin uygulanması.
+// "Eşleşme" tiki önerisinin uygulanması.
 import { describe, expect, it } from 'vitest'
 import {
   applySuggestions,
@@ -97,6 +97,11 @@ describe('toMatchInput / toEditMatch', () => {
 })
 
 describe('applySuggestions', () => {
+  it('tahmin satırı olumlu sistem önerisiyle tiklenmez; işaret APIye gitmez', () => {
+    const m = { ...emptyMatch(), guessed: true, counted: false }
+    expect(applySuggestions([m], [m.key], [view({ suggestCounted: true })])[0].counted).toBe(false)
+    expect(toMatchInput(m, () => 0)).not.toHaveProperty('guessed')
+  })
   it('komisyonun dokunmadığı satırda kutuyu sistemin önerisine getirir', () => {
     const m = { ...emptyMatch(), counted: true }
     const next = applySuggestions([m], [m.key], [view({ suggestCounted: false })])

@@ -45,7 +45,7 @@ test('yeni kayıt açılır, Word çıktısı alınır, kayıt iptal edilir', as
   await page.getByRole('button', { name: 'Yalova dersi seç' }).last().click()
   await page.getByPlaceholder('Kod ya da ad yazın').fill('B')
   await page.getByRole('option').first().click()
-  await expect(page.getByRole('checkbox', { name: 'Sayılır' })).toBeVisible()
+  await expect(page.getByRole('checkbox', { name: 'Eşleşme' })).toBeVisible()
 
   // Onay kutusu, kaydet ve Word'e aktar: .docx iner, kayıt kilitlenir.
   await page.getByRole('checkbox', { name: /Kontrol ettim/ }).check()

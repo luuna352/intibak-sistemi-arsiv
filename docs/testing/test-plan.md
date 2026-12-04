@@ -884,12 +884,12 @@ Element'ler `getByRole`, `getByLabelText` ile bulunur (`getByTestId` son çare).
 | FE-C-06 | Form | Tarih seçicide bugünden sonrası seçilemez (`max` = bugün) | DT-02 | ✅ `7348395` |
 | FE-C-07 | Form | Zorunlu alan yıldızları yok | İstek 1 | ✅ `9713705`; bütün alanlar zorunlu: boş TC, ad-soyad, üniversite, fakülte / bölüm, kayıt tarihi ya da geçiş türü Kaydet'te kırmızı olur, üstte özet çıkar (`a095487`); sunucu da reddeder (`d7af6c0`) |
 | FE-C-08 | Form | "Kontrol ettim / Onaylıyorum" işaretlenmeden "Kaydet" pasif ya da uyarı | | ✅ düğmeler pasif, sunucu da reddediyor |
-| FE-C-09 | Form | Ders eklenip çıkarılınca toplam kredi ve sınıf **sayfa yenilemeden** güncellenir | İstek 1 ve 4 | ✅ `0ed3407` test sitesinde: BSM151 (4 kredi) satırında "Sayılır" tiki işaretlenince üstteki panelde kredi 0 → 4 oldu, sayfa yenilenmedi. Birim testi: `PlacementPanel.test.tsx` |
+| FE-C-09 | Form | Ders eklenip çıkarılınca toplam kredi ve sınıf **sayfa yenilemeden** güncellenir | İstek 1 ve 4 | ✅ `0ed3407` test sitesinde: BSM151 (4 kredi) satırında "Eşleşme" tiki işaretlenince üstteki panelde kredi 0 → 4 oldu, sayfa yenilenmedi. Birim testi: `PlacementPanel.test.tsx` |
 | FE-C-10 | Form | Yazarken her tuşta istek atılmaz (debounce); son yazılanın sonucu görünür (eski cevap yenisini ezmez) | `a81a292` "responsive while typing" düzeltmesinin regression testi | ⬜ |
-| FE-C-11 | MatchBoard | Otomatik eşleştirme **sadece düğmeyle** çalışır, yazarken çalışmaz | ✅ `71cf44b` MatchBoard.test |
-| FE-C-12 | MatchBoard | Komisyonun sildiği satır "Otomatik eşleştir"e tekrar basmadan geri gelmez | ✅ `00d9204` MatchBoard.test |
+| FE-C-11 | MatchBoard | Plan ve ders gelince kesin kurallar, sonra puanlı öneriler kendiliğinden dolar; kilitli/Word kaydı değişmez | `MatchBoard.test`, `RecordFormPage.test`, `matchSuggest.test` |
+| FE-C-12 | MatchBoard | Elle boşaltılan veya seçilen ders, ad/not değişse de yeniden doldurulmaz | `MatchBoard.test` |
 | FE-C-13 | MatchBoard | Kural 5b: içeriksiz ve adı eşleşmeyen Yalova dersinin yanında kırmızı ünlem | ✅ `71cf44b` MatchBoard.test, test sitesinde listede ve seçilen dersin etiketinde |
-| FE-C-14 | MatchBoard | "Sayılır" tiki komisyon dokunana kadar sistemin önerisini izler, dokununca izlemez | 3.3 | ✅ `66e8428` MatchBoard.test, records.test; test sitesinde Türk Dili 1 → TDB101: not 40 (FD) → tik boşaldı, 85 → tik geldi, tike tıklayıp not 90 yapılınca tik boş kaldı |
+| FE-C-14 | MatchBoard | "Eşleşme" tiki kesin/elle seçilen satırda öneriyi izler; tahmin hoca tik atana kadar sayılmaz, kayıtlı karar korunur | 3.3 | `MatchBoard.test`, `RecordFormPage.test`, `records.test` |
 | FE-C-15 | MatchBoard | Uyarı ve eksik bilgi farklı görünür (uyarı engellemez, eksik bilgi engeller) | ✅ `00d9204` MatchBoard.test |
 | FE-C-16 | Not tabloları | Kaydetmeden başka tabloya geçince "Değişiklikler kaybolacak" uyarısı | İstek 5 | ✅ (GT-17, GT-18); `f2ef1ce` menüden başka sayfaya, geri tuşu, Çıkış yap'ta da soruluyor (A9), bütün ekranlarda · `unsaved.test`, `GradeTablesPage.test`; test sitesinde: not tablosu, kayıt formu (boş formda sormuyor, kaydedince sormadan kaydın adresine geçiyor) |
 | FE-C-33 | Bütün ekranlar | Hata varken Kaydet / Güncelle'ye basınca hiçbir şey gönderilmez; üstte hataların listesi çıkar, maddeye basınca o kutuya gidilir | 0.5 | ✅ `170757a` · `ErrorSummary.test`, sayfa testleri; test sitesinde: aktif yıl "2026.5", yeni formda boş alanlar + eksi kredi (7 madde, tıklayınca kredi kutusuna gidildi, kayıt oluşmadı) |
@@ -929,7 +929,7 @@ verilir, sonra `npm run e2e`. GitHub CI'da çalışmaz (orada açık site yok). 
 |---|---|---|
 | E2E-01 | İlk kurulum: 4 rolün ilk girişi, şifre belirleme, görünen ad değiştirme | Her rol giriş yapabiliyor |
 | E2E-02 | Ayarlar: aktif yılı 2026 yap, 3 plan Excel'ini ve içerik DOCX'lerini yükle | Plan ekranında dersler ve konular var |
-| E2E-03 | **Ana akış:** yeni kayıt (geçerli sahte TC) → öğrencinin 10 dersini gir → "Otomatik eşleştir" → bir dersi elle içerikle eşleştir → onay → "Kaydet ve Word'e aktar" | Durum "Word'e aktarıldı", indirilen `.docx` var (içeriği Bölüm 11'deki test kontrol eder) | ✅ `main-flow.spec.ts`: bir ders, elle eşleştirme (10 ders ve "Otomatik eşleştir" yok) |
+| E2E-03 | **Ana akış:** yeni kayıt (geçerli sahte TC) → öğrencinin 10 dersini gir → kendiliğinden gelen önerileri incele → bir dersi elle içerikle eşleştir → onay → "Kaydet ve Word'e aktar" | Durum "Word'e aktarıldı", indirilen `.docx` var (içeriği Bölüm 11'deki test kontrol eder) | ✅ `main-flow.spec.ts`: bir ders, elle eşleştirme (10 ders kapsamı yok; güncellenen Playwright testi bu değişiklikte çalıştırılmadı) |
 | E2E-04 | E2E-03'teki kaydı aç, bir notu değiştir, kaydet | Durum "Değiştiriliyor", sınıf önerisi güncel |
 | E2E-05 | İptal → listede görünmez → "İptal edilenleri göster" → geri al | Eski durumuna döner | 🔶 `main-flow.spec.ts` iptal ve "İptal edilenleri göster"; geri al ekran testinde (`RecordFormPage.test`) |
 | E2E-06 | Transkript ve içerik belgesi yükle → "Belgede bul" | Karşı dersin içeriği kutuya gelir |
@@ -1088,8 +1088,8 @@ komisyon) birlikte yazılır. Biçim: **Given / When / Then**.
 **AC-05: Yalova dersi seçme (autocomplete)**
 - *Given* eşleştirme satırı açık
 - *When* Yalova dersi kutusuna `BSM3` yazılır
-- *Then* sadece kodu `BSM3` ile başlayan dersler listelenir, bütün plan dökülmez
-- **Sonuç:** ✅ `7015be4`. Test sitesinde (2025-2026 planı) kutuya tıklayınca liste açılmadı; `BSM3` yazınca sadece BSM3 ile başlayan 18 ders çıktı; `turk dili` → TDB101, TDB102; `bsm 151` → BSM151, Enter ile seçildi. Birim testleri: `matchRows.test.ts` (searchCourses), `MatchBoard.test.tsx`
+- *Then* kutuya tıklanınca önce "Önerilen" altında sıralı ilk üç aday, sonra tam plan görünür. `BSM3` yazınca kod/ad araması listeyi daraltır.
+- **Kontrol:** `MatchBoard.test.tsx` sıralı önerileri, tam planı ve kod aramasını; `matchRows.test.ts` arama sırasını doğrular. Bu değişiklikte tarayıcı testi çalıştırılmadı.
 
 **AC-06: Not tablosu kapsama**
 - *Given* Ayarlar > Not tabloları, yeni tablo

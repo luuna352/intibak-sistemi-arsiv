@@ -14,15 +14,16 @@ projelerden gelen başka bir şey onaylanmadan uygulanmaz; onlar en alttaki "Uyg
 | 3 | **Türk Dili ve tarih (Atatürk İlkeleri ve İnkılap Tarihi) dersleri** | Doğrudan kabul |
 | 4 | **Ders adları aynı** | Doğrudan kabul |
 | 5 | **Ders adları farklı** | İki dersin içeriği yan yana karşılaştırılır. Sistem örtüşme yüzdesini gösterir; **kabul kararını komisyon verir** (sabit bir eşik yok) |
-| 5b | **Ad farklı ve Yalova dersinin içeriği yok** (çoğu seçmeli dersin içeriği yok) | İçerik karşılaştırması yapılamaz: sistem eşleştirmez / "sayılmaz" önerir, dersin yanında kırmızı ünlem ve "İçeriği yok, isim benzerliği yok" uyarısı çıkar. Adı aynıysa içerik aranmaz, kural 4 geçerlidir. Komisyon konuları elle yazıp karşılaştırabilir ya da yine de sayabilir (kural 8) (karar: 23 Kasım) |
+| 5b | **Ad farklı ve Yalova dersinin içeriği yok** (çoğu seçmeli dersin içeriği yok) | İçerik karşılaştırması yapılamaz: sistem "sayılmaz" önerir (kutudaki puanlı tahmin kabul anlamına gelmez), dersin yanında kırmızı ünlem ve "İçeriği yok, isim benzerliği yok" uyarısı çıkar. Adı aynıysa içerik aranmaz, kural 4 geçerlidir. Komisyon konuları elle yazıp karşılaştırabilir ya da yine de sayabilir (kural 8) (karar: 23 Kasım) |
 | 6 | **Kredi uyumu (geçici kural, S1):** satırdaki karşı derslerin toplam kredisi, Yalova derslerinin toplam kredisinin yarısından az | Satır kırmızı olur ve "Kredi uyumsuz" uyarısı çıkar. Bir tarafta kredisi girilmemiş ders varsa AKTS'ye bakılır; AKTS'si de eksikse kontrol yapılmaz. Kaydı engellemez ve "sayılır" önerisini değiştirmez, karar komisyonundur (S2). Hesap sunucuda (`MatchCalculator.creditCheck`). Oran S1 cevaplanınca değişebilir (Senato Esasları 5/g %65, 5/h AKTS %75) |
 | 7 | **Yerleşim:** sayılan kredi 30'dan az 1. sınıf; 30-60 (ikisi dahil) 2. sınıf 3. dönem; 60'tan fazla 3. sınıf 5. dönem; DGS her zaman 5. dönem | Sistem **önerir**, komisyon sınıfı ve dönemi değiştirebilir (karar: 23 Kasım). **Açık soru S15:** Senato Esasları 6/b zorunlu derslerin AKTS'sine ve plana göre hesaplıyor (`roadmap.md`). 4. sınıf yok (6/a) |
 | 8 | **Esneklik:** sistem öneri ve kolaylık içindir, işi hızlandırır | Derslerle ilgili her sonuç (sayıldı mı, not, yerleşim) komisyon tarafından değiştirilebilir; kesin kurallar sadece öneriyi belirler, değiştirmeyi engellemez (karar: 23 Kasım) |
 
 Ek olarak: bir dersin Türkçe mi İngilizce mi olduğu adından anlaşılır. Not, seçilen PT tablosuyla Yalova harfine çevrilir; FD, FF, DZ
 notuyla sistem "sayılmaz" önerir (komisyon sayabilir); not girilmemişse ya da tabloda yoksa satır hesaplanamaz ve
-sayılamaz (eksik bilgi). "Sayıldı mı?" kutusu satırı silmeden sayımdan çıkarır; komisyon dokunmadıkça kutu sistemin
-önerisini izler.
+sayılamaz (eksik bilgi). "Eşleşme" kutusu satırı silmeden sayımdan çıkarır. Kesin kuralla veya elle seçilen satırda,
+komisyon tike dokunmadıkça kutu sistemin önerisini izler. Puanlı tahmin satırı ise hoca tik atana kadar sayılmaz.
+Word'e sadece "Eşleşme" tiki işaretli satırlar girer.
 
 ## Not çevirme (25 Kasım kararı)
 
@@ -84,10 +85,34 @@ Kararlar:
   Formdaki "Karşılaştırma" bölümünde solda bu liste (elle düzenlenir), sağda seçilen planın Yalova dersleri
   (yarıyıla göre); dersin ▾ düğmesine / adına basınca içeriği açılır. Her dersin yanında hangi eşleştirme satırında
   olduğu ya da "Eşleşmedi" yazar.
-  - **"Otomatik eşleştir" düğmesi:** henüz hiçbir satırda olmayan derslerden adı aynı olanları (kural 4) ve Türk Dili /
-    Atatürk İlkeleri derslerini (kural 3; öğrencide "Türkçe" de olabilir, numarası da tutmalı: Türk Dili I ↔ Türk Dili
-    I) birebir eşleştirir. Adı farklı dersler otomatik eşleşmez. Yazarken kendiliğinden değil düğmeyle çalışır: yarım
-    yazılmış adla yanlış eşleşme olmasın, komisyonun sildiği satır geri gelmesin.
+  - **Kendiliğinden öneri (düğme yok):** plan seçili ve form düzenlenebilirken öğrencinin sağındaki Yalova kutusu
+    en olası dersle dolar. Kilitli veya Word'e aktarılmış kayıtta çalışmaz. Yalnızca hiçbir satırda olmayan öğrenci
+    ve Yalova dersleri kullanılır. Önce adı aynı dersler (kural 4), ardından Türk Dili / Atatürk İlkeleri (kural 3;
+    öğrencide "Türkçe" de olabilir, tür ve numara tutmalı) bugünkü kesin kurallarla eşleşir. Kalan çiftlerde en
+    yüksek puandan başlanır; her öğrenci ve Yalova dersi bir kez alınır. Eşik üstünde aday yoksa kutu boş kalır.
+    Ders eklendiğinde veya adı değiştiğinde yeni boştaki dersler de değerlendirilir. Elle seçilen, boşaltılan veya
+    bloktan ayrılan ders form açıkken işaretlenir; kendiliğinden yeniden doldurulmaz. Mevcut satırlar korunur.
+  - **Açılır liste:** kutuya tıklanınca en üstte "Önerilen" grubunda en çok üç aday, puan sırasıyla 1., 2., 3. olarak
+    görünür. Altında tam plan listesi kalır; kaydırarak seçim ve mevcut kod/ad araması kullanılabilir. Tahmin
+    satırında başka ders seçmek tahminin yerine geçer; diğer satırlarda bire-çok ve çoğa-bir seçim akışları sürer.
+  - **Sıralama:** `normalizeName` ile sadeleştirilen adlarda kelime örtüşmesi (ortak / birleşim) en çok 70 puan;
+    ad birebir aynıysa +10; aynı kod +55, aynı harf öneki ve yakın numara en çok +5; kredi ve AKTS yakınlığı ayrı
+    ayrı en çok +5 puandır. Küçük TR↔EN sözlüğü programlama/programming, veri yapıları/data structures,
+    nesneye yönelik/object oriented, veri tabanı/database, fizik/physics ve benzeri ders ifadelerini birleştirir.
+    Roma rakamları sayıya çevrilir; iki farklı ders numarası −40, yalnızca birinde numara olması −10 puandır.
+    **Kutu 45 puan ve üstüyle dolar:** kredi/AKTS ve yakın kodun toplamı tek başına en fazla 15 olduğundan ilgisiz
+    dersler kutuya giremez. Açılır listedeki 2. ve 3. adaylar için baraj 20 puandır (kutuya yazılmazlar, sadece
+    seçenektir; örneğin "Fizik 2" için "Fizik 1"). Eşit puanda plandaki sıra korunur. Puan, içerik kabul yüzdesi ya da
+    yeni bir kabul kuralı değildir.
+  - **Kural 1 öneride de geçerli:** öğrencinin dersi Türkçeyse İngilizce Yalova dersleri hiç önerilmez (sayılmayacağı
+    için); komisyon isterse tam plandan elle seçebilir (kural 8). İngilizce dersin Türkçe Yalova dersine önerilmesi
+    serbesttir (kural 2); TR↔EN sözlüğü bu yön için kullanılır, eşleşmenin kabulü yine içerik karşılaştırmasıyla
+    komisyonundur (kural 5).
+  - **"Eşleşme" tiki:** kural 3/4 satırları komisyon tike dokunana kadar sistemin sayılma önerisini izler.
+    Puanla doldurulan satırlar tiksizdir; olumlu sistem önerisi bile hocanın yerine tik atmaz. Hoca tik atınca
+    tahmin işareti kalkar ve karar korunur; kutudan kendisi ders seçerse satır mevcut sayılma önerisini izler.
+    Tahmin ve elle boşaltma işaretleri yalnızca formdadır, backend veri biçimi değişmez. Kayıttan açılan satırın
+    tiki saklanmış komisyon kararıdır; yeniden tahmin sayılmaz.
   - **Elle eşleştirme:** komisyon iki taraftan dersleri işaretleyip "Seçilenleri eşleştir" der (birden çok = çoğa-bir
     ya da bire-çok); satırda içerik karşılaştırması yapılır (kural 5). Karşı dersin içeriği belgede adıyla aranır.
   - **Kural 5b sağ listede de görünür:** içeriği olmayan ve öğrencinin listesinde aynı adlı dersi olmayan Yalova

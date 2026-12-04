@@ -379,7 +379,7 @@ export default function RecordFormPage() {
             setEvaluation(e)
             // Ekranda artık şu anki tablolarla hesap var; "kayıttaki sonuç farklı" uyarısı geçerli değil.
             setOutdated(false)
-            // Komisyonun dokunmadığı satırlarda "Sayılır" tiki sistemin önerisini izler.
+            // Kesin/elle seçilen satır öneriyi izler; tahmin ve saklanmış komisyon kararı korunur.
             setMatches((current) => applySuggestions(current, keys, e.matches))
           })
         })
@@ -862,13 +862,14 @@ export default function RecordFormPage() {
         {/* Word formu düzeninde: solda öğrencinin dersi, karşısında Yalova dersi (3.1). */}
         <MatchBoard sources={sources} onSourcesChange={editSources} matches={matches} onMatchesChange={editMatches}
           results={evaluation?.matches ?? NO_RESULTS} planCourses={planCourses} sections={sections}
-          disabled={readOnly} />
+          disabled={readOnly} suggestionsEnabled={record?.status !== 'WORDE_AKTARILDI'} />
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           Notlar seçilen PT tablosuyla Yalova notuna çevrilir (öğrencinin not tablosu girildiyse önce harfin üst puanı
           alınır). Puan iki aralığın arasında kalırsa ya da birleştirilen
           derslerin ortalaması iki harf arasında kalırsa öğrenci lehine üstteki not verilir. İngilizce Yalova dersi
-          Türkçe dersle ve FD/FF/DZ notuyla sistem "sayılmaz" önerir; komisyon yine de sayabilir. Üstteki onay kutusu
-          işaretlenmeden kayıt yapılamaz ve Word çıktısı alınamaz; Word'e sadece &quot;Sayılır&quot; tiki işaretli
+          Türkçe dersle ve FD/FF/DZ notuyla sistem "sayılmaz" önerir; komisyon yine de sayabilir.
+          Tahminle doldurulan Yalova dersleri "Eşleşme" tikiyle onaylanana kadar sayılmaz. Üstteki onay kutusu
+          işaretlenmeden kayıt yapılamaz ve Word çıktısı alınamaz; Word'e sadece &quot;Eşleşme&quot; tiki işaretli
           eşleştirmeler girer.
         </Typography>
       </Paper>

@@ -139,8 +139,8 @@
   </div>
   <!-- A5: iki sütunlu karşılaştırma. Sol: öğrencinin bütün dersleri (eşleşen + eşleşmeyen), sağ: Yalova planı. -->
   <div class="card"><h3>Karşılaştırma</h3>
-    <div class="bar" style="margin-bottom:8px"><span class="tot">5 öğrenci dersi · 2 eşleşmemiş</span><span style="flex:1"></span><button class="btn">Otomatik eşleştir (1)</button> <button class="btn">Seçilenleri eşleştir (1 → 1)</button></div>
-    <div class="hint" style="margin-bottom:8px">Adı aynı dersler ve Türk Dili / Atatürk İlkeleri otomatik eşleşir. Adı farklı dersleri iki taraftan işaretleyip eşleştirin; o satırda içerik karşılaştırılır. ▾: içeriği aç.</div>
+    <div class="bar" style="margin-bottom:8px"><span class="tot">5 öğrenci dersi · 2 eşleşmemiş</span><span style="flex:1"></span><button class="btn">Seçilenleri eşleştir (1 → 1)</button></div>
+    <div class="hint" style="margin-bottom:8px">Yalova kutusu en olası dersle kendiliğinden dolar. Tıklayınca Önerilen altında 1., 2., 3. aday ve sonra tam plan görünür. Tahminler Eşleşme tikiyle onaylanana kadar sayılmaz. ▾: içeriği aç.</div>
     <div style="display:grid;grid-template-columns:3fr 2fr;gap:14px">
       <table>
         <thead><tr><th></th><th>Kod</th><th>Ders adı</th><th>Yy</th><th>Kr</th><th>Not</th><th>Dil</th><th>Durum</th><th></th></tr></thead>
@@ -165,11 +165,11 @@
         </tbody>
       </table>
     </div>
-    <div class="hint" style="margin-top:6px">Otomatik eşleştir (1): "FİZİK - I" ↔ "Fizik I" (ad aynı). "Algoritmalar" ↔ "Programlamaya Giriş" adı farklı: komisyon seçip eşleştirir.</div>
+    <div class="hint" style="margin-top:6px">Kesin kurallar önce uygulanır: "FİZİK - I" ↔ "Fizik I". Diğer adaylar ad/eş anlam, kod ve kredi/AKTS yakınlığıyla sıralanır; numara farkı puanı düşürür. Elle boşaltılan kutu yeniden dolmaz.</div>
   </div>
   <div class="card"><h3>Ders eşleştirme</h3>
     <table>
-      <thead><tr><th>Geldiği dersler</th><th>Geldiği not</th><th>Not (dönüşüm: PT1)</th><th>Bizim ders</th><th>Kredi</th><th>Sayıldı mı?</th></tr></thead>
+      <thead><tr><th>Geldiği dersler</th><th>Geldiği not</th><th>Not (dönüşüm: PT1)</th><th>Bizim ders</th><th>Kredi</th><th>Eşleşme</th></tr></thead>
       <tbody>
         <tr><td><input class="cell" value="Türk Dili I"></td><td><input class="cell" value="BB" style="width:60px"></td><td>CB</td><td>Türk Dili I</td><td>2</td><td><input type="checkbox" checked></td></tr>
         <tr><td><input class="cell" value="Web Arayüzü + Web Teknolojileri"><div class="hint">2 ders birleştirildi</div></td><td><input class="cell" value="75 / 82" style="width:60px"></td><td>BA</td><td>Web Programlama</td><td>5</td><td><input type="checkbox" checked></td></tr>

@@ -25,7 +25,7 @@ describe('buildBlocks', () => {
     // C ile A aynı Yalova dersine sayılmış (çoğa-bir); B eşleşmemiş.
     const m = newMatch([c.key, a.key], [course('Y1', 'Yalova 1')], noContent)
     const blocks = buildBlocks([a, b, c], [m])
-    expect(blocks.map((x) => x.key)).toEqual([`m${m.key}`, `s${b.key}`])
+    expect(blocks.map((x) => x.key)).toEqual([`s${a.key}`, `s${b.key}`])
     expect(blocks[0].sources).toEqual([a, c])
     expect(blocks[0].index).toBe(0)
     expect(blocks[1].match).toBeNull()

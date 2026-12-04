@@ -134,13 +134,15 @@ export type YalovaCourse = {
 // işaretli konuların metinleri. Metin ayrı tutulur ki yazarken boş satır (yeni konu) kaybolmasın.
 export type YalovaTopics = { text: string; covered: string[] }
 
-// countedTouched: komisyon "Sayılır" tikine kendisi dokundu mu? Dokunmadıysa kutu sistemin önerisini izler;
+// countedTouched: komisyon "Eşleşme" tikine kendisi dokundu mu? Dokunmadıysa kutu sistemin önerisini izler;
 // dokunduysa (ya da kayıt açıldıysa) komisyonun kararı korunur. yalovaTopics: Yalova derslerinin konuları
 // (anahtar: courseKey).
 export type EditMatch = {
   key: number
   counted: boolean
   countedTouched: boolean
+  // Yalnızca formda: puanlı tahmin, komisyon onaylayana kadar sayılmaz; API'ye gönderilmez.
+  guessed?: boolean
   incoming: EditIncoming[]
   yalova: YalovaCourse[]
   yalovaTopics: Record<string, YalovaTopics>
@@ -279,7 +281,7 @@ export function toMatchInput(m: EditMatch, indexOf: (sourceKey: number) => numbe
 }
 
 /**
- * Komisyonun dokunmadığı satırlarda "Sayılır" tikini sistemin önerisine getirir (kural 8: sistem önerir,
+ * Komisyonun dokunmadığı, tahmin olmayan satırlarda "Eşleşme" tikini sistemin önerisine getirir (kural 8: sistem önerir,
  * komisyon karar verir). keys: önizleme istenirken satırların sırası; cevap gelene kadar satır silinmiş olabilir,
  * bu yüzden satırlar sıra numarasıyla değil key ile eşleştirilir. Eksik bilgili satırda öneri yoktur, kutuya
  * dokunulmaz. Değişiklik yoksa aynı dizi döner (React gereksiz yere yeniden hesaplatmasın).
@@ -288,7 +290,7 @@ export function applySuggestions(matches: EditMatch[], keys: number[], results: 
   let changed = false
   const next = matches.map((m) => {
     const r = results[keys.indexOf(m.key)]
-    if (!r || m.countedTouched || r.problems.length > 0 || m.counted === r.suggestCounted) return m
+    if (!r || m.guessed || m.countedTouched || r.problems.length > 0 || m.counted === r.suggestCounted) return m
     changed = true
     return { ...m, counted: r.suggestCounted }
   })

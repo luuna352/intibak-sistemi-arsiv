@@ -22,6 +22,7 @@ import ContentComparison from './ContentComparison'
 import NoContentMark from './NoContentMark'
 import { courseNumberError } from './courseNumber'
 import { guessLanguage } from './courseLanguage'
+import { LIST_THRESHOLD, suggestCourses, suggestedMatches } from './matchSuggest'
 import {
   buildBlocks,
   changeYalova,
@@ -44,7 +45,6 @@ import {
   type YalovaCourse,
 } from './records'
 import {
-  autoMatches,
   emptySource,
   isBL,
   noContentNoName,
@@ -66,6 +66,8 @@ type Props = {
   // Öğrencinin ders içerik belgesinin bölümleri (A3): içerik karşılaştırmasında kullanılır.
   sections: DocumentSection[]
   disabled: boolean
+  // Word'e aktarılmış kayıtta alanlar sonradan açılsa bile yeni öneri kendiliğinden eklenmez.
+  suggestionsEnabled?: boolean
 }
 
 // Bloğun sütunları: öğrencinin dersi | Yalova dersi | Yalova notu | sayıldı | içerik karşılaştırması.
@@ -90,18 +92,27 @@ function usedFromSignature(signature: string): Map<string, number> {
 /**
  * Ders eşleştirme ekranı (3.1), resmi Word formunun düzeninde: her satırın solunda öğrencinin geldiği üniversitede
  * aldığı ders, tam karşısında Yalova'daki karşılığı. Öğrencinin bütün dersleri (eşleşmeyenler de) satır olarak durur;
- * eşleşmeyen dersin sağ tarafı boştur. Aynı Yalova dersine sayılan birden çok ders tek blokta toplanır (çoğa-bir),
- * bir derse birden çok Yalova dersi seçilebilir (bire-çok). "Otomatik eşleştir": adı aynı dersler (kural 4) ve Türk
- * Dili / tarih dersleri (kural 3). Adı farklı derste içerik karşılaştırması açılır (kural 5).
+ * uygun aday varsa sağ taraf kendiliğinden dolar. Aynı Yalova dersine sayılan birden çok ders tek blokta toplanır
+ * (çoğa-bir), bir derse birden çok Yalova dersi seçilebilir (bire-çok). Önce kural 3/4, sonra puanlı tahmin uygulanır.
+ * Adı farklı derste içerik karşılaştırması açılır (kural 5); tahmin hoca onaylayana kadar sayılmaz.
  *
  * Hız: her blok memo'lu; bir kutuya yazınca sadece o blok yeniden çizilir (200 derse kadar liste olabilir). Yalova
  * dersi seçme kutusu (Autocomplete) sadece tıklanınca açılır; 200 satırda 200 açılır liste çizilmez.
  */
 function MatchBoard({ sources, onSourcesChange, matches, onMatchesChange, results, planCourses, sections,
-  disabled }: Props) {
+  disabled, suggestionsEnabled = true }: Props) {
   const blocks = useMemo(() => buildBlocks(sources, matches), [sources, matches])
-  const auto = useMemo(() => autoMatches(sources, planCourses, matches), [sources, planCourses, matches])
   const choices = useMemo(() => distinctCourses(planCourses), [planCourses])
+
+  // Yalnızca boşta ve elle dokunulmamış derslere öneri eklenir. Kilitli kaydın açılması hiçbir satırı değiştirmez.
+  useEffect(() => {
+    if (disabled || !suggestionsEnabled || planCourses.length === 0) return
+    if (suggestedMatches(sources, planCourses, matches).length === 0) return
+    onMatchesChange((prev) => {
+      const added = suggestedMatches(sources, planCourses, prev)
+      return added.length ? [...prev, ...added] : prev
+    })
+  }, [disabled, suggestionsEnabled, sources, planCourses, matches, onMatchesChange])
 
   // Hangi Yalova dersi hangi eşleştirmede: sadece Yalova dersleri değişince yeni Map olur (içerik kutusuna yazmak ya
   // da kutuyu işaretlemek bütün blokları yeniden çizdirmesin).
@@ -122,7 +133,7 @@ function MatchBoard({ sources, onSourcesChange, matches, onMatchesChange, result
   const isNoContent = useCallback((c: YalovaCourse) => noContentNoName(c, sourceNames(latest.current.sources)), [])
 
   const onField = useCallback(
-    (key: number, field: keyof EditSource, value: string) =>
+    (key: number, field: keyof EditSource, value: string) => {
       onSourcesChange((prev) => prev.map((s) => {
         if (s.key !== key) return s
         const updated = { ...s, [field]: value }
@@ -132,8 +143,17 @@ function MatchBoard({ sources, onSourcesChange, matches, onMatchesChange, result
           updated.language = guessLanguage(value) ?? s.language
         }
         return updated
-      })),
-    [onSourcesChange],
+      }))
+      // Ad, kod, kredi ya da AKTS değişince o derse yapılmış (henüz onaylanmamış) tahmin silinir; yeni bilgiyle
+      // yeniden önerilir. Yoksa "Fizik" yazılırken gelen Fizik 1 tahmini, ad "Fizik 2" olunca da kalırdı.
+      if (field === 'name' || field === 'code' || field === 'credit' || field === 'ects') {
+        onMatchesChange((prev) => {
+          const next = prev.filter((m) => !(m.guessed && m.incoming.length === 1 && m.incoming[0].sourceKey === key))
+          return next.length === prev.length ? prev : next
+        })
+      }
+    },
+    [onSourcesChange, onMatchesChange],
   )
   const onDelete = useCallback(
     (key: number) => {
@@ -143,21 +163,30 @@ function MatchBoard({ sources, onSourcesChange, matches, onMatchesChange, result
     [onSourcesChange, onMatchesChange],
   )
   const onDetach = useCallback(
-    (matchKey: number, sourceKey: number) => onMatchesChange((prev) => detachSource(prev, matchKey, sourceKey)),
-    [onMatchesChange],
+    (matchKey: number, sourceKey: number) => {
+      onSourcesChange((prev) => prev.map((s) => s.key === sourceKey ? { ...s, matchDismissed: true } : s))
+      onMatchesChange((prev) => detachSource(prev, matchKey, sourceKey))
+    },
+    [onMatchesChange, onSourcesChange],
   )
   // Öğrenci dersinin içeriği belgede adıyla aranır (bulunamazsa boş; içerik karşılaştırmasında yazılır ya da seçilir).
   const onPick = useCallback(
     (sourceKey: number, course: YalovaCourse) => {
+      onSourcesChange((prev) => prev.map((s) => s.key === sourceKey ? { ...s, matchDismissed: true } : s))
       const contentOf = (key: number) =>
         findSection(sections, latest.current.sources.find((s) => s.key === key)?.name ?? '')?.content ?? ''
       onMatchesChange((prev) => pickForSource(prev, sourceKey, course, contentOf))
     },
-    [onMatchesChange, sections],
+    [onMatchesChange, onSourcesChange, sections],
   )
   const onChangeYalova = useCallback(
-    (matchKey: number, value: YalovaCourse[]) => onMatchesChange((prev) => changeYalova(prev, matchKey, value)),
-    [onMatchesChange],
+    (matchKey: number, value: YalovaCourse[]) => {
+      // Boşaltılan satır artık bulunamayacağı için, karar öğrenci derslerinin üzerinde tutulur.
+      const keys = new Set(latest.current.matches.find((m) => m.key === matchKey)?.incoming.map((c) => c.sourceKey))
+      onSourcesChange((prev) => prev.map((s) => keys.has(s.key) ? { ...s, matchDismissed: true } : s))
+      onMatchesChange((prev) => changeYalova(prev, matchKey, value))
+    },
+    [onMatchesChange, onSourcesChange],
   )
   const onUpdate = useCallback(
     (matchKey: number, change: Partial<EditMatch>) =>
@@ -177,15 +206,12 @@ function MatchBoard({ sources, onSourcesChange, matches, onMatchesChange, result
           {sources.length} öğrenci dersi · {unmatched} eşleşmemiş
         </Typography>
         <Box sx={{ flex: 1 }} />
-        <Button variant="contained" size="small" disabled={disabled || auto.length === 0}
-          onClick={() => onMatchesChange((prev) => [...prev, ...autoMatches(sources, planCourses, prev)])}>
-          Otomatik eşleştir ({auto.length})
-        </Button>
       </Box>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-        Her satırda solda öğrencinin aldığı ders, sağda Yalova'daki karşılığı. Yalova dersi kutusuna tıklayıp kod ya da
-        ad yazarak seçin. Aynı Yalova dersi birden çok derse seçilirse dersler tek satırda birleşir (çoğa-bir).
-        "Otomatik eşleştir": adı aynı dersler ve Türk Dili / Atatürk İlkeleri dersleri.
+        Her satırda solda öğrencinin aldığı ders, sağda en olası Yalova dersi kendiliğinden önerilir.
+        Kutuya tıklayınca sıralı öneriler ve tam plan açılır; kod ya da ad yazarak da seçebilirsiniz.
+        Tahmini eşleşmeyi onaylamak için "Eşleşme" tikini işaretleyin.
+        Aynı Yalova dersi birden çok derse seçilirse dersler tek satırda birleşir (çoğa-bir).
       </Typography>
 
       {/* Geniş tablo kendi içinde yana kayar; başlık satırı kaydırınca üstte kalır. */}
@@ -200,7 +226,7 @@ function MatchBoard({ sources, onSourcesChange, matches, onMatchesChange, result
             </Box>
             <Header text="Yalova Üniversitesi'ndeki karşılığı" />
             <Header text="Not" />
-            <Header text="Sayılır" />
+            <Header text="Eşleşme" />
             <Header text="" />
           </Box>
           {blocks.map((b) => (
@@ -323,13 +349,12 @@ const BlockRow = memo(function BlockRow(props: BlockProps) {
         </Typography>
         <Box>
           {m && m.yalova.length > 0 && (
-            // Onay tiki (3.3): yeni satırda işaretli gelir; komisyon dokunana kadar sistemin önerisini izler
-            // (records.ts applySuggestions), dokununca komisyonun kararı kalır.
-            <Tooltip title={m.counted ? 'Sayılır. Saymamak için tıklayın.' : 'Sayılmaz. Saymak için tıklayın.'}>
+            // Kesin/elle seçilen satır öneriyi izler; tahmini satır ancak komisyon tik atınca sayılır.
+            <Tooltip title={m.counted ? 'Eşleşme işaretli. Kaldırmak için tıklayın.' : 'Eşleşmeyi onaylamak için tıklayın.'}>
               <Checkbox size="small" color="success" checked={m.counted} disabled={disabled}
                 icon={<RadioButtonUnchecked fontSize="small" />} checkedIcon={<CheckCircle fontSize="small" />}
-                onChange={(e) => onUpdate(m.key, { counted: e.target.checked, countedTouched: true })}
-                slotProps={{ input: { 'aria-label': 'Sayılır' } }} />
+                onChange={(e) => onUpdate(m.key, { counted: e.target.checked, countedTouched: true, guessed: false })}
+                slotProps={{ input: { 'aria-label': 'Eşleşme' } }} />
             </Tooltip>
           )}
         </Box>
@@ -353,7 +378,7 @@ const BlockRow = memo(function BlockRow(props: BlockProps) {
       {m && r && r.warnings.length > 0 && (
         <Alert severity={m.counted ? 'info' : 'warning'} sx={{ mt: 0.5, py: 0 }}>
           Kurala göre sayılmaz önerisi: {r.warnings.join(' ')}
-          {m.counted ? ' Komisyon kararıyla sayılıyor.' : ' Komisyon yine de saymak isterse "Sayılır" tikini işaretleyebilir.'}
+          {m.counted ? ' Komisyon kararıyla sayılıyor.' : ' Komisyon yine de saymak isterse "Eşleşme" tikini işaretleyebilir.'}
         </Alert>
       )}
       {creditWarning && (
@@ -370,13 +395,24 @@ const BlockRow = memo(function BlockRow(props: BlockProps) {
 }, sameBlock)
 
 // Sağ hücre: seçili Yalova dersleri. Tıklanınca kod ya da ad yazılarak seçilen açılır liste olur.
+type YalovaOption = YalovaCourse & { suggestionRank?: number }
 function YalovaCell({ block, r, planCourses, used, disabled, ownerName, isNoContent, onPick, onChangeYalova }: BlockProps) {
   const [editing, setEditing] = useState(false)
-  // Yazılan metin: liste sadece bir şey yazılınca açılır (bütün plan dökülmez, 3.2).
+  // Boş aramada öneriler ve tam plan görünür; yazınca mevcut kod/ad araması kullanılır.
   const [typed, setTyped] = useState('')
   const m = block.match
   const value = m?.yalova ?? NO_YALOVA
   const canEdit = !disabled && block.sources.length > 0
+  const options = useMemo(() => {
+    // Kapalı kutuların listesini hesaplamayız; uzun transkriptte yalnızca açılan hücre sıralanır.
+    if (!editing) return []
+    // Çok dersli blokta her öğrenci dersinin adayları puana göre birleşir; aynı aday bir kez önerilir.
+    const ranked = block.sources.flatMap((s) => suggestCourses(s, planCourses, LIST_THRESHOLD))
+      .sort((a, b) => b.score - a.score)
+    const top = distinctCourses(ranked.map((s) => s.course)).slice(0, 3)
+    return [...top.map((c, i) => ({ ...c, suggestionRank: i + 1 })),
+      ...planCourses.map((c) => ({ ...c, suggestionRank: 0 }))]
+  }, [editing, block.sources, planCourses])
 
   const chip = (c: YalovaCourse, extra: object = {}) => {
     const missing = m !== null && lacksContent(m, r?.basis, c)
@@ -411,27 +447,42 @@ function YalovaCell({ block, r, planCourses, used, disabled, ownerName, isNoCont
   }
 
   return (
-    <Autocomplete
+    <Autocomplete<YalovaOption, true>
       multiple
       size="small"
-      options={planCourses}
+      options={options}
       value={value}
       inputValue={typed}
       onInputChange={(_, text) => setTyped(text)}
-      // Kutu boşken liste kapalı; yazınca kodu yazılanla başlayan, sonra adında geçen dersler çıkar.
-      open={typed.trim() !== ''}
+      // Kutuya tıklamak yeterlidir; öneri yoksa da tam plandan elle seçim yapılabilir.
+      open={editing && canEdit}
+      disabled={!canEdit}
+      onClose={(_, reason) => {
+        if (reason === 'escape' || reason === 'selectOption') {
+          setEditing(false)
+          setTyped('')
+        }
+      }}
       // İlk uyan ders işaretli gelir: kodu yazıp Enter'a basmak yeter.
       autoHighlight
-      filterOptions={(options, state) => searchCourses(options, state.inputValue)}
+      filterOptions={(options, state) => state.inputValue.trim()
+        ? searchCourses(options.filter((c) => !c.suggestionRank), state.inputValue) : options}
+      groupBy={(c) => c.suggestionRank ? 'Önerilen' : 'Tüm plan dersleri'}
+      getOptionKey={(c) => `${courseKey(c)}|${c.suggestionRank}`}
       getOptionLabel={label}
       isOptionEqualToValue={(a, b) => courseKey(a) === courseKey(b)}
       onChange={(_, v) => {
-        if (m) onChangeYalova(m.key, v)
+        // İlk elle seçim, tahminin yerine geçer; kesin/elle kurulmuş satırlarda bire-çok akışı sürer.
+        const added = v.filter((c) => !value.some((old) => courseKey(old) === courseKey(c)))
+        if (m) onChangeYalova(m.key, m.guessed && added.length ? added : v)
         else if (v.length > 0) onPick(block.sources[0].key, v[v.length - 1])
       }}
       // Odak kutunun dışına çıkınca (seçim bitti) yeniden etikete döner; kutudaki etiketlere tıklamak çıkış sayılmaz.
       onBlur={(e: React.FocusEvent<HTMLDivElement>) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setEditing(false)
+        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) {
+          setEditing(false)
+          setTyped('')
+        }
       }}
       renderOption={(props, option) => {
         const { key, ...optionProps } = props
@@ -446,7 +497,7 @@ function YalovaCell({ block, r, planCourses, used, disabled, ownerName, isNoCont
             <Typography variant="body2" color={noContent ? 'error' : undefined}
               sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
               {noContent && <NoContentMark />}
-              {label(c)}
+              {option.suggestionRank ? `${option.suggestionRank}. ` : ''}{label(c)}
             </Typography>
             <Typography variant="caption" color="text.secondary">
               {c.semester ? `${c.semester}. yy · ` : ''}{c.credit ?? '-'} kr · {c.ects ?? '-'} AKTS

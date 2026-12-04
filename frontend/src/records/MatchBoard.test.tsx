@@ -1,12 +1,12 @@
 // MatchBoard (Word düzenindeki eşleştirme ekranı, 3.1) testleri: otomatik eşleştirme, Yalova dersini açılır listeden
 // seçme, aynı dersin ikinci kez seçilince birleşmesi, kural 5b işareti, BL notu ve kredi kutusunun anında uyarısı.
 // State gerçek olsun diye bileşen küçük bir sarmalayıcıyla çizilir.
-import { useEffect, useState } from 'react'
+import { StrictMode, useEffect, useState } from 'react'
 import { render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import MatchBoard from './MatchBoard'
-import type { EditMatch, MatchView } from './records'
+import { applySuggestions, type EditMatch, type MatchView } from './records'
 import { emptySource, toEditSource, type EditSource, type PlanCourse } from './sourceCourses'
 
 const plan = (code: string, name: string, content: string | null = null): PlanCourse => ({
@@ -16,7 +16,9 @@ const plan = (code: string, name: string, content: string | null = null): PlanCo
 // Son çizimdeki eşleştirmeler (test sonuca bakabilsin).
 let lastMatches: EditMatch[] = []
 
-function Board({ initial, courses, results = [] }: { initial: EditSource[]; courses: PlanCourse[]; results?: MatchView[] }) {
+function Board({ initial, courses, results = [], disabled = false }: {
+  initial: EditSource[]; courses: PlanCourse[]; results?: MatchView[]; disabled?: boolean
+}) {
   const [sources, setSources] = useState(initial)
   const [matches, setMatches] = useState<EditMatch[]>([])
   useEffect(() => {
@@ -24,7 +26,7 @@ function Board({ initial, courses, results = [] }: { initial: EditSource[]; cour
   }, [matches])
   return (
     <MatchBoard sources={sources} onSourcesChange={setSources} matches={matches} onMatchesChange={setMatches}
-      results={results} planCourses={courses} sections={[]} disabled={false} />
+      results={results} planCourses={courses} sections={[]} disabled={disabled} />
   )
 }
 
@@ -38,6 +40,68 @@ async function pick(cellIndex: number, typed: string, option: RegExp) {
 }
 
 describe('MatchBoard', () => {
+  it('StrictMode altında kesin ve tahmini dersler yalnızca bir kez kendiliğinden dolar', () => {
+    render(<StrictMode><Board initial={[source('Türkçe II'), source('Physics 1')]}
+      courses={[plan('TD2', 'Türk Dili II'), plan('F1', 'Fizik I')]} /></StrictMode>)
+    expect(lastMatches).toHaveLength(2)
+    expect(lastMatches[0]).toMatchObject({ counted: true, countedTouched: false })
+    expect(lastMatches[1]).toMatchObject({ counted: false, guessed: true })
+  })
+
+  it('plan gelince ve ders adı yazılınca boş dersler dolar; yazılan kutu odağını kaybetmez', async () => {
+    const courses = [plan('DS1', 'Veri Yapıları'), plan('F1', 'Fizik I')]
+    const { rerender } = render(<Board initial={[source('Data Structures')]} courses={[]} />)
+    expect(lastMatches).toHaveLength(0)
+    rerender(<Board initial={[]} courses={courses} />)
+    expect(lastMatches).toHaveLength(1)
+    await userEvent.click(screen.getByRole('button', { name: '+ Ders ekle' }))
+    const name = screen.getAllByLabelText('Ders adı')[1]
+    await userEvent.type(name, 'Fizik I')
+    expect(name).toHaveValue('Fizik I')
+    expect(name).toHaveFocus()
+    expect(lastMatches).toHaveLength(2)
+    expect(lastMatches[1].yalova[0].code).toBe('F1')
+  })
+
+  it('kilitliyken plan ve ad değişse bile satır eklenmez', () => {
+    const { rerender } = render(<Board initial={[source('Physics I')]} courses={[]} disabled />)
+    rerender(<Board initial={[]} courses={[plan('F1', 'Fizik I')]} disabled />)
+    expect(lastMatches).toEqual([])
+    expect(screen.getByLabelText('Ders adı')).toBeDisabled()
+  })
+
+  it('tahmin tiksiz kalır; hoca tik atınca tahmin işareti kalkar', async () => {
+    const result: MatchView = { counted: false, incoming: [], yalova: [], grade: 'AA', yalovaCredit: 3,
+      problems: [], warnings: [], suggestCounted: true, basis: 'CONTENT', basisLabel: null,
+      contentPercent: 100, creditWarning: null }
+    render(<Board initial={[source('Data Structures')]} courses={[plan('DS1', 'Veri Yapıları')]} />)
+    const tick = screen.getByRole('checkbox', { name: 'Eşleşme' })
+    expect(tick).not.toBeChecked()
+    expect(applySuggestions(lastMatches, [lastMatches[0].key], [result])[0].counted).toBe(false)
+    await userEvent.click(tick)
+    expect(lastMatches[0]).toMatchObject({ guessed: false, counted: true, countedTouched: true })
+    expect(applySuggestions(lastMatches, [lastMatches[0].key], [{ ...result, suggestCounted: false }])[0].counted).toBe(true)
+  })
+
+  it('listede ilk üç sıralı öneri ve altında tam plan vardır; seçilen öneri tahminin yerine geçer', async () => {
+    const courses = [plan('DS1', 'Veri Yapıları'), plan('DS2', 'Veri Yapıları'),
+      plan('DS3', 'Veri Yapıları'), plan('F1', 'Fizik I')]
+    render(<Board initial={[{ ...source('Data Structures'), code: 'DS1' }]} courses={courses} />)
+    await userEvent.click(screen.getByRole('button', { name: 'Yalova dersi seç' }))
+    const list = within(screen.getByRole('listbox'))
+    expect(list.getByText('Önerilen')).toBeInTheDocument()
+    expect(list.getByText('Tüm plan dersleri')).toBeInTheDocument()
+    const options = list.getAllByRole('option')
+    expect(options).toHaveLength(7)
+    expect(options.slice(0, 3).map((o) => o.textContent?.slice(0, 6))).toEqual(['1. DS1', '2. DS2', '3. DS3'])
+    await userEvent.click(options[1])
+    expect(lastMatches[0].yalova.map((c) => c.code)).toEqual(['DS2'])
+    expect(lastMatches[0]).toMatchObject({ guessed: false, counted: true, countedTouched: false })
+    await userEvent.click(screen.getByLabelText('Ders adı'))
+    await userEvent.type(screen.getByLabelText('Ders adı'), ' II')
+    expect(lastMatches[0].yalova[0].code).toBe('DS2')
+  })
+
   it('yeni derste ad dili otomatik seçer; belirsiz ad mevcut dili korur', async () => {
     render(<Board initial={[]} courses={[]} />)
     await userEvent.click(screen.getByRole('button', { name: '+ Ders ekle' }))
@@ -94,31 +158,31 @@ describe('MatchBoard', () => {
     render(<Board initial={[source('Fizik I'), source('Algoritmalar')]} courses={[plan('FIZ101', 'Fizik I')]} />)
     expect(screen.getAllByLabelText('Ders adı')).toHaveLength(2)
     expect(screen.getAllByRole('button', { name: 'Yalova dersi seç' })).toHaveLength(2)
-    expect(screen.getByText('2 öğrenci dersi · 2 eşleşmemiş')).toBeInTheDocument()
+    expect(screen.getByText('2 öğrenci dersi · 1 eşleşmemiş')).toBeInTheDocument()
   })
 
-  it('"Otomatik eşleştir" adı aynı dersi eşleştirir, sayaç sıfıra iner', async () => {
+  it('adı aynı ders kendiliğinden eşleşir, eşleşmeyen ders sayısı azalır (FE-C-11)', () => {
     render(<Board initial={[source('Fizik I'), source('Algoritmalar')]}
       courses={[plan('FIZ101', 'Fizik I'), plan('BSM101', 'Programlamaya Giriş', 'Döngüler')]} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Otomatik eşleştir (1)' }))
     expect(lastMatches).toHaveLength(1)
     expect(lastMatches[0].yalova[0].code).toBe('FIZ101')
-    expect(screen.getByRole('button', { name: 'Otomatik eşleştir (0)' })).toBeDisabled()
+    expect(screen.queryByRole('button', { name: /Otomatik eşleştir/ })).not.toBeInTheDocument()
+    expect(lastMatches[0]).toMatchObject({ counted: true, countedTouched: false })
     expect(screen.getByText('FIZ101 Fizik I')).toBeInTheDocument()
   })
 
-  it('komisyonun kaldırdığı eşleştirme "Otomatik eşleştir"e basılmadan geri gelmez (FE-C-12)', async () => {
+  it('komisyonun kaldırdığı eşleştirme ad ve not değişse de geri gelmez (FE-C-12)', async () => {
     render(<Board initial={[source('Fizik I'), source('Kimya')]} courses={[plan('FIZ101', 'Fizik I')]} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Otomatik eşleştir (1)' }))
     expect(lastMatches).toHaveLength(1)
     // Yalova dersini kutudan sil (kutuyu açıp geri silme tuşu).
     await userEvent.click(screen.getAllByRole('button', { name: 'Yalova dersi seç' })[0])
     await userEvent.type(screen.getByPlaceholderText('Kod ya da ad yazın'), '{Backspace}')
     expect(lastMatches).toHaveLength(0)
-    // Başka bir alan değişse de eşleştirme kendiliğinden geri gelmez; sadece düğme yeniden etkin olur.
+    // Adı yeniden girilse bile hocanın boşaltma kararı korunur.
     await userEvent.type(screen.getAllByRole('textbox', { name: 'Not' })[1], '85')
+    await userEvent.clear(screen.getAllByRole('textbox', { name: 'Ders adı' })[0])
+    await userEvent.type(screen.getAllByRole('textbox', { name: 'Ders adı' })[0], 'Fizik I')
     expect(lastMatches).toHaveLength(0)
-    expect(screen.getByRole('button', { name: 'Otomatik eşleştir (1)' })).toBeEnabled()
   })
 
   it('eksik bilgi kırmızı "sayılamaz", kural uyarısı sarı "öneri" olarak ayrı görünür (FE-C-15)', async () => {
@@ -127,7 +191,6 @@ describe('MatchBoard', () => {
     const missing = { ...base, problems: ['Fizik I: not girilmedi.'], suggestCounted: false }
     const { rerender } = render(<Board initial={[source('Fizik I')]} courses={[plan('FIZ101', 'Fizik I')]}
       results={[missing]} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Otomatik eşleştir (1)' }))
     const problem = screen.getByText(/Bu satır bu haliyle sayılamaz \(eksik bilgi\): Fizik I: not girilmedi\./)
     expect(problem.closest('.MuiAlert-root')).toHaveClass('MuiAlert-colorError')
 
@@ -146,11 +209,11 @@ describe('MatchBoard', () => {
     expect(lastMatches[0].yalovaTopics['BSM101|Programlamaya Giriş'].text).toBe('Döngüler')
   })
 
-  it('eşleşen satırda Sayılır tiki işaretli gelir; komisyon tıklayınca karar onun olur (3.3, FE-C-14)', async () => {
+  it('eşleşen satırda Eşleşme tiki işaretli gelir; komisyon tıklayınca karar onun olur (3.3, FE-C-14)', async () => {
     render(<Board initial={[source('Algoritmalar')]} courses={[plan('BSM101', 'Programlamaya Giriş')]} />)
-    expect(screen.queryByRole('checkbox', { name: 'Sayılır' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('checkbox', { name: 'Eşleşme' })).not.toBeInTheDocument()
     await pick(0, 'BSM', /BSM101/)
-    const tick = screen.getByRole('checkbox', { name: 'Sayılır' })
+    const tick = screen.getByRole('checkbox', { name: 'Eşleşme' })
     expect(tick).toBeChecked()
     expect(lastMatches[0].countedTouched).toBe(false)
     await userEvent.click(tick)
@@ -164,11 +227,9 @@ describe('MatchBoard', () => {
       warnings: [], suggestCounted: true, basis: 'SAME_NAME', basisLabel: null, contentPercent: null, creditWarning: warning }
     const { container } = render(<Board initial={[source('Algoritmalar')]} courses={[plan('BSM101', 'Algoritmalar')]}
       results={[result]} />)
-    expect(container.querySelector('[data-credit-warning]')).toBeNull()
-    await pick(0, 'BSM', /BSM101/)
     expect(screen.getByText(/Kredi uyumsuz: .* Kayıt engellenmez; karar komisyonundur\./)).toBeInTheDocument()
     expect(container.querySelector('[data-credit-warning]')).not.toBeNull()
-    expect(screen.getByRole('checkbox', { name: 'Sayılır' })).toBeChecked()
+    expect(screen.getByRole('checkbox', { name: 'Eşleşme' })).toBeChecked()
   })
 
   it('aynı Yalova dersi ikinci derse seçilince iki ders tek satırda birleşir (çoğa-bir)', async () => {
@@ -182,18 +243,36 @@ describe('MatchBoard', () => {
     expect(screen.getAllByRole('button', { name: 'Satırdan ayır' })).toHaveLength(2)
   })
 
-  it('kutu boşken liste açılmaz; BSM3 yazınca sadece kodu BSM3 ile başlayan dersler çıkar (3.2, AC-05)', async () => {
+  it('bloktan elle ayrılan ders, boşta başka aday bulunsa da kendiliğinden yeniden dolmaz', async () => {
+    render(<Board initial={[source('Data Structures'), source('Veri Yapıları')]}
+      courses={[plan('DS1', 'Veri Yapıları'), plan('DS2', 'Data Structures')]} />)
+    // İki kesin satırı elle birleştirip ayırırız; serbest kalan DS1 yeniden önerilmemeli.
+    await pick(1, 'DS2', /DS2 Data Structures/)
+    expect(lastMatches).toHaveLength(1)
+    await userEvent.click(screen.getAllByRole('button', { name: 'Yalova dersi seç' })[0])
+    await userEvent.type(screen.getByPlaceholderText('Kod ya da ad yazın'), 'DS1')
+    await userEvent.click(screen.getByRole('option', { name: /DS1 Veri Yapıları/ }))
+    await userEvent.click(screen.getAllByRole('button', { name: 'Satırdan ayır' })[1])
+    expect(lastMatches).toHaveLength(1)
+    expect(lastMatches[0].incoming).toHaveLength(1)
+    expect(screen.getByText('2 öğrenci dersi · 1 eşleşmemiş')).toBeInTheDocument()
+  })
+
+  it('kutu boşken tam plan açılır; BSM3 yazınca sadece kodu BSM3 ile başlayan dersler çıkar (3.2, AC-05)', async () => {
     render(<Board initial={[source('Algoritmalar')]} courses={[plan('BSM151', 'Algoritmalar ve Programlama'),
       plan('BSM301', 'Veri Tabanı'), plan('BSM302', 'Yazılım Mühendisliği'), plan('FIZ101', 'Fizik I')]} />)
     await userEvent.click(screen.getByRole('button', { name: 'Yalova dersi seç' }))
-    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    // En üstte 1 öneri (Algoritmalar ve Programlama, liste barajını geçer), altında 4 plan dersinin tamamı.
+    const all = within(screen.getByRole('listbox')).getAllByRole('option')
+    expect(all).toHaveLength(5)
+    expect(all[0].textContent).toContain('1. BSM151')
     await userEvent.type(screen.getByPlaceholderText('Kod ya da ad yazın'), 'BSM3')
     const options = within(await screen.findByRole('listbox')).getAllByRole('option')
     expect(options.map((o) => o.textContent?.slice(0, 6))).toEqual(['BSM301', 'BSM302'])
   })
 
   it('kod yazıp Enter ile ilk uyan ders seçilir', async () => {
-    render(<Board initial={[source('Algoritmalar')]} courses={[plan('BSM151', 'Algoritmalar'), plan('BSM301', 'Veri Tabanı')]} />)
+    render(<Board initial={[source('Kimya')]} courses={[plan('BSM151', 'Algoritmalar'), plan('BSM301', 'Veri Tabanı')]} />)
     await userEvent.click(screen.getByRole('button', { name: 'Yalova dersi seç' }))
     await userEvent.type(screen.getByPlaceholderText('Kod ya da ad yazın'), 'bsm 3{Enter}')
     expect(lastMatches).toHaveLength(1)
@@ -237,7 +316,6 @@ describe('MatchBoard', () => {
 
   it('ders silinince bulunduğu satırdan da çıkar', async () => {
     render(<Board initial={[source('Fizik I')]} courses={[plan('FIZ101', 'Fizik I')]} />)
-    await userEvent.click(screen.getByRole('button', { name: 'Otomatik eşleştir (1)' }))
     expect(lastMatches).toHaveLength(1)
     await userEvent.click(screen.getByRole('button', { name: 'Dersi sil' }))
     expect(lastMatches).toHaveLength(0)
