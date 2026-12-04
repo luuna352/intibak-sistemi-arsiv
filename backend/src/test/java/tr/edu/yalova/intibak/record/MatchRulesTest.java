@@ -66,7 +66,7 @@ class MatchRulesTest {
         "100;AA", "90;AA", "89.5;AA", "89;BA",
         "85;BA", "84;BB", "80;BB", "79;CB", "75;CB", "74;CC", "65;CC", "64;DC", "58;DC", "57;DD", "50;DD",
         "49;FD", "40;FD", "39;FF", "0;FF",
-        "72,5;CC", "'  85  ';BA", "devamsız;DZ", "DEVAMSIZ;DZ"})
+        "72,5;CC", "'  85  ';BA", "devamsız;DZ", "DEVAMSIZ;DZ", "DZ;DZ", "dz;DZ"})
     void pt1ConvertsEveryBoundary(String grade, YalovaGrade expected) {
         assertThat(MatchCalculator.convert(grade, PT1)).isEqualTo(expected);
     }

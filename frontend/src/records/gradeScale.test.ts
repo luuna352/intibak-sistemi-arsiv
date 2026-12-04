@@ -28,5 +28,7 @@ describe('gradeScale', () => {
     expect(lettersMissingFromScale(rows, ['bb', 'CB', '85', null, 'CB', 'AA'])).toEqual(['AA', 'CB'])
     // Tablo boşsa uyarı yok: notlar doğrudan PT tablosunda aranır.
     expect(lettersMissingFromScale([emptyScaleRow()], ['CB'])).toEqual([])
+    // DZ ve BL puanı olan not değil: not tablosunda olmamaları uyarı değil.
+    expect(lettersMissingFromScale(rows, ['DZ', 'dz', 'BL', 'Devamsız', 'AA'])).toEqual(['AA'])
   })
 })

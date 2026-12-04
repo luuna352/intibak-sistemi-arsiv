@@ -306,6 +306,10 @@ final class MatchCalculator {
                     .orElse(null);
         }
         String letter = text.toUpperCase(TR);
+        // DZ (devamsız) bir puan değil, her tabloda Yalova'nın DZ'sidir (FD/FF/DZ ile "sayılmaz" önerisi).
+        if (letter.equals("DZ")) {
+            return YalovaGrade.DZ;
+        }
         return rows.stream()
                 .filter(r -> r.getSourceLetter() != null && r.getSourceLetter().toUpperCase(TR).equals(letter))
                 .map(GradeTableRow::getTargetLetter)

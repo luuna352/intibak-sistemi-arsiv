@@ -53,15 +53,18 @@ export function scaleToSend(rows: EditScale[]) {
 
 /**
  * Öğrencinin ders listesinde geçen ama tabloda olmayan harf notları (okuma ya da yazma eksikliği olabilir). Sayı
- * notları (85) ve tablo boşken bir şey döndürmez: tablo yoksa not doğrudan PT tablosunda aranır.
+ * notları (85) ve tablo boşken bir şey döndürmez: tablo yoksa not doğrudan PT tablosunda aranır. DZ (devamsız) ve
+ * BL (notsuz başarılı) puan karşılığı olan not değildir, not tablosunda aranmaz.
  */
+const NOT_A_GRADE = new Set(['DZ', 'DEVAMSIZ', 'BL'])
+
 export function lettersMissingFromScale(rows: EditScale[], grades: (string | null)[]): string[] {
   const inScale = new Set(rows.map((r) => r.letter.trim().toLocaleUpperCase('tr')).filter((l) => l !== ''))
   if (inScale.size === 0) return []
   const missing = new Set<string>()
   for (const grade of grades) {
     const g = (grade ?? '').trim().toLocaleUpperCase('tr')
-    if (g !== '' && numberOf(g) === null && !inScale.has(g)) missing.add(g)
+    if (g !== '' && numberOf(g) === null && !NOT_A_GRADE.has(g) && !inScale.has(g)) missing.add(g)
   }
   return [...missing].sort()
 }

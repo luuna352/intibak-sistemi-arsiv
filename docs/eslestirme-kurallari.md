@@ -41,6 +41,9 @@ Kararlar:
 5. **PT4:** hiçbir tabloya uymayan not sistemleri için komisyon Ayarlar > Not tabloları'nda elle yeni tablo
    tanımlayabilir (PDF'ten okunmaz). Sistemde yeni tablo ekleme zaten var.
 6. Kayıtta öğrencinin not tablosu girilmediyse bugünkü gibi not doğrudan seçilen PT tablosunda aranır.
+7. **DZ ve BL not tablosunda aranmaz:** puan karşılıkları yoktur. DZ (devamsız) her tabloda Yalova'nın DZ'si olur ve
+   sistem "sayılmaz" önerir. BL (notsuz başarılı) çevrilemez; gerçek harf notu önceki kaydın transkriptinden yazılır.
+   Öğrencinin not tablosunda olmamaları uyarı sayılmaz.
 
 ## Uygulama ayrıntıları
 
