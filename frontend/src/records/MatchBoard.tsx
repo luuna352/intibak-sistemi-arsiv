@@ -312,9 +312,10 @@ function sameBlock(a: BlockProps, b: BlockProps) {
 const BlockRow = memo(function BlockRow(props: BlockProps) {
   const { block, r, planCourses, sections, disabled, onField, onDelete, onDetach, onUpdate } = props
   const m = block.match
-  // İçerik karşılaştırması: kullanıcı açıp kapatmadıysa adı farklı satırda (kural 5) açık.
-  const [showContent, setShowContent] = useState<boolean | null>(null)
-  const contentShown = m !== null && m.yalova.length > 0 && (showContent ?? r?.basis === 'CONTENT')
+  // İçerik karşılaştırması kapalı başlar, hoca simgeyle açar. Adı farklı satırda (kural 5) simge turuncudur.
+  const [showContent, setShowContent] = useState(false)
+  const contentShown = m !== null && m.yalova.length > 0 && showContent
+  const contentNeeded = r?.basis === 'CONTENT'
   const missingFromPlan = m ? notInPlan(m, planCourses) : []
   // Kural 6 (3.5): kredi uyumsuzsa satır kırmızı; kayıt engellenmez.
   const creditWarning = m && m.yalova.length > 0 ? (r?.creditWarning ?? null) : null
@@ -370,7 +371,7 @@ const BlockRow = memo(function BlockRow(props: BlockProps) {
         </Box>
         <Box>
           {m && m.yalova.length > 0 && (
-            <IconButton size="small" aria-label="İçerik karşılaştırması" color={contentShown ? 'primary' : 'default'}
+            <IconButton size="small" aria-label="İçerik karşılaştırması" color={contentShown ? 'primary' : contentNeeded ? 'warning' : 'default'}
               onClick={() => setShowContent(!contentShown)}>
               <CompareArrows fontSize="small" />
             </IconButton>

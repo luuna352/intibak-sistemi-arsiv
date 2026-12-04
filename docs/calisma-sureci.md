@@ -23,9 +23,13 @@ Son güncelleme: 2 Aralık 2026.
 5. `docs/eslestirme-kurallari.md`: eşleştirme kuralları (kural 1–7).
 6. `git log --oneline -20` (dal: `feature/requirements-update`).
 
-### Şu anki durum (4 Aralık 2026)
-- **Dal:** `feature/requirements-update`; bütün commit'ler origin'e gönderildi. Asıl site
+### Şu anki durum (5 Aralık 2026)
+- **Dal:** `feature/requirements-update`; 5 Aralık'a kadarki commit'ler origin'e gönderildi. Asıl site
   ile birleştirilmedi.
+- **5 Aralık eşleştirme kararları:** "Eşleşme" tiki her zaman hocanın, sistem hiçbir zaman tik koymaz (sadece
+  kaldırabilir); sadece tikli satırlar sayılır ve Word'e girer. Kural 3/4 kutuyu doldurur; adı farklı derste isme göre
+  öneri kesik çerçeveyle kutuya yazılır (kural 1 öneride de geçerli). Liste öğrencinin dersinin yarıyılından başlar.
+  İçerik karşılaştırma paneli kapalı başlar. DZ ve BL not tablosunda aranmaz. Ayrıntı: "4–5 Aralık" bölümü.
 - **Bitti:** 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.6, 1.7, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1, 5.2, 5.4. Kaldırıldı: 5.3 (tezde AI bölümü olmayacak). Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor), 5.5 (Word çıktısı testleri ve Playwright ana akış bitti; W-08 elle bakılacak).
 - **Teslim:** 28–30 Aralık 2026 civarı. 1 Aralık itibarıyla yaklaşık 4 hafta var; kalan işin haftalık planı onay bekliyor.
 - **Testler:** backend 265 (gerçek PostgreSQL testleri Docker ister), frontend 211 test geçiyor; lint ve tip kontrolü temiz.
@@ -278,6 +282,22 @@ Asıl veritabanında sadece okuma yapılır (karşılaştırma için `select`). 
 - Ders planı ve not tablosunda sürüm koruması (V26): başkası değiştirdiyse eski ekrandan kaydetme reddedilir, yazılanlar
   ekranda kalır. Kayıt güncellemede sürüm artık zorunlu. Satır silmede "Geri al". Ayar ekranlarında ve formda geç gelen
   eski cevap yeni sonucu ezmiyor; üniversite önerileri yüklenemezse "Tekrar dene" uyarısı (`636061f`, `ed318ef`).
+
+### 4–5 Aralık: Eşleştirme önerileri, tik kuralı, DZ / BL
+- Ders adından dil önerisi (`a4ba79d`); düğmesiz eşleştirme önerisi ve "Eşleşme" sütunu (`89c1a22`); sayılan kredi
+  tablo başlığında sabit (`bc3c949`); DZ her tabloda DZ, DZ ve BL "tabloda yok" uyarısı vermez (`5effba8`).
+- Tik hiçbir zaman kendiliğinden konmaz, isme göre öneri kesik çerçeveli, liste yarıyıl sırasıyla (`6de9502`).
+  Önce isme göre tahmin bu dönem için kaldırılmış, sonra kullanıcının kararıyla "kutuya yazılan ama tiksiz öneri"
+  olarak geri getirilmiştir.
+- İçerik karşılaştırma paneli kapalı başlar, adı farklı satırda simge turuncu. Plandan silinen dersin Word'de
+  yarıyıl ve T / U+L'si boş kalır (test eklendi). 27 derslik kurgusal örnek transkript (test sitesinde kayıt 13) ile
+  ekranda denendi; örnek PDF iki sayfaya düzeltildi (`.claude/test-belgeleri`, git'e girmez).
+- Word içeriği kontrol edildi (kayıt 11): sınıfı sonradan 3'e çevrilen kayıtta eşleşmeler 2025-2026 planından, Word'ün
+  yarıyıl / saat bilgisi kaydın planından (2022-2023) okunduğu için BSM227, KRY102, BSM228 satırlarında yarıyıl boş.
+  Karar bekliyor. Word'ün görsel kontrolü (W-08) bilgisayarda Word / LibreOffice olmadığı için elle yapılacak.
+- BSM800 (2025-2026 planında 3. yarıyıl, "Mobil Uygulama Geliştirme", EN, içeriksiz) asıl sitedeki plandan geliyor;
+  ne olduğu kullanıcıya soruldu.
+- Uçtan uca test: `.claude\e2e-calistir.ps1` (git'e girmez) parolayı yerel dosyadan alıp Playwright'ı çalıştırır.
 
 ---
 

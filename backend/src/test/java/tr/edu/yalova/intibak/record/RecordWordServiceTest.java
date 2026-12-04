@@ -128,6 +128,32 @@ class RecordWordServiceTest {
                 .containsEntry("y_t", "3").containsEntry("y_u", "2").containsEntry("y_kredi", "4");
     }
 
+    /**
+     * Ders plandan silinmiş ya da kodu/adı değişmişse: kod, ad, kredi, AKTS ve not kayıttan gelir; plandan okunan yarıyıl
+     * ve T / U+L boş kalır (çıktı hata vermez). Kodu aynı kalıp adı değişen ders koduyla bulunur, kayıttaki ad yazılır.
+     */
+    @Test
+    void courseRemovedOrRenamedInPlanKeepsRecordValues() {
+        CurriculumPlan plan = new CurriculumPlan(2025, "x", NOW);
+        plan.replaceCourses(List.of(new PlanCourse(0, 3, null, "BSM201", "Veri Yapıları ve Algoritmalar", true,
+                CourseLanguage.TR, new BigDecimal("3"), new BigDecimal("0"), new BigDecimal("3"), new BigDecimal("5"))),
+                "x", NOW);
+        when(plans.findById(7L)).thenReturn(Optional.of(plan));
+
+        List<WordFormExporter.Block> blocks = service.blocks(detail(null, List.of(
+                match(true, List.of(course("BIL201", "Veri Yapıları", "3", "AA", "3")),
+                        List.of(course("BSM201", "Veri Yapıları", "3", null, null)), YalovaGrade.AA),
+                match(true, List.of(course("FIZ101", "Fizik I", "4", "BA", "1")),
+                        List.of(course("BSM102", "Fizik 1", "4", null, null)), YalovaGrade.BA))));
+
+        assertThat(blocks).hasSize(2);
+        assertThat(blocks.get(0).right().get(0)).containsEntry("y_ad", "Veri Yapıları").containsEntry("y_yariyil", "3")
+                .containsEntry("y_t", "3").containsEntry("y_u", "0");
+        assertThat(blocks.get(1).right().get(0)).containsEntry("y_kod", "BSM102").containsEntry("y_ad", "Fizik 1")
+                .containsEntry("y_kredi", "4").containsEntry("y_not", "BA")
+                .containsEntry("y_yariyil", "").containsEntry("y_t", "").containsEntry("y_u", "");
+    }
+
     @Test
     void exportMarksRecordAndRefusesCancelled() {
         IntibakRecord record = new IntibakRecord(new IntibakRecord.StudentInfo("10000000146", "Deneme Öğrenci",

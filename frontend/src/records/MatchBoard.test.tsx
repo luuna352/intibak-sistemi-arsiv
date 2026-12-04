@@ -106,6 +106,19 @@ describe('MatchBoard', () => {
     expect(screen.getByText('DS1 Veri Yapıları').closest('.MuiChip-root')).not.toHaveStyle({ borderStyle: 'dashed' })
   })
 
+  it('içerik karşılaştırması adı farklı satırda da kapalı başlar; simgeyle açılır', async () => {
+    const result: MatchView = { counted: false, incoming: [], yalova: [], grade: 'AA', yalovaCredit: 3,
+      problems: [], warnings: [], suggestCounted: false, basis: 'CONTENT', basisLabel: null,
+      contentPercent: null, creditWarning: null }
+    render(<Board initial={[{ ...source('Data Structures'), code: 'DS1' }]}
+      courses={[plan('DS1', 'Veri Yapıları')]} results={[result]} />)
+    const toggle = screen.getByRole('button', { name: 'İçerik karşılaştırması' })
+    expect(toggle).toHaveClass('MuiIconButton-colorWarning')
+    expect(screen.queryByText(/Karşılanan konu/)).not.toBeInTheDocument()
+    await userEvent.click(toggle)
+    expect(toggle).toHaveClass('MuiIconButton-colorPrimary')
+  })
+
   it('ilk elle seçim tahminin yerine geçer, tik koymaz; sonraki ad değişimi elle seçimi korur', async () => {
     render(<Board initial={[source('Data Structures')]}
       courses={[plan('DS1', 'Veri Yapıları'), plan('DS2', 'Veri Yapıları')]} />)
