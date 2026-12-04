@@ -140,7 +140,7 @@
   <!-- A5: iki sütunlu karşılaştırma. Sol: öğrencinin bütün dersleri (eşleşen + eşleşmeyen), sağ: Yalova planı. -->
   <div class="card"><h3>Karşılaştırma</h3>
     <div class="bar" style="margin-bottom:8px"><span class="tot">5 öğrenci dersi · 2 eşleşmemiş</span><span style="flex:1"></span><button class="btn">Seçilenleri eşleştir (1 → 1)</button></div>
-    <div class="hint" style="margin-bottom:8px">Yalova kutusu en olası dersle kendiliğinden dolar. Tıklayınca Önerilen altında 1., 2., 3. aday ve sonra tam plan görünür. Tahminler Eşleşme tikiyle onaylanana kadar sayılmaz. ▾: içeriği aç.</div>
+    <div class="hint" style="margin-bottom:8px">Adı aynı dersler ve Türk Dili / Atatürk İlkeleri önce dolar (kural 3/4). Diğer derslerde 45 puan ve üzerindeki en yakın aday kutuya isme göre öneri olarak yazılır (kesik çerçeveli). Tıklayınca “Önerilen” altında 20 puan ve üzerindeki en iyi üç aday numaralı, ardından tam plan görünür. Tam plan ilk öğrenci dersinin yarıyılından sona ilerleyip başa döner; yarıyılsızlar en sondadır. Aynı yarıyılda plan sırası korunur; öğrenci yarıyılı boş veya sayı değilse düz plan sırası kullanılır. Başlıklar “3. yarıyıl” ve “Diğer” biçimindedir; arama önerileri gizleyip yalnız tam planı süzer, sıralamayı değiştirmez. Türkçe derse İngilizce aday önerilmez; tam planda görünür ve elle seçilebilir. Öneri kabul değildir; adı farklı derste komisyon içeriğe bakarak karar verir. Kural 3/4, tahmin ve elle seçimle dolan yeni satırlar tiksiz gelir. Eşleşme tikini hoca koyar; sadece tikli satırlar sayılır ve Word'e girer. ▾: içeriği aç.</div>
     <div style="display:grid;grid-template-columns:3fr 2fr;gap:14px">
       <table>
         <thead><tr><th></th><th>Kod</th><th>Ders adı</th><th>Yy</th><th>Kr</th><th>Not</th><th>Dil</th><th>Durum</th><th></th></tr></thead>
@@ -171,8 +171,8 @@
     <table>
       <thead><tr><th>Geldiği dersler</th><th>Geldiği not</th><th>Not (dönüşüm: PT1)</th><th>Bizim ders</th><th>Kredi</th><th>Eşleşme</th></tr></thead>
       <tbody>
-        <tr><td><input class="cell" value="Türk Dili I"></td><td><input class="cell" value="BB" style="width:60px"></td><td>CB</td><td>Türk Dili I</td><td>2</td><td><input type="checkbox" checked></td></tr>
-        <tr><td><input class="cell" value="Web Arayüzü + Web Teknolojileri"><div class="hint">2 ders birleştirildi</div></td><td><input class="cell" value="75 / 82" style="width:60px"></td><td>BA</td><td>Web Programlama</td><td>5</td><td><input type="checkbox" checked></td></tr>
+        <tr><td><input class="cell" value="Türk Dili I"></td><td><input class="cell" value="BB" style="width:60px"></td><td>CB</td><td>Türk Dili I</td><td>2</td><td><input type="checkbox"></td></tr>
+        <tr><td><input class="cell" value="Web Programlama Temelleri"></td><td><input class="cell" value="82" style="width:60px"></td><td>BA</td><td><span title="İsme göre öneri — kontrol edip Eşleşme tikini koyun" style="display:inline-block;border:1px dashed #777;border-radius:12px;padding:2px 8px;font-size:12px">Web Programlama</span></td><td>5</td><td><input type="checkbox"></td></tr>
         <tr><td><input class="cell" value="Programlama (Türkçe)"></td><td><input class="cell" value="AA" style="width:60px"></td><td>AA</td><td>Programlama I (İngilizce)</td><td>6</td><td><input type="checkbox"> <span class="badd" style="font-size:12px">Eğitim dili farklı</span></td></tr>
       </tbody>
     </table>
@@ -180,8 +180,8 @@
   </div>
   <div class="card cols">
     <div><h3>Yerleşim (otomatik)</h3>
-      <p style="margin:4px 0">Sayılan toplam kredi: <b>38</b></p>
-      <p style="margin:4px 0">Yerleşeceği sınıf/dönem: <b>2. sınıf (3. dönem)</b></p>
+      <p style="margin:4px 0">Sayılan toplam kredi: <b>0</b></p>
+      <p style="margin:4px 0">Yerleşeceği sınıf/dönem: <b>1. sınıf (1. dönem)</b></p>
       <p class="hint">&lt;30: 1. sınıf · 30-60: 2. sınıf · &gt;60: 3. sınıf · DGS: 5. dönem</p></div>
     <div><h3>Komisyon</h3>
       <p style="margin:4px 0">Komisyon Başkanı</p>

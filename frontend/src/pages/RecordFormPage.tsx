@@ -379,7 +379,7 @@ export default function RecordFormPage() {
             setEvaluation(e)
             // Ekranda artık şu anki tablolarla hesap var; "kayıttaki sonuç farklı" uyarısı geçerli değil.
             setOutdated(false)
-            // Kesin/elle seçilen satır öneriyi izler; tahmin ve saklanmış komisyon kararı korunur.
+            // Sistem yalnızca dokunulmamış tiki kaldırabilir; komisyonun ve kaydın kararı korunur.
             setMatches((current) => applySuggestions(current, keys, e.matches))
           })
         })
@@ -869,7 +869,10 @@ export default function RecordFormPage() {
           alınır). Puan iki aralığın arasında kalırsa ya da birleştirilen
           derslerin ortalaması iki harf arasında kalırsa öğrenci lehine üstteki not verilir. İngilizce Yalova dersi
           Türkçe dersle ve FD/FF/DZ notuyla sistem "sayılmaz" önerir; komisyon yine de sayabilir.
-          Tahminle doldurulan Yalova dersleri "Eşleşme" tikiyle onaylanana kadar sayılmaz. Üstteki onay kutusu
+          Adı aynı dersler ve Türk Dili / Atatürk İlkeleri kendiliğinden dolar; diğer derslerde isme göre öneri
+          kesik çerçeveyle kutuya yazılır. Kutuya tıklayınca önerilenler ve öğrencinin yarıyılından başlayan tam
+          plan açılır. Öneri kabul değildir; adı farklı derste komisyon içeriğe bakarak karar verir.
+          Eşleşme tikini hoca koyar; sistem hiçbir zaman kendiliğinden işaretlemez. Üstteki onay kutusu
           işaretlenmeden kayıt yapılamaz ve Word çıktısı alınamaz; Word'e sadece &quot;Eşleşme&quot; tiki işaretli
           eşleştirmeler girer.
         </Typography>

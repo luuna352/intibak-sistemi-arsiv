@@ -134,14 +134,14 @@ export type YalovaCourse = {
 // işaretli konuların metinleri. Metin ayrı tutulur ki yazarken boş satır (yeni konu) kaybolmasın.
 export type YalovaTopics = { text: string; covered: string[] }
 
-// countedTouched: komisyon "Eşleşme" tikine kendisi dokundu mu? Dokunmadıysa kutu sistemin önerisini izler;
+// countedTouched: komisyon "Eşleşme" tikine kendisi dokundu mu? Dokunmadıysa sistem tiki sadece kaldırabilir;
 // dokunduysa (ya da kayıt açıldıysa) komisyonun kararı korunur. yalovaTopics: Yalova derslerinin konuları
 // (anahtar: courseKey).
 export type EditMatch = {
   key: number
   counted: boolean
   countedTouched: boolean
-  // Yalnızca formda: puanlı tahmin, komisyon onaylayana kadar sayılmaz; API'ye gönderilmez.
+  // Yalnızca formda: isme göre öneri, komisyon onaylayana kadar tahmindir; API'ye gönderilmez.
   guessed?: boolean
   incoming: EditIncoming[]
   yalova: YalovaCourse[]
@@ -202,7 +202,7 @@ export const newKey = () => nextKey++
 
 export const emptyMatch = (): EditMatch => ({
   key: newKey(),
-  counted: true,
+  counted: false,
   countedTouched: false,
   incoming: [],
   yalova: [],
@@ -281,18 +281,18 @@ export function toMatchInput(m: EditMatch, indexOf: (sourceKey: number) => numbe
 }
 
 /**
- * Komisyonun dokunmadığı, tahmin olmayan satırlarda "Eşleşme" tikini sistemin önerisine getirir (kural 8: sistem önerir,
- * komisyon karar verir). keys: önizleme istenirken satırların sırası; cevap gelene kadar satır silinmiş olabilir,
- * bu yüzden satırlar sıra numarasıyla değil key ile eşleştirilir. Eksik bilgili satırda öneri yoktur, kutuya
- * dokunulmaz. Değişiklik yoksa aynı dizi döner (React gereksiz yere yeniden hesaplatmasın).
+ * Sistem "Eşleşme" tikini hiçbir zaman koymaz; komisyonun dokunmadığı tikli satırda suggestCounted=false
+ * gelirse tiki kaldırır. Tahminlere dokunmaz; komisyonun dokunduğu veya kayıttan açılan satırın kararı korunur.
+ * keys: önizleme istenirken satırların sırası; cevap gelene kadar satır silinmiş olabilir, bu yüzden satırlar
+ * sıra numarasıyla değil key ile eşleştirilir. Değişiklik yoksa aynı dizi döner (gereksiz hesap yapılmasın).
  */
 export function applySuggestions(matches: EditMatch[], keys: number[], results: MatchView[]): EditMatch[] {
   let changed = false
   const next = matches.map((m) => {
     const r = results[keys.indexOf(m.key)]
-    if (!r || m.guessed || m.countedTouched || r.problems.length > 0 || m.counted === r.suggestCounted) return m
+    if (!r || m.guessed || m.countedTouched || !m.counted || r.suggestCounted) return m
     changed = true
-    return { ...m, counted: r.suggestCounted }
+    return { ...m, counted: false }
   })
   return changed ? next : matches
 }

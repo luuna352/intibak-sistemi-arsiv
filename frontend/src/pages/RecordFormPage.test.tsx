@@ -82,9 +82,9 @@ const suggestionResult = (counted: boolean, suggestCounted: boolean): MatchView 
 afterEach(() => vi.unstubAllGlobals())
 
 describe('RecordFormPage', () => {
-  it('kesin eşleşme sistem önerisini izler; tahmin olumlu önizlemeye rağmen hoca tik atana kadar sayılmaz', async () => {
+  it.each(['Data Structures', 'Kaynak Ders'])('kesin, tahmini veya elle seçilen ders tiksiz gelir (%s); olumlu öneri tik koymaz, komisyon kararı korunur', async (name) => {
     let suggestCounted = true
-    const record = detail({ planId: 11, sourceCourses: [suggestionSource(1, 'Fizik I'), suggestionSource(2, 'Data Structures')] })
+    const record = detail({ planId: 11, sourceCourses: [suggestionSource(1, 'Fizik I'), suggestionSource(2, name)] })
     const { calls } = renderForm('/kayitlar/7', record, (url, init) => {
       if (url === '/api/plans/11') return Promise.resolve(Response.json(suggestionPlan))
       if (url !== '/api/records/evaluate') return undefined
@@ -92,19 +92,35 @@ describe('RecordFormPage', () => {
       return Promise.resolve(Response.json({ matches: body.matches.map((m: { counted: boolean }) =>
         suggestionResult(m.counted, suggestCounted)), placement: record.evaluation.placement }))
     })
-    await screen.findByText('DS1 Veri Yapıları')
-    await waitFor(() => expect(calls('/api/records/evaluate', 'POST').length).toBeGreaterThan(0))
+    await screen.findByText('F1 Fizik I')
+    if (name === 'Data Structures') {
+      expect(screen.getByText('DS1 Veri Yapıları').closest('.MuiChip-root')).toHaveStyle({ borderStyle: 'dashed' })
+      expect(screen.getAllByRole('checkbox', { name: 'Eşleşme' })).toHaveLength(2)
+    } else {
+      expect(screen.queryByText('DS1 Veri Yapıları')).not.toBeInTheDocument()
+      expect(screen.getAllByRole('checkbox', { name: 'Eşleşme' })).toHaveLength(1)
+      await userEvent.click(screen.getAllByRole('button', { name: 'Yalova dersi seç' })[1])
+      await userEvent.type(screen.getByPlaceholderText('Kod ya da ad yazın'), 'DS1')
+      await userEvent.click(await screen.findByRole('option', { name: /DS1 Veri Yapıları/ }))
+    }
+    await waitFor(() => {
+      const latest = calls('/api/records/evaluate', 'POST').at(-1)
+      expect(latest).toBeDefined()
+      expect(JSON.parse(latest![1].body as string).matches).toHaveLength(2)
+    })
     const ticks = screen.getAllByRole('checkbox', { name: 'Eşleşme' })
-    expect(ticks[0]).toBeChecked()
+    expect(ticks[0]).not.toBeChecked()
     expect(ticks[1]).not.toBeChecked()
     const sent = JSON.parse(calls('/api/records/evaluate', 'POST').at(-1)![1].body as string)
-    expect(sent.matches.map((m: { counted: boolean }) => m.counted)).toEqual([true, false])
-    expect(sent.matches.every((m: object) => !('guessed' in m))).toBe(true)
+    expect(sent.matches.map((m: { counted: boolean }) => m.counted)).toEqual([false, false])
 
+    // Ders seçiminden ayrı olarak hoca tik koyar; olumsuz öneri bu kararı değiştirmez.
     await userEvent.click(ticks[1])
+    const evaluationCount = calls('/api/records/evaluate', 'POST').length
     suggestCounted = false
     await userEvent.type(screen.getAllByRole('textbox', { name: 'Not' })[0], '0')
-    await waitFor(() => expect(ticks[0]).not.toBeChecked(), { timeout: 3000 })
+    await waitFor(() => expect(calls('/api/records/evaluate', 'POST').length).toBeGreaterThan(evaluationCount), { timeout: 3000 })
+    expect(ticks[0]).not.toBeChecked()
     expect(ticks[1]).toBeChecked()
   })
 
@@ -126,22 +142,25 @@ describe('RecordFormPage', () => {
     expect(calls('/api/records/evaluate', 'POST')).toHaveLength(0)
   })
 
-  it('kayıttan açılan satır tahmin sayılmaz; kayıtlı tik kararı korunur', async () => {
+  it.each([true, false])('kayıttan açılan satırın counted=%s kararı korunur', async (counted) => {
     const incoming = { ...suggestionSource(1, 'Data Structures'), convertedGrade: 'BA', topics: [], source: 0 }
     const yalova = { ...incoming, code: 'DS1', name: 'Veri Yapıları', source: null }
-    const saved = { ...suggestionResult(false, true), incoming: [incoming], yalova: [yalova] }
+    const saved = { ...suggestionResult(counted, !counted), incoming: [incoming], yalova: [yalova] }
     const record = detail({ planId: 11, sourceCourses: [suggestionSource(1, 'Data Structures')],
       evaluation: { matches: [saved], placement: detail().evaluation.placement } })
     const { calls } = renderForm('/kayitlar/7', record, (url) => {
       if (url === '/api/plans/11') return Promise.resolve(Response.json(suggestionPlan))
+      if (url === '/api/records/evaluate') return Promise.resolve(Response.json({
+        matches: [suggestionResult(counted, !counted)], placement: record.evaluation.placement,
+      }))
       return undefined
     })
     const tick = await screen.findByRole('checkbox', { name: 'Eşleşme' })
-    expect(tick).not.toBeChecked()
-    // Yeniden hesap istendiğinde de kayıtlı karar sistemin olumlu önerisini izlemez.
+    expect(tick).toHaveProperty('checked', counted)
+    // Yeniden hesap istendiğinde de kayıtlı karar sistemin ters önerisini izlemez.
     await userEvent.type(screen.getByRole('textbox', { name: 'Not' }), '0')
     await waitFor(() => expect(calls('/api/records/evaluate', 'POST')).toHaveLength(1))
-    expect(tick).not.toBeChecked()
+    expect(tick).toHaveProperty('checked', counted)
   })
 
   it('onay kutusu işaretlenmeden Kaydet ve Word düğmeleri kapalı', async () => {

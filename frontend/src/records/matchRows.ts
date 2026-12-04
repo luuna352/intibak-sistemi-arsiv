@@ -50,6 +50,7 @@ export function usedCourses(matches: EditMatch[]): Map<string, number> {
 /**
  * Eşleşmemiş öğrenci dersine Yalova dersi seçildi. Ders başka bir eşleştirmede zaten varsa öğrenci dersi oraya
  * katılır (çoğa-bir; aynı Yalova dersi iki kez sayılıp kredisi iki kez toplanmasın). Yoksa yeni eşleştirme açılır.
+ * Yeni satır tiksiz başlar; mevcut satıra ders eklemek o satırın tik kararını değiştirmez.
  * contentOf: öğrenci dersinin içeriği (belgede adıyla bulunur).
  */
 export function pickForSource(
@@ -62,7 +63,7 @@ export function pickForSource(
   if (owner === undefined) return [...matches, newMatch([sourceKey], [course], contentOf)]
   return matches.map((m) =>
     m.key === owner
-      ? { ...m, guessed: false, counted: m.guessed ? true : m.counted,
+      ? { ...m, guessed: false,
         incoming: [...m.incoming, { key: newKey(), sourceKey, content: contentOf(sourceKey) }] }
       : m,
   )
@@ -71,7 +72,7 @@ export function pickForSource(
 /**
  * Eşleştirmenin Yalova dersleri değişti. Liste boşaldıysa eşleştirme kalkar, öğrenci dersleri eşleşmemiş satırlara
  * döner. Başka bir eşleştirmede kullanılan ders eklendiyse iki eşleştirme birleşir (öğrenci dersleri ve Yalova
- * dersleri tek blokta). Komisyonun yazdığı konular ve işaretler korunur.
+ * dersleri tek blokta). Konular korunur; birleşen satırlardan biri tiksizse sonuç tiksizdir.
  */
 export function changeYalova(matches: EditMatch[], matchKey: number, value: YalovaCourse[]): EditMatch[] {
   const target = matches.find((m) => m.key === matchKey)
@@ -92,9 +93,11 @@ export function changeYalova(matches: EditMatch[], matchKey: number, value: Yalo
   }
   const merged: EditMatch = {
     ...target,
-    // Elle seçim artık tahmin değildir; daha önce verilmiş tik kararı varsa korunur.
+    // Elle seçim tahminin yerini alır; tik kararı aşağıdaki kuralla korunur.
     guessed: false,
-    counted: target.guessed ? true : target.counted,
+    // Tik ancak bütün satırlar tikliyse korunur; farklı kararlarda komisyon yeniden onaylar.
+    counted: target.counted && others.every((m) => m.counted),
+    countedTouched: target.countedTouched || others.some((m) => m.countedTouched),
     incoming: [
       ...target.incoming,
       ...others.flatMap((m) => m.incoming).filter((c) => !target.incoming.some((x) => x.sourceKey === c.sourceKey)),
@@ -155,16 +158,30 @@ export const fold = (text: string) =>
 const foldCode = (text: string) => fold(text).replace(/[\s-]/g, '')
 
 /**
- * Yalova dersi seçerken yazılan metne uyan dersler (3.2, AC-05). Boş aramada bu yardımcı kullanılmaz;
- * ekran önerileri ve tam planı gösterir. Önce kodu yazılanla başlayan dersler (`BSM3` → BSM301, BSM302 ...), sonra adında yazılan geçen dersler
- * gelir; ikisinde de plandaki sıra korunur.
+ * Yalova dersi seçerken kodu yazılanla başlayan veya adında yazılan geçen dersleri süzer.
+ * Verilen sıra korunur; arama yarıyıl sırasını değiştirmez. Boş aramada tam liste döner.
  */
 export function searchCourses<T extends YalovaCourse>(courses: T[], text: string): T[] {
   const typed = text.trim()
-  if (typed === '') return []
+  if (typed === '') return [...courses]
   const code = foldCode(typed)
   const name = fold(typed).replace(/\s+/g, ' ')
-  const byCode = courses.filter((c) => c.code !== null && code !== '' && foldCode(c.code).startsWith(code))
-  const byName = courses.filter((c) => !byCode.includes(c) && fold(c.name).replace(/\s+/g, ' ').includes(name))
-  return [...byCode, ...byName]
+  return courses.filter((c) =>
+    (c.code !== null && code !== '' && foldCode(c.code).startsWith(code))
+    || fold(c.name).replace(/\s+/g, ' ').includes(name),
+  )
+}
+
+/**
+ * Liste öğrencinin yarıyılından başlar, son yarıyıldan sonra başa döner; yarıyılsız dersler sona gelir.
+ * Kararlı sıralama aynı yarıyıldaki plan sırasını korur. Boş/geçersiz yarıyılda plan sırası değişmez.
+ * Kopya üzerinde çalışır; paylaşılan plan dizisini değiştirmez.
+ */
+export function orderBySemester<T extends { semester: number | null }>(plan: T[], semester: string): T[] {
+  const start = Number(semester)
+  if (semester.trim() === '' || !Number.isFinite(start)) return [...plan]
+  const group = (n: number | null) => n === null ? 2 : n >= start ? 0 : 1
+  return [...plan].sort((a, b) =>
+    group(a.semester) - group(b.semester) || (a.semester ?? 0) - (b.semester ?? 0),
+  )
 }

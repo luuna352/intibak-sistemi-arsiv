@@ -97,36 +97,52 @@ describe('toMatchInput / toEditMatch', () => {
 })
 
 describe('applySuggestions', () => {
-  it('tahmin satırı olumlu sistem önerisiyle tiklenmez; işaret APIye gitmez', () => {
-    const m = { ...emptyMatch(), guessed: true, counted: false }
-    expect(applySuggestions([m], [m.key], [view({ suggestCounted: true })])[0].counted).toBe(false)
-    expect(toMatchInput(m, () => 0)).not.toHaveProperty('guessed')
+  it.each([true, false])('tahmin satırında counted=%s olsa da sistem önerisi satıra dokunmaz', (counted) => {
+    const m = { ...emptyMatch(), guessed: true, counted }
+    const matches = [m]
+    for (const suggestCounted of [true, false]) {
+      expect(applySuggestions(matches, [m.key], [view({ suggestCounted })])).toBe(matches)
+    }
   })
-  it('komisyonun dokunmadığı satırda kutuyu sistemin önerisine getirir', () => {
+
+  it('olumsuz öneri dokunulmamış tiki kaldırır; sonraki olumlu öneri geri koymaz', () => {
     const m = { ...emptyMatch(), counted: true }
     const next = applySuggestions([m], [m.key], [view({ suggestCounted: false })])
     expect(next[0].counted).toBe(false)
+    expect(applySuggestions(next, [m.key], [view({ suggestCounted: true })])).toBe(next)
   })
 
-  it('yeni satırda tik işaretli gelir; dokunulmadıkça öneri değiştikçe izler (3.3, FE-C-14)', () => {
+  it('yeni satır tiksiz gelir; olumlu öneri tiki koymaz (3.3, FE-C-14)', () => {
     const m = emptyMatch()
-    expect(m).toMatchObject({ counted: true, countedTouched: false })
-    const off = applySuggestions([m], [m.key], [view({ suggestCounted: false })])
-    expect(off[0].counted).toBe(false)
-    // Kural uyarısı kalkınca (örneğin not düzeltildi) tik yeniden işaretlenir.
-    const on = applySuggestions(off, [m.key], [view({ suggestCounted: true })])
-    expect(on[0].counted).toBe(true)
+    expect(m).toMatchObject({ counted: false, countedTouched: false })
+    const matches = [m]
+    expect(applySuggestions(matches, [m.key], [view({ suggestCounted: true })])).toBe(matches)
   })
 
-  it('komisyonun dokunduğu ya da eksik bilgili satıra dokunmaz; değişiklik yoksa aynı dizi döner', () => {
-    const touched = { ...emptyMatch(), counted: true, countedTouched: true }
-    const missing = { ...emptyMatch(), counted: true }
-    const matches = [touched, missing]
-    const next = applySuggestions(matches, [touched.key, missing.key], [
-      view({ suggestCounted: false }),
-      view({ suggestCounted: false, problems: ['Not girilmemiş.'] }),
-    ])
-    expect(next).toBe(matches)
+  it.each([true, false])('komisyonun counted=%s kararına hiçbir öneri dokunmaz', (counted) => {
+    const m = { ...emptyMatch(), counted, countedTouched: true }
+    const matches = [m]
+    for (const suggestCounted of [true, false]) {
+      expect(applySuggestions(matches, [m.key], [view({ suggestCounted })])).toBe(matches)
+    }
+  })
+
+  it('eksik bilgi nedeniyle olumsuz öneri de dokunulmamış tiki kaldırır', () => {
+    const m = { ...emptyMatch(), counted: true }
+    expect(applySuggestions([m], [m.key], [view({ suggestCounted: false, problems: ['Not girilmemiş.'] })])[0].counted)
+      .toBe(false)
+  })
+
+  it.each([true, false])('kayıttan açılan counted=%s kararı ters öneriye rağmen korunur', (counted) => {
+    const m = toEditMatch(view({ counted }), () => 1)
+    expect(m).toMatchObject({ counted, countedTouched: true })
+    const matches = [m]
+    expect(applySuggestions(matches, [m.key], [view({ suggestCounted: !counted })])).toBe(matches)
+  })
+
+  it('sonucu henüz gelmeyen satıra dokunmaz', () => {
+    const matches = [{ ...emptyMatch(), counted: true }]
+    expect(applySuggestions(matches, [], [])).toBe(matches)
   })
 
   it('cevap gelene kadar silinen satır yüzünden sonuçlar kaymaz (sıra değil key ile eşleşir)', () => {

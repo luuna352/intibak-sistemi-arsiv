@@ -67,11 +67,19 @@ describe('suggestCourses', () => {
 })
 
 describe('suggestedMatches', () => {
+  it('kural 1 kutuya doldurmada da geçerlidir: ad aynı, ortak ders veya çeviri olsa da TR → EN yazılmaz', () => {
+    for (const name of ['Fizik I', 'Türkçe II', 'Physics I']) {
+      const plan = [course('F1', 'Fizik I'), course('TD2', 'Türk Dili II')]
+        .map((c) => ({ ...c, language: 'EN' as const }))
+      expect(suggestedMatches([source(name)], plan, [])).toEqual([])
+    }
+  })
+
   it('kural 4 ve 3 tahminden önce gelir, numarası farklı ortak ders eşleşmez', () => {
     const sources = [source('Physics I', { code: 'FIZ1' }), source('Fizik I'), source('Türkçe II'), source('Türk Dili III')]
     const result = suggestedMatches(sources, [course('FIZ1', 'Fizik I'), course('TD2', 'Türk Dili II')], [])
     expect(result.map((m) => m.incoming[0].sourceKey)).toEqual([sources[1].key, sources[2].key])
-    expect(result.every((m) => m.counted && !m.countedTouched && !m.guessed)).toBe(true)
+    expect(result.every((m) => !m.counted && !m.countedTouched && !m.guessed)).toBe(true)
   })
 
   it('öğrenci sırası yerine en yüksek puanlı çift kazanır; plan dersi bir kez kullanılır', () => {

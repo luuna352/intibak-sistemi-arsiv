@@ -28,6 +28,7 @@ import {
   changeYalova,
   detachSource,
   distinctCourses,
+  orderBySemester,
   searchCourses,
   notInPlan,
   pickForSource,
@@ -94,9 +95,11 @@ function usedFromSignature(signature: string): Map<string, number> {
 /**
  * Ders eşleştirme ekranı (3.1), resmi Word formunun düzeninde: her satırın solunda öğrencinin geldiği üniversitede
  * aldığı ders, tam karşısında Yalova'daki karşılığı. Öğrencinin bütün dersleri (eşleşmeyenler de) satır olarak durur;
- * uygun aday varsa sağ taraf kendiliğinden dolar. Aynı Yalova dersine sayılan birden çok ders tek blokta toplanır
- * (çoğa-bir), bir derse birden çok Yalova dersi seçilebilir (bire-çok). Önce kural 3/4, sonra puanlı tahmin uygulanır.
- * Adı farklı derste içerik karşılaştırması açılır (kural 5); tahmin hoca onaylayana kadar sayılmaz.
+ * adı aynı dersler ve Türk Dili / Atatürk İlkeleri dersleri kural 3/4 ile kendiliğinden dolar.
+ * Diğer derslerde puanlı tahmin kutuya yazılır; öneri kabul değildir, tiki komisyon koyar.
+ * Önerilerin altındaki tam plan öğrencinin dersinin yarıyılından başlar.
+ * Aynı Yalova dersine sayılan dersler tek blokta toplanır (çoğa-bir), birden çok Yalova dersi de seçilebilir.
+ * Adı farklı derste içerik karşılaştırması açılır (kural 5).
  *
  * Hız: her blok memo'lu; bir kutuya yazınca sadece o blok yeniden çizilir (200 derse kadar liste olabilir). Yalova
  * dersi seçme kutusu (Autocomplete) sadece tıklanınca açılır; 200 satırda 200 açılır liste çizilmez.
@@ -146,9 +149,8 @@ function MatchBoard({ sources, onSourcesChange, matches, onMatchesChange, result
         }
         return updated
       }))
-      // Ad, kod, kredi ya da AKTS değişince o derse yapılmış (henüz onaylanmamış) tahmin silinir; yeni bilgiyle
-      // yeniden önerilir. Yoksa "Fizik" yazılırken gelen Fizik 1 tahmini, ad "Fizik 2" olunca da kalırdı.
-      if (field === 'name' || field === 'code' || field === 'credit' || field === 'ects') {
+      // Ders bilgisi değişince onaylanmamış tahmin yeni bilgiyle hesaplanır. Dil değişikliği de kural 1'i korur.
+      if (field === 'name' || field === 'code' || field === 'credit' || field === 'ects' || field === 'language') {
         onMatchesChange((prev) => {
           const next = prev.filter((m) => !(m.guessed && m.incoming.length === 1 && m.incoming[0].sourceKey === key))
           return next.length === prev.length ? prev : next
@@ -214,9 +216,11 @@ function MatchBoard({ sources, onSourcesChange, matches, onMatchesChange, result
           label={`Sayılan kredi: ${countedCredit === null ? '…' : countedCredit.toLocaleString('tr-TR')}`} />
       </Box>
       <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-        Her satırda solda öğrencinin aldığı ders, sağda en olası Yalova dersi kendiliğinden önerilir.
-        Kutuya tıklayınca sıralı öneriler ve tam plan açılır; kod ya da ad yazarak da seçebilirsiniz.
-        Tahmini eşleşmeyi onaylamak için "Eşleşme" tikini işaretleyin.
+        Adı aynı dersler ve Türk Dili / Atatürk İlkeleri dersleri kendiliğinden dolar.
+        Diğer derslerde kutuya isme göre en yakın ders öneri olarak yazılır (kesik çerçeveli).
+        Kutuya tıklayınca önerilenler ve öğrencinin yarıyılından başlayan tam plan açılır; kod ya da adla aranabilir.
+        Eşleşme tikini hoca koyar; sadece tikli satırlar sayılır ve Word'e girer.
+        Çok dersli blokta ilk dersin yarıyılı kullanılır.
         Aynı Yalova dersi birden çok derse seçilirse dersler tek satırda birleşir (çoğa-bir).
       </Typography>
 
@@ -355,8 +359,8 @@ const BlockRow = memo(function BlockRow(props: BlockProps) {
         </Typography>
         <Box>
           {m && m.yalova.length > 0 && (
-            // Kesin/elle seçilen satır öneriyi izler; tahmini satır ancak komisyon tik atınca sayılır.
-            <Tooltip title={m.counted ? 'Eşleşme işaretli. Kaldırmak için tıklayın.' : 'Eşleşmeyi onaylamak için tıklayın.'}>
+            // Tik yalnızca komisyonun onayıyla konur; sisteme ait öneri onay yerine geçmez.
+            <Tooltip title={m.counted ? 'Eşleşme onaylı; sayılır ve Word\'e girer. Kaldırmak için tıklayın.' : 'Eşleşme onaysız; sayılmaz ve Word\'e girmez. Onaylamak için tıklayın.'}>
               <Checkbox size="small" color="success" checked={m.counted} disabled={disabled}
                 icon={<RadioButtonUnchecked fontSize="small" />} checkedIcon={<CheckCircle fontSize="small" />}
                 onChange={(e) => onUpdate(m.key, { counted: e.target.checked, countedTouched: true, guessed: false })}
@@ -404,7 +408,7 @@ const BlockRow = memo(function BlockRow(props: BlockProps) {
 type YalovaOption = YalovaCourse & { suggestionRank?: number }
 function YalovaCell({ block, r, planCourses, used, disabled, ownerName, isNoContent, onPick, onChangeYalova }: BlockProps) {
   const [editing, setEditing] = useState(false)
-  // Boş aramada öneriler ve tam plan görünür; yazınca mevcut kod/ad araması kullanılır.
+  // Tam plan yarıyıl sırasıyla görünür; kod/ad araması aynı sırayı koruyarak süzer.
   const [typed, setTyped] = useState('')
   const m = block.match
   const value = m?.yalova ?? NO_YALOVA
@@ -412,19 +416,23 @@ function YalovaCell({ block, r, planCourses, used, disabled, ownerName, isNoCont
   const options = useMemo(() => {
     // Kapalı kutuların listesini hesaplamayız; uzun transkriptte yalnızca açılan hücre sıralanır.
     if (!editing) return []
-    // Çok dersli blokta her öğrenci dersinin adayları puana göre birleşir; aynı aday bir kez önerilir.
+    // Çok dersli blokta adaylar puanla birleşir; aynı ders öneri grubunda yalnız bir kez görünür.
     const ranked = block.sources.flatMap((s) => suggestCourses(s, planCourses, LIST_THRESHOLD))
       .sort((a, b) => b.score - a.score)
     const top = distinctCourses(ranked.map((s) => s.course)).slice(0, 3)
     return [...top.map((c, i) => ({ ...c, suggestionRank: i + 1 })),
-      ...planCourses.map((c) => ({ ...c, suggestionRank: 0 }))]
+      ...orderBySemester(planCourses, block.sources[0]?.semester ?? '').map((c) => ({ ...c, suggestionRank: 0 }))]
   }, [editing, block.sources, planCourses])
 
   const chip = (c: YalovaCourse, extra: object = {}) => {
     const missing = m !== null && lacksContent(m, r?.basis, c)
     return (
-      <Chip size="small" label={label(c)} color={missing ? 'error' : 'default'} variant={missing ? 'outlined' : 'filled'}
-        icon={missing ? <NoContentMark /> : undefined} {...extra} />
+      <Tooltip title={m?.guessed ? 'İsme göre öneri — kontrol edip Eşleşme tikini koyun' : ''}>
+        <Chip size="small" label={label(c)} color={missing ? 'error' : 'default'}
+          variant={m?.guessed || missing ? 'outlined' : 'filled'}
+          sx={m?.guessed ? { borderStyle: 'dashed' } : undefined}
+          icon={missing ? <NoContentMark /> : undefined} {...extra} />
+      </Tooltip>
     )
   }
 
@@ -460,7 +468,7 @@ function YalovaCell({ block, r, planCourses, used, disabled, ownerName, isNoCont
       value={value}
       inputValue={typed}
       onInputChange={(_, text) => setTyped(text)}
-      // Kutuya tıklamak yeterlidir; öneri yoksa da tam plandan elle seçim yapılabilir.
+      // Kural 1 önerileri süzer; tam plandaki İngilizce dersler elle seçim için görünür kalır.
       open={editing && canEdit}
       disabled={!canEdit}
       onClose={(_, reason) => {
@@ -473,12 +481,16 @@ function YalovaCell({ block, r, planCourses, used, disabled, ownerName, isNoCont
       autoHighlight
       filterOptions={(options, state) => state.inputValue.trim()
         ? searchCourses(options.filter((c) => !c.suggestionRank), state.inputValue) : options}
-      groupBy={(c) => c.suggestionRank ? 'Önerilen' : 'Tüm plan dersleri'}
+      groupBy={(c) => {
+        if (c.suggestionRank) return 'Önerilen'
+        const semester = (c as PlanCourse).semester
+        return semester == null ? 'Diğer' : `${semester}. yarıyıl`
+      }}
       getOptionKey={(c) => `${courseKey(c)}|${c.suggestionRank}`}
       getOptionLabel={label}
       isOptionEqualToValue={(a, b) => courseKey(a) === courseKey(b)}
       onChange={(_, v) => {
-        // İlk elle seçim, tahminin yerine geçer; kesin/elle kurulmuş satırlarda bire-çok akışı sürer.
+        // İlk elle seçim tahminin yerine geçer; elle kurulmuş satırda bire-çok seçimi sürer.
         const added = v.filter((c) => !value.some((old) => courseKey(old) === courseKey(c)))
         if (m) onChangeYalova(m.key, m.guessed && added.length ? added : v)
         else if (v.length > 0) onPick(block.sources[0].key, v[v.length - 1])

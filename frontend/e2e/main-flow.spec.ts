@@ -35,17 +35,25 @@ test('yeni kayıt açılır, Word çıktısı alınır, kayıt iptal edilir', as
   await page.getByLabel('Geçiş türü').click()
   await page.getByRole('option').first().click()
 
-  // Öğrencinin bir dersi ve Yalova'daki karşılığı (plandaki ilk ders). Not 100'lük: varsayılan PT1 tablosu puan ister.
+  // İlgisiz ad ve kod öneri üretmez; bu akış elle seçimi sınar. Uygun aday varsa tahmin kutuya tiksiz yazılır.
+  // Önerilerin altındaki tam plan öğrenci yarıyılından başlar; arama önerileri gizler ve bu sırayı korur.
+  // Not 100'lük: varsayılan PT1 puan ister.
   await page.getByRole('button', { name: '+ Ders ekle' }).click()
-  await page.getByRole('textbox', { name: 'Kod', exact: true }).last().fill('FIZ101')
-  await page.getByRole('textbox', { name: 'Ders adı' }).last().fill('Fizik I')
+  await page.getByRole('textbox', { name: 'Kod', exact: true }).last().fill('E2E999')
+  await page.getByRole('textbox', { name: 'Ders adı' }).last().fill('Deneme Kaynak Dersi')
+  await page.getByRole('textbox', { name: 'Yarıyıl', exact: true }).last().fill('3')
+  await expect(page.getByRole('checkbox', { name: 'Eşleşme' })).toHaveCount(0)
   await page.getByRole('textbox', { name: 'Kredi', exact: true }).last().fill('4')
   await page.getByRole('textbox', { name: 'AKTS', exact: true }).last().fill('6')
   await page.getByRole('textbox', { name: 'Not', exact: true }).last().fill('85')
   await page.getByRole('button', { name: 'Yalova dersi seç' }).last().click()
   await page.getByPlaceholder('Kod ya da ad yazın').fill('B')
+  await expect(page.getByRole('listbox').getByText('Önerilen', { exact: true })).toHaveCount(0)
   await page.getByRole('option').first().click()
   await expect(page.getByRole('checkbox', { name: 'Eşleşme' })).toBeVisible()
+  // Ders seçimi onay değildir; Word'e girmesi için hoca ayrıca tikler.
+  await expect(page.getByRole('checkbox', { name: 'Eşleşme' })).not.toBeChecked()
+  await page.getByRole('checkbox', { name: 'Eşleşme' }).check()
 
   // Onay kutusu, kaydet ve Word'e aktar: .docx iner, kayıt kilitlenir.
   await page.getByRole('checkbox', { name: /Kontrol ettim/ }).check()

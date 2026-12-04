@@ -155,8 +155,9 @@ export const sourceNames = (sources: EditSource[]) =>
 
 /**
  * Kural 5b (Yalova dersi seçilirken): Yalova dersinin içeriği yok ve öğrencinin listesinde aynı adlı ders yok. Bu ders
- * içerikle karşılaştırılamaz; yanında kırmızı ünlem gösterilir. Puanlı tahminle kutuya gelebilir ama bu kabul
- * değildir, komisyon onayı gerekir. names: sourceNames sonucu.
+ * içerikle karşılaştırılamaz; yanında kırmızı ünlem gösterilir. Kutuya tahminle gelebilir veya elle seçilebilir;
+ * bu kabul değildir, komisyon onayı gerekir.
+ * names: sourceNames sonucu.
  */
 export const noContentNoName = (c: YalovaCourse, names: Set<string>) =>
   lines(c.content ?? '').length === 0 && !names.has(normalizeName(c.name))
@@ -165,7 +166,8 @@ export const noContentNoName = (c: YalovaCourse, names: Set<string>) =>
 export function newMatch(sourceKeys: number[], yalova: YalovaCourse[], contentOf: (key: number) => string): EditMatch {
   const base: EditMatch = {
     key: newKey(),
-    counted: true,
+    // Dersin seçilmesi onay değildir; Eşleşme tikini komisyon ayrıca koyar.
+    counted: false,
     countedTouched: false,
     incoming: sourceKeys.map((sourceKey) => ({ key: newKey(), sourceKey, content: contentOf(sourceKey) })),
     yalova: [],
@@ -194,11 +196,13 @@ export function autoMatches(sources: EditSource[], plan: YalovaCourse[], matches
 
   // Plan derslerinin sadeleştirilmiş adları bir kez hesaplanır (her öğrenci dersi için tekrar tekrar değil).
   const planInfo = plan.map((c) => ({ c, name: normalizeName(c.name), common: commonCourse(c.name) }))
+  // Kural 1 kutuyu kendiliğinden doldururken de geçerlidir; tam plandan elle seçim serbesttir.
+  const languageAllowed = (s: EditSource, c: YalovaCourse) => s.language !== 'TR' || c.language !== 'EN'
 
   // Kural 4: ad aynı.
   for (const s of free) {
     const name = normalizeName(s.name)
-    const y = planInfo.find((p) => !usedYalova.has(courseKey(p.c)) && p.name === name)
+    const y = planInfo.find((p) => !usedYalova.has(courseKey(p.c)) && languageAllowed(s, p.c) && p.name === name)
     if (y) take(s, y.c)
   }
   // Kural 3: Türk Dili / tarih, tür ve numara aynı.
@@ -207,7 +211,8 @@ export function autoMatches(sources: EditSource[], plan: YalovaCourse[], matches
     const sc = commonCourse(s.name)
     if (!sc || sc.number === null) continue
     const y = planInfo.find(
-      (p) => !usedYalova.has(courseKey(p.c)) && p.common?.kind === sc.kind && p.common.number === sc.number,
+      (p) => !usedYalova.has(courseKey(p.c)) && languageAllowed(s, p.c)
+        && p.common?.kind === sc.kind && p.common.number === sc.number,
     )
     if (y) take(s, y.c)
   }

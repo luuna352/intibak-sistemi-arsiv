@@ -886,10 +886,11 @@ Element'ler `getByRole`, `getByLabelText` ile bulunur (`getByTestId` son çare).
 | FE-C-08 | Form | "Kontrol ettim / Onaylıyorum" işaretlenmeden "Kaydet" pasif ya da uyarı | | ✅ düğmeler pasif, sunucu da reddediyor |
 | FE-C-09 | Form | Ders eklenip çıkarılınca toplam kredi ve sınıf **sayfa yenilemeden** güncellenir | İstek 1 ve 4 | ✅ `0ed3407` test sitesinde: BSM151 (4 kredi) satırında "Eşleşme" tiki işaretlenince üstteki panelde kredi 0 → 4 oldu, sayfa yenilenmedi. Birim testi: `PlacementPanel.test.tsx` |
 | FE-C-10 | Form | Yazarken her tuşta istek atılmaz (debounce); son yazılanın sonucu görünür (eski cevap yenisini ezmez) | `a81a292` "responsive while typing" düzeltmesinin regression testi | ⬜ |
-| FE-C-11 | MatchBoard | Plan ve ders gelince kesin kurallar, sonra puanlı öneriler kendiliğinden dolar; kilitli/Word kaydı değişmez | `MatchBoard.test`, `RecordFormPage.test`, `matchSuggest.test` |
+| FE-C-11 | MatchBoard | Önce kural 3/4, sonra 45 puanı geçen en iyi boş aday kutuya tiksiz yazılır. Tahmin kesik çerçevelidir; tiklenince tahmin işareti kalkar. İlk elle seçim tahminin yerine geçer; ad/kod/kredi/AKTS değişince eski tahmin silinir. Kural 1 kutuda ve önerilerde geçerlidir; kilitli/Word kaydı değişmez | `MatchBoard.test`, `RecordFormPage.test`, `sourceCourses.test`, `matchSuggest.test` |
 | FE-C-12 | MatchBoard | Elle boşaltılan veya seçilen ders, ad/not değişse de yeniden doldurulmaz | `MatchBoard.test` |
 | FE-C-13 | MatchBoard | Kural 5b: içeriksiz ve adı eşleşmeyen Yalova dersinin yanında kırmızı ünlem | ✅ `71cf44b` MatchBoard.test, test sitesinde listede ve seçilen dersin etiketinde |
-| FE-C-14 | MatchBoard | "Eşleşme" tiki kesin/elle seçilen satırda öneriyi izler; tahmin hoca tik atana kadar sayılmaz, kayıtlı karar korunur | 3.3 | `MatchBoard.test`, `RecordFormPage.test`, `records.test` |
+| FE-C-14 | MatchBoard | Kural 3/4, tahmin ve elle seçimle dolan yeni satır tiksiz gelir; tiki komisyon koyar. Olumlu öneri tik koyamaz; olumsuz öneri yalnız dokunulmamış tiki kaldırır, tahmine dokunmaz. Komisyonun tik kararı ve kayıtlı karar korunur | 3.3 | `MatchBoard.test`, `RecordFormPage.test`, `records.test`, `sourceCourses.test` |
+| FE-C-14a | MatchBoard | Çoğa-bir/bire-çok ders ekleme mevcut tiki korur; satır birleştirmede yalnız tüm satırlar tikliyse tik korunur, farklı kararlarda tiksiz olur | 3.3 | `matchRows.test` |
 | FE-C-15 | MatchBoard | Uyarı ve eksik bilgi farklı görünür (uyarı engellemez, eksik bilgi engeller) | ✅ `00d9204` MatchBoard.test |
 | FE-C-16 | Not tabloları | Kaydetmeden başka tabloya geçince "Değişiklikler kaybolacak" uyarısı | İstek 5 | ✅ (GT-17, GT-18); `f2ef1ce` menüden başka sayfaya, geri tuşu, Çıkış yap'ta da soruluyor (A9), bütün ekranlarda · `unsaved.test`, `GradeTablesPage.test`; test sitesinde: not tablosu, kayıt formu (boş formda sormuyor, kaydedince sormadan kaydın adresine geçiyor) |
 | FE-C-33 | Bütün ekranlar | Hata varken Kaydet / Güncelle'ye basınca hiçbir şey gönderilmez; üstte hataların listesi çıkar, maddeye basınca o kutuya gidilir | 0.5 | ✅ `170757a` · `ErrorSummary.test`, sayfa testleri; test sitesinde: aktif yıl "2026.5", yeni formda boş alanlar + eksi kredi (7 madde, tıklayınca kredi kutusuna gidildi, kayıt oluşmadı) |
@@ -929,7 +930,7 @@ verilir, sonra `npm run e2e`. GitHub CI'da çalışmaz (orada açık site yok). 
 |---|---|---|
 | E2E-01 | İlk kurulum: 4 rolün ilk girişi, şifre belirleme, görünen ad değiştirme | Her rol giriş yapabiliyor |
 | E2E-02 | Ayarlar: aktif yılı 2026 yap, 3 plan Excel'ini ve içerik DOCX'lerini yükle | Plan ekranında dersler ve konular var |
-| E2E-03 | **Ana akış:** yeni kayıt (geçerli sahte TC) → öğrencinin 10 dersini gir → kendiliğinden gelen önerileri incele → bir dersi elle içerikle eşleştir → onay → "Kaydet ve Word'e aktar" | Durum "Word'e aktarıldı", indirilen `.docx` var (içeriği Bölüm 11'deki test kontrol eder) | ✅ `main-flow.spec.ts`: bir ders, elle eşleştirme (10 ders kapsamı yok; güncellenen Playwright testi bu değişiklikte çalıştırılmadı) |
+| E2E-03 | **Ana akış:** yeni kayıt (geçerli sahte TC) → öğrencinin 10 dersini gir → kural 3/4 ile dolan dersleri ve kesik çerçeveli tahminleri incele → bir dersi elle içerikle eşleştir → onay → "Kaydet ve Word'e aktar" | Durum "Word'e aktarıldı", indirilen `.docx` var (içeriği Bölüm 11'deki test kontrol eder) | ✅ `main-flow.spec.ts`: bir ders, elle eşleştirme (10 ders kapsamı yok; güncellenen Playwright testi bu değişiklikte çalıştırılmadı) |
 | E2E-04 | E2E-03'teki kaydı aç, bir notu değiştir, kaydet | Durum "Değiştiriliyor", sınıf önerisi güncel |
 | E2E-05 | İptal → listede görünmez → "İptal edilenleri göster" → geri al | Eski durumuna döner | 🔶 `main-flow.spec.ts` iptal ve "İptal edilenleri göster"; geri al ekran testinde (`RecordFormPage.test`) |
 | E2E-06 | Transkript ve içerik belgesi yükle → "Belgede bul" | Karşı dersin içeriği kutuya gelir |
@@ -1088,8 +1089,8 @@ komisyon) birlikte yazılır. Biçim: **Given / When / Then**.
 **AC-05: Yalova dersi seçme (autocomplete)**
 - *Given* eşleştirme satırı açık
 - *When* Yalova dersi kutusuna `BSM3` yazılır
-- *Then* kutuya tıklanınca önce "Önerilen" altında sıralı ilk üç aday, sonra tam plan görünür. `BSM3` yazınca kod/ad araması listeyi daraltır.
-- **Kontrol:** `MatchBoard.test.tsx` sıralı önerileri, tam planı ve kod aramasını; `matchRows.test.ts` arama sırasını doğrular. Bu değişiklikte tarayıcı testi çalıştırılmadı.
+- *Then* kutuya tıklanınca en üstte "Önerilen" altında 20 puanı geçen en iyi üç aday numaralı görünür. Ardından tam plan, ilk öğrenci dersinin yarıyılı Nden başlayarak N, N+1 ... son, 1 ... N-1, yarıyılsız sırasıyla görünür. Aynı yarıyılda plan sırası korunur; boş/geçersiz öğrenci yarıyılında düz plan sırası kullanılır. Başlıklar "3. yarıyıl" ve "Diğer" biçimindedir. `BSM3` yazınca öneri grubu gizlenir; kod/ad araması yalnız tam planı aynı sırayı koruyarak daraltır. Türkçe öğrenci dersine İngilizce aday önerilmez; tam planda İngilizce dersler gizlenmez.
+- **Kontrol:** `MatchBoard.test.tsx` yarıyıl gruplarını, tam planı ve aramada sıranın korunmasını; `matchRows.test.ts` saf sıralama fonksiyonunu ve `ata`, `ATA`, `işl`, `İŞL`, `bsm2` aramalarını doğrular. Bu değişiklikte tarayıcı testi çalıştırılmadı.
 
 **AC-06: Not tablosu kapsama**
 - *Given* Ayarlar > Not tabloları, yeni tablo

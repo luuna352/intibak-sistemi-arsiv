@@ -67,6 +67,8 @@ describe('autoMatches', () => {
       [sources[0].key, 'FIZ101'],
       [sources[1].key, 'TDL101'],
     ])
+    // Kural 4 ve kural 3 dersi doldurur; sayılma onayı ayrıca verilir.
+    expect(result.map((m) => [m.counted, m.countedTouched])).toEqual([[false, false], [false, false]])
   })
 
   it('zaten bir satırda olan dersleri tekrar eşleştirmez', () => {

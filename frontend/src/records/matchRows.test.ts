@@ -5,6 +5,7 @@ import {
   changeYalova,
   detachSource,
   distinctCourses,
+  orderBySemester,
   notInPlan,
   pickForSource,
   searchCourses,
@@ -46,6 +47,7 @@ describe('pickForSource', () => {
     const next = pickForSource([], a.key, course('BSM101', 'Programlamaya Giriş', 'Döngüler'), () => 'Diziler')
     expect(next).toHaveLength(1)
     expect(next[0].incoming[0]).toMatchObject({ sourceKey: a.key, content: 'Diziler' })
+    expect(next[0]).toMatchObject({ counted: false, countedTouched: false })
     expect(next[0].yalovaTopics['BSM101|Programlamaya Giriş'].text).toBe('Döngüler')
   })
 
@@ -57,6 +59,13 @@ describe('pickForSource', () => {
     expect(next).toHaveLength(1)
     expect(next[0].incoming.map((c) => c.sourceKey)).toEqual([a.key, b.key])
     expect(next[0].yalova).toHaveLength(1)
+    expect(next[0].counted).toBe(false)
+  })
+
+  it.each([true, false])('çoğa-bir ders eklenince mevcut counted=%s kararı korunur', (counted) => {
+    const y = course('Y1', 'Yalova 1')
+    const m = { ...newMatch([1], [y], noContent), counted, countedTouched: true }
+    expect(pickForSource([m], 2, y, noContent)[0]).toMatchObject({ counted, countedTouched: true })
   })
 })
 
@@ -87,6 +96,26 @@ describe('changeYalova', () => {
     const next = changeYalova([m], m.key, [course('Y1', 'Yalova 1'), course('Y2', 'Yalova 2')])
     expect(next).toHaveLength(1)
     expect(next[0].yalova).toHaveLength(2)
+    expect(next[0]).toMatchObject({ counted: false, countedTouched: false })
+  })
+
+  it.each([true, false])('bire-çok ekleme ve ders değiştirme mevcut counted=%s kararını korur', (counted) => {
+    const [y1, y2] = [course('Y1', 'Yalova 1'), course('Y2', 'Yalova 2')]
+    const m = { ...newMatch([1], [y1], noContent), counted, countedTouched: true }
+    for (const value of [[y1, y2], [y2]]) {
+      expect(changeYalova([m], m.key, value)[0]).toMatchObject({ counted, countedTouched: true })
+    }
+  })
+
+  it.each([
+    [false, false, false], [false, true, false], [true, false, false], [true, true, true],
+  ])('birleşmede %s ve %s tiklerinin sonucu %s olur', (first, second, counted) => {
+    const [y1, y2] = [course('Y1', 'Yalova 1'), course('Y2', 'Yalova 2')]
+    const m1 = { ...newMatch([1], [y1], noContent), counted: first, countedTouched: first }
+    const m2 = { ...newMatch([2], [y2], noContent), counted: second, countedTouched: true }
+    const next = changeYalova([m1, m2], m1.key, [y1, y2])
+    expect(next).toHaveLength(1)
+    expect(next[0]).toMatchObject({ counted, countedTouched: true })
   })
 })
 
@@ -131,9 +160,9 @@ describe('searchCourses (3.2, AC-05)', () => {
   ]
   const codes = (text: string) => searchCourses(plan, text).map((c) => c.code ?? c.name)
 
-  it('kutu boşken hiç ders dönmez (bütün liste dökülmez)', () => {
-    expect(codes('')).toEqual([])
-    expect(codes('   ')).toEqual([])
+  it('kutu boşken tam plan aynı sırayla döner', () => {
+    expect(searchCourses(plan, '')).toEqual(plan)
+    expect(searchCourses(plan, '   ')).toEqual(plan)
   })
 
   it('BSM3 yazınca sadece kodu BSM3 ile başlayan dersler gelir', () => {
@@ -152,9 +181,9 @@ describe('searchCourses (3.2, AC-05)', () => {
     expect(codes('robotige')).toEqual(['Robotiğe Giriş'])
   })
 
-  it('önce kodu uyanlar, sonra adı uyanlar gelir', () => {
-    const mixed = [course('VER201', 'Programlama'), course('BSM110', 'Veri Bilimi')]
-    expect(searchCourses(mixed, 'ver').map((c) => c.code)).toEqual(['VER201', 'BSM110'])
+  it('kod ve ad eşleşmeleri verilen sırayı değiştirmez', () => {
+    const mixed = [course('BSM110', 'Veri Bilimi'), course('VER201', 'Programlama')]
+    expect(searchCourses(mixed, 'ver').map((c) => c.code)).toEqual(['BSM110', 'VER201'])
   })
 })
 
@@ -163,5 +192,41 @@ describe('notInPlan', () => {
     const m = newMatch([1], [course('Y1', 'Yalova 1'), course('Y2', 'Yalova 2')], noContent)
     expect(notInPlan(m, [course('Y1', 'Yalova 1')]).map((c) => c.code)).toEqual(['Y2'])
     expect(notInPlan(m, [])).toEqual([])
+  })
+})
+
+describe('orderBySemester', () => {
+  const plan = [1, 2, 3, 4, 5, 6, 7, 8, null, 3, null].map((semester, index) => ({ semester, index }))
+
+  it('3. yarıyıldan sona ilerler, 1 ve 2ye döner; yarıyılsızlar en sonda kalır', () => {
+    const snapshot = structuredClone(plan)
+    const ordered = orderBySemester(plan, '3')
+    expect(ordered.map((c) => c.semester)).toEqual([3, 3, 4, 5, 6, 7, 8, 1, 2, null, null])
+    expect(plan).toEqual(snapshot)
+    expect(ordered).not.toBe(plan)
+  })
+
+  it.each(['', '   ', 'Güz', '3a', 'NaN', 'Infinity'])('%j yarıyılda düz plan sırası korunur', (semester) => {
+    expect(orderBySemester(plan, semester)).toEqual(plan)
+  })
+
+  it('aynı yarıyıldaki ve yarıyılsız derslerde plan sırasını korur', () => {
+    const ordered = orderBySemester(plan, '3')
+    expect(ordered.filter((c) => c.semester === 3).map((c) => c.index)).toEqual([2, 9])
+    expect(ordered.filter((c) => c.semester === null).map((c) => c.index)).toEqual([8, 10])
+  })
+})
+
+describe('searchCourses Türkçe arama', () => {
+  const plan = [
+    course('ATA101', 'Atatürk İlkeleri I'), course('BSM201', 'İşletim Sistemleri'),
+    course('İŞL101', 'Yönetim'), course('BSM202', 'Veri Yapıları'), course('YAZ101', 'Yazılım'),
+  ]
+  it.each([
+    ['ata', ['ATA101']], ['ATA', ['ATA101']],
+    ['işl', ['BSM201', 'İŞL101']], ['İŞL', ['BSM201', 'İŞL101']],
+    ['bsm2', ['BSM201', 'BSM202']], ['YAZILIM', ['YAZ101']], ['yazılım', ['YAZ101']],
+  ])('%s kod ve adda aranır, liste sırası korunur', (typed, expected) => {
+    expect(searchCourses(plan, typed).map((c) => c.code)).toEqual(expected)
   })
 })
