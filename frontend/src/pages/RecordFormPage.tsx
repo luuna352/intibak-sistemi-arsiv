@@ -13,9 +13,10 @@ import Typography from '@mui/material/Typography'
 import { keepIfSame, useAutoRefresh } from '../api/autoRefresh'
 import { useBusy } from '../api/busy'
 import { api, downloadPost } from '../api/client'
+import type { GradeRow } from '../grades/gradeTable'
 import GradeScaleTable from '../records/GradeScaleTable'
 import GradeTablePreview from '../records/GradeTablePreview'
-import { scaleToSend, toEditScale, type EditScale, type ScaleView } from '../records/gradeScale'
+import { hasScaleInput, scaleToSend, toEditScale, yalovaScaleRows, type EditScale, type ScaleView } from '../records/gradeScale'
 import MatchBoard from '../records/MatchBoard'
 import PlacementPanel from '../records/PlacementPanel'
 import RecordDocuments from '../records/RecordDocuments'
@@ -221,6 +222,23 @@ export default function RecordFormPage() {
   // Kaydet / Word / iptal / düzenlemeyi aç: biri sürerken ikincisi başlamaz (çift tıklama).
   const { busy, run } = useBusy()
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string; at?: 'actions' } | null>(null)
+  const fillYalovaScale = useCallback(() => run(async () => {
+    const pt1 = gradeTables.find((table) => table.code === 'PT1')
+    if (!pt1) {
+      setMessage({ type: 'error', text: 'PT1 not tablosu bulunamadı.' })
+      return
+    }
+
+    setMessage(null)
+    try {
+      const { rows } = await api<{ rows: GradeRow[] }>(`/api/grade-tables/${pt1.id}`)
+      const yalovaRows = yalovaScaleRows(rows)
+      // İstek sırasında tabloya gelen değerleri koru.
+      editScale((current) => current.some(hasScaleInput) ? current : yalovaRows)
+    } catch {
+      setMessage({ type: 'error', text: 'PT1 not tablosu yüklenemedi.' })
+    }
+  }), [editScale, gradeTables, run])
   // Kullanıcının bir kez girip çıktığı alanlar: boş alan, dokunulmadan kırmızı olmasın (yeni form temiz açılsın).
   const [touched, setTouched] = useState<Partial<Record<InfoField, boolean>>>({})
   // Kayıt açılınca ekranda kayıttaki (saklanan) sonuç durur; canlı hesap ancak komisyon bir şeyi değiştirince
@@ -829,7 +847,8 @@ export default function RecordFormPage() {
         {/* Öğrencinin not tablosu ile seçilen PT tablosu yan yana: kontrol için başka sayfaya gitmeye gerek kalmasın. */}
         <Box sx={{ display: 'flex', gap: 2, flexWrap: 'wrap', alignItems: 'flex-start', mb: 2 }}>
           <Box sx={{ flex: '1 1 420px', minWidth: 0 }}>
-            <GradeScaleTable rows={scale} onChange={editScale} grades={grades} disabled={readOnly} />
+            <GradeScaleTable rows={scale} onChange={editScale} onFillYalova={fillYalovaScale}
+              grades={grades} disabled={readOnly || busy} />
           </Box>
           <Box sx={{ flex: '1 1 420px', minWidth: 0 }}>
             <GradeTablePreview gradeTableId={gradeTableId} />

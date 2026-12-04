@@ -1,6 +1,8 @@
 // Öğrencinin geldiği üniversitenin not tablosu (harf -> puan aralığı, V16). Kayda aittir, transkriptten okunur.
 // Hesap backend'de: harf -> aralığın üst puanı (öğrenci lehine) -> seçilen PT tablosu -> Yalova harfi.
 
+import type { GradeRow } from '../grades/gradeTable'
+
 /** Backend'den gelen satır. */
 export type ScaleView = { letter: string; minScore: number | null; maxScore: number }
 
@@ -12,12 +14,26 @@ const newKey = () => `scale-${nextKey++}`
 
 export const emptyScaleRow = (): EditScale => ({ key: newKey(), letter: '', minScore: '', maxScore: '' })
 
-export const toEditScale = (s: ScaleView): EditScale => ({
-  key: newKey(),
+const formatScaleRow = (s: ScaleView, key: string): EditScale => ({
+  key,
   letter: s.letter,
   minScore: s.minScore === null ? '' : String(s.minScore),
   maxScore: String(s.maxScore),
 })
+
+export const toEditScale = (s: ScaleView): EditScale => formatScaleRow(s, newKey())
+
+// PT1'de puan aralığı olmayan özel notları atla.
+export function yalovaScaleRows(rows: GradeRow[]): EditScale[] {
+  return rows.flatMap(({ sourceMin, sourceMax, targetLetter }, i) =>
+    sourceMin === null || sourceMax === null
+      ? []
+      : [formatScaleRow({ letter: targetLetter, minScore: sourceMin, maxScore: sourceMax }, `yalova-scale-${i}`)],
+  )
+}
+
+export const hasScaleInput = (row: EditScale): boolean =>
+  row.letter.trim() !== '' || row.minScore.trim() !== '' || row.maxScore.trim() !== ''
 
 // "72,5" -> 72.5; boş ya da sayı değilse null.
 function numberOf(text: string): number | null {
@@ -31,7 +47,7 @@ function numberOf(text: string): number | null {
  */
 export function scaleToSend(rows: EditScale[]) {
   return rows
-    .filter((r) => r.letter.trim() !== '' || r.minScore.trim() !== '' || r.maxScore.trim() !== '')
+    .filter(hasScaleInput)
     .map((r) => ({ letter: r.letter.trim(), minScore: numberOf(r.minScore), maxScore: numberOf(r.maxScore) }))
 }
 
