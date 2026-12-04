@@ -295,8 +295,11 @@ Asıl veritabanında sadece okuma yapılır (karşılaştırma için `select`). 
 - Word içeriği kontrol edildi (kayıt 11): sınıfı sonradan 3'e çevrilen kayıtta eşleşmeler 2025-2026 planından, Word'ün
   yarıyıl / saat bilgisi kaydın planından (2022-2023) okunduğu için BSM227, KRY102, BSM228 satırlarında yarıyıl boş.
   Karar bekliyor. Word'ün görsel kontrolü (W-08) bilgisayarda Word / LibreOffice olmadığı için elle yapılacak.
-- BSM800 (2025-2026 planında 3. yarıyıl, "Mobil Uygulama Geliştirme", EN, içeriksiz) asıl sitedeki plandan geliyor;
-  ne olduğu kullanıcıya soruldu.
+- BSM800 (2025-2026 planında 3. yarıyıl, "Mobil Uygulama Geliştirme", EN, içeriksiz) asıl sitedeki plandan geliyordu;
+  nereden geldiği bilinmiyor, eski planlarda yok. Kullanıcının kararıyla test veritabanındaki plandan silindi
+  (159 → 158 ders, diğer satırlar aynı, hiçbir kayıt kullanmıyordu). **Asıl sitedeki planda hâlâ var; birleştirmeden
+  sonra Ayarlar > Ders Plan ve İçerikleri'nden silinecek.** Gerçek ders, 2025-2026'da kodsuz ve içeriksiz duran teknik
+  seçmeli "Mobil Uygulama Geliştirme"dir (2021 / 2022 planlarında BSM404 / BSM332, içerikli).
 - Uçtan uca test: `.claude\e2e-calistir.ps1` (git'e girmez) parolayı yerel dosyadan alıp Playwright'ı çalıştırır.
 
 ---
