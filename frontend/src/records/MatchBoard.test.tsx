@@ -7,7 +7,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import MatchBoard from './MatchBoard'
 import type { EditMatch, MatchView } from './records'
-import { emptySource, type EditSource, type PlanCourse } from './sourceCourses'
+import { emptySource, toEditSource, type EditSource, type PlanCourse } from './sourceCourses'
 
 const plan = (code: string, name: string, content: string | null = null): PlanCourse => ({
   code, name, credit: 3, ects: 5, language: 'TR', content, semester: 1, groupName: null, compulsory: true,
@@ -38,6 +38,58 @@ async function pick(cellIndex: number, typed: string, option: RegExp) {
 }
 
 describe('MatchBoard', () => {
+  it('yeni derste ad dili otomatik seçer; belirsiz ad mevcut dili korur', async () => {
+    render(<Board initial={[]} courses={[]} />)
+    await userEvent.click(screen.getByRole('button', { name: '+ Ders ekle' }))
+    const name = screen.getByRole('textbox', { name: 'Ders adı' })
+    const language = screen.getByRole('combobox')
+    expect(language).toHaveTextContent('TR')
+    // Transkriptten ad yapıştırmayı da kapsar; uzun ad için her harfte ayrı çizim beklenmez.
+    const user = userEvent.setup()
+    await user.click(name)
+    await user.paste('Object Oriented Programming')
+    expect(language).toHaveTextContent('EN')
+    await user.clear(name)
+    await user.paste('XYZ 101')
+    expect(language).toHaveTextContent('EN')
+    await user.clear(name)
+    await user.paste('Veri Yapıları')
+    expect(language).toHaveTextContent('TR')
+    expect(screen.queryByText(/Ders adı .* görünüyor; dil/)).not.toBeInTheDocument()
+  })
+
+  it('dil elle TR seçildikten sonra İngilizce ad değişse de TR kalır, ipucu gösterilir', async () => {
+    render(<Board initial={[emptySource()]} courses={[]} />)
+    const name = screen.getByRole('textbox', { name: 'Ders adı' })
+    await userEvent.type(name, 'Physics 1')
+    await userEvent.click(screen.getByRole('combobox'))
+    await userEvent.click(screen.getByRole('option', { name: 'TR' }))
+    await userEvent.clear(name)
+    await userEvent.type(name, 'Calculus 2')
+    expect(screen.getByRole('combobox')).toHaveTextContent('TR')
+    expect(screen.getByText('Ders adı İngilizce görünüyor; dil EN olmalı mı?')).toBeInTheDocument()
+    // Komisyon öneriye uyarsa veya ad belirsizleşirse artık farklı dil ipucu yoktur.
+    await userEvent.click(screen.getByRole('combobox'))
+    await userEvent.click(screen.getByRole('option', { name: 'EN' }))
+    expect(screen.queryByText(/Ders adı .* görünüyor; dil/)).not.toBeInTheDocument()
+    await userEvent.clear(name)
+    await userEvent.type(name, 'XYZ 101')
+    expect(screen.queryByText(/Ders adı .* görünüyor; dil/)).not.toBeInTheDocument()
+  })
+
+  it.each([
+    ['TR', 'Fizik 1', 'Physics 1', 'İngilizce', 'EN'],
+    ['EN', 'Physics 1', 'Fizik 1', 'Türkçe', 'TR'],
+  ] as const)('kayıtlı %s dili ad değişince korunur, farklı dil için ipucu çıkar', async (language, name, newName, hint, suggested) => {
+    const saved = toEditSource({ id: 1, code: null, name, semester: null, credit: 3, ects: 5, grade: 'AA', language })
+    render(<Board initial={[saved]} courses={[]} />)
+    expect(screen.queryByText(/Ders adı .* görünüyor; dil/)).not.toBeInTheDocument()
+    await userEvent.clear(screen.getByRole('textbox', { name: 'Ders adı' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Ders adı' }), newName)
+    expect(screen.getByRole('combobox')).toHaveTextContent(language)
+    expect(screen.getByText(`Ders adı ${hint} görünüyor; dil ${suggested} olmalı mı?`)).toBeInTheDocument()
+  })
+
   it('her öğrenci dersi bir satır; eşleşmeyenin sağ tarafı boş', () => {
     render(<Board initial={[source('Fizik I'), source('Algoritmalar')]} courses={[plan('FIZ101', 'Fizik I')]} />)
     expect(screen.getAllByLabelText('Ders adı')).toHaveLength(2)

@@ -12,6 +12,8 @@ import {
   sourceFieldId,
   sourceNames,
   sourceProblems,
+  toEditSource,
+  toSourceInput,
   type EditSource,
   type PlanCourse,
 } from './sourceCourses'
@@ -19,6 +21,17 @@ import {
 const source = (name: string, change: Partial<EditSource> = {}): EditSource => ({ ...emptySource(), name, ...change })
 const plan = (code: string, name: string, content: string | null = null): PlanCourse => ({
   code, name, credit: 3, ects: 5, language: 'TR', content, semester: 1, groupName: null, compulsory: true,
+})
+
+describe('ders dili kararı', () => {
+  it('yeni satır öneriye açıktır; kayıtlı dil korunur ve karar bayrağı backend’e gönderilmez', () => {
+    expect(emptySource().languageTouched).toBe(false)
+    const saved = { id: 12, code: 'PHY101', name: 'Physics 1', semester: '1', credit: 3, ects: 5,
+      grade: 'AA', language: 'TR' as const }
+    const edit = toEditSource(saved)
+    expect(edit).toMatchObject({ language: 'TR', languageTouched: true })
+    expect(toSourceInput(edit)).toEqual(saved)
+  })
 })
 
 describe('normalizeName', () => {

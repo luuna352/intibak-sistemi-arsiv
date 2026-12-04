@@ -39,6 +39,8 @@ export type EditSource = {
   ects: string
   grade: string
   language: Language
+  // Yalnızca formda tutulur: komisyonun seçtiği/kayıtlı dil, ad önerisiyle değiştirilmez.
+  languageTouched: boolean
 }
 
 // Plandaki Yalova dersi, ekranda gruplamak için yarıyılı ve seçmeli grubuyla (backend CurriculumService.Course).
@@ -54,6 +56,7 @@ export const emptySource = (): EditSource => ({
   ects: '',
   grade: '',
   language: 'TR',
+  languageTouched: false,
 })
 
 export const toEditSource = (s: SourceCourseView): EditSource => ({
@@ -66,6 +69,8 @@ export const toEditSource = (s: SourceCourseView): EditSource => ({
   ects: s.ects?.toString() ?? '',
   grade: s.grade ?? '',
   language: s.language,
+  // Kayıtlı dil komisyonun kararıdır (eşleştirmedeki countedTouched gibi).
+  languageTouched: true,
 })
 
 /** Tamamen boş ve hiçbir eşleştirmede kullanılmayan satır kayda gitmez (yeni eklenip doldurulmamış satır). */

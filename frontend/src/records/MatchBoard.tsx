@@ -21,6 +21,7 @@ import RadioButtonUnchecked from '@mui/icons-material/RadioButtonUnchecked'
 import ContentComparison from './ContentComparison'
 import NoContentMark from './NoContentMark'
 import { courseNumberError } from './courseNumber'
+import { guessLanguage } from './courseLanguage'
 import {
   buildBlocks,
   changeYalova,
@@ -122,7 +123,16 @@ function MatchBoard({ sources, onSourcesChange, matches, onMatchesChange, result
 
   const onField = useCallback(
     (key: number, field: keyof EditSource, value: string) =>
-      onSourcesChange((prev) => prev.map((s) => (s.key === key ? { ...s, [field]: value } : s))),
+      onSourcesChange((prev) => prev.map((s) => {
+        if (s.key !== key) return s
+        const updated = { ...s, [field]: value }
+        // Elle seçilen dil korunur; yeni derste komisyon dokunana kadar adın önerisi izlenir.
+        if (field === 'language') updated.languageTouched = true
+        if (field === 'name' && !s.languageTouched) {
+          updated.language = guessLanguage(value) ?? s.language
+        }
+        return updated
+      })),
     [onSourcesChange],
   )
   const onDelete = useCallback(
@@ -483,6 +493,7 @@ function SourceLine({ s, match, sections, canDetach, disabled, onField, onDelete
   })
   const creditError = courseNumberError(s.credit)
   const ectsError = courseNumberError(s.ects)
+  const suggestedLanguage = guessLanguage(s.name)
   // Dersin içeriği: eşleştirmede yazılmışsa o, yoksa öğrencinin içerik belgesinde dersin adıyla bulunan bölüm.
   const content = open
     ? (match?.incoming.find((c) => c.sourceKey === s.key && c.content.trim() !== '')?.content
@@ -519,6 +530,12 @@ function SourceLine({ s, match, sections, canDetach, disabled, onField, onDelete
           </IconButton>
         </Box>
       </Box>
+      {/* Ad ile komisyonun dili farklı görünüyorsa yalnızca ipucu verilir; kayıt engellenmez. */}
+      {s.languageTouched && suggestedLanguage !== null && suggestedLanguage !== s.language && (
+        <Typography variant="caption" color="warning.main" sx={{ display: 'block' }}>
+          Ders adı {suggestedLanguage === 'EN' ? 'İngilizce' : 'Türkçe'} görünüyor; dil {suggestedLanguage} olmalı mı?
+        </Typography>
+      )}
       {/* BL: önceki üniversitede notsuz geçirilmiş ders; gerçek harf önceki kaydın transkriptinden yazılır. */}
       {isBL(s.grade) && (
         <Typography variant="caption" color="error" sx={{ display: 'block' }}>

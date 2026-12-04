@@ -43,7 +43,10 @@ Kararlar:
 
 ## Uygulama ayrıntıları
 
-- **Dersin dili:** adından anlaşılır; formdaki "Dil" alanını (TR/EN) komisyon ada bakarak seçer.
+- **Dersin dili:** adından anlaşılır; sistem formdaki "Dil" alanı için ada bakarak TR/EN önerir. Yeni yazılan
+  derste ad girilince dil otomatik seçilir; dil belirlenemiyorsa mevcut seçim korunur. Elle değiştirilen ya da
+  kayıtta saklı dil otomatik değişmez; ad farklı dilde görünüyorsa satır altında uyarı yazısı çıkar. Bu uyarı
+  kaydı engellemez; komisyon dili her zaman değiştirebilir.
 - **"Ad aynı" nasıl anlaşılır:** büyük/küçük harf, baştaki ve sondaki boşluklar, birden fazla boşluk ve noktalama
   farkı yok sayılır (Türkçe harf kuralıyla: "İ" ile "i" aynı); sondaki I, II, III, IV ile 1, 2, 3, 4 aynı sayılır.
   Örnek: "Veri Yapıları" = "veri  yapıları", "Fizik I" = "Fizik 1". Kelime farkı aynı sayılmaz.
