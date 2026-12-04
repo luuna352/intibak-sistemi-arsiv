@@ -300,7 +300,13 @@ Asıl veritabanında sadece okuma yapılır (karşılaştırma için `select`). 
   (159 → 158 ders, diğer satırlar aynı, hiçbir kayıt kullanmıyordu). **Asıl sitedeki planda hâlâ var; birleştirmeden
   sonra Ayarlar > Ders Plan ve İçerikleri'nden silinecek.** Gerçek ders, 2025-2026'da kodsuz ve içeriksiz duran teknik
   seçmeli "Mobil Uygulama Geliştirme"dir (2021 / 2022 planlarında BSM404 / BSM332, içerikli).
+- 2025-2026 planı resmi öğretim planıyla (PDF) karşılaştırıldı: BSM800 silindikten sonra 1-7. yarıyıl kredi / AKTS
+  toplamları aynı (18/28, 21/32, 23/31, 23/29, 21/29, 20/31, 17/30); 8. yarıyıl ekranda 60 AKTS görünür çünkü iki İME
+  grubu (gidenler / gitmeyenler, her biri 13 kr / 30 AKTS) birlikte listelenir. Toplam 240 AKTS.
+- Kullanıcının kararıyla 2025-2026'daki kodsuz "Mobil Uygulama Geliştirme"ye BSM332'nin (eski planlarda aynı) içeriği
+  test veritabanında kopyalandı. **Asıl sitede de birleştirmeden sonra aynısı yapılacak.**
 - Uçtan uca test: `.claude\e2e-calistir.ps1` (git'e girmez) parolayı yerel dosyadan alıp Playwright'ı çalıştırır.
+  5 Aralık'ta çalıştırıldı: ana akış testi geçti (1/1).
 
 ---
 
