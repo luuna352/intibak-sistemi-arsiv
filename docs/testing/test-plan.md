@@ -787,30 +787,32 @@ MockMvc ile, Spring Security açık. Her uç nokta için en az şu 4 kontrol:
 
 1. **Giriş yoksa** → 401 (sadece `/api/auth/roles`, `/api/auth/csrf`, `/api/auth/login`, `/api/health` açık).
 2. **CSRF token'ı yoksa** (POST/PUT) → 403.
-3. **Olmayan id** → 404, gövde `ProblemDetail` ve Türkçe `detail`.
+3. **Olmayan id** → 404, gövde `ProblemDetail` ve Türkçe `detail`. Kayıt, plan, not tablosu ve kayıt türü örnekleri: `ApiContractTest.missingResourceReturnsTurkish404`.
 4. **Geçersiz gövde** → 400, Türkçe mesaj (500 değil, stack trace yok).
 
 | ID | Uç nokta | Ek kontroller | Durum |
 |---|---|---|---|
 | API-01 | `POST /api/auth/login` | Yanlış şifre 401; boş gövde 400; başarılıda session id değişir | ✅ kısmen (`AuthFlowTest`) |
-| API-02 | `GET /api/auth/me` | Girişte görünen ad döner (sağ üstte ad görünmeli) | ⬜ |
-| API-03 | `POST /api/auth/logout` | 204, sonra `/api/records` 401 | ⬜ |
-| API-04 | `GET /api/records` | Liste TC'yi **maskeli** döner | ⬜ |
-| API-05 | `POST /api/records/evaluate` | Yarım satırlar hata vermez (lenient), hiçbir şey kaydetmez | ⬜ |
-| API-06 | `POST /api/records` | `confirmed=false` → 400 | ⬜ |
-| API-07 | `PUT /api/records/{id}` | İptal edilmiş → 400 | ⬜ |
-| API-08 | `POST /api/records/{id}/cancel`, `/restore` | ST tablosu | ⬜ |
-| API-09 | `POST /api/records/{id}/word` | `Content-Type` DOCX, `Content-Disposition` UTF-8 dosya adı (Türkçe harfli ad), durum WORDE_AKTARILDI | ⬜ |
-| API-10 | `GET /api/records/{id}/exports/{exportId}/file` | **Başka kaydın** exportId'si → 404 | ⬜ |
-| API-11 | `PUT /api/records/{id}/documents/{kind}` | `kind=XYZ` → 400 | ⬜ |
-| API-12 | `GET /api/records/{id}/documents/{kind}/file` | Dosya yüklenen baytla birebir aynı | ⬜ |
+| API-02 | `GET /api/auth/me` | Girişte görünen ad döner (sağ üstte ad görünmeli) | ✅ SecurityTest.meReturnsRoleAndDisplayName |
+| API-03 | `POST /api/auth/logout` | 204, sonra `/api/records` 401 | ✅ SecurityTest.logoutInvalidatesTheSameSession |
+| API-04 | `GET /api/records` | Liste TC'yi **maskeli** döner | ✅ RecordApiTest.recordListAndStatusCountsHaveTheFieldNamesTheScreenReads |
+| API-05 | `POST /api/records/evaluate` | Yarım satırlar hata vermez (lenient), hiçbir şey kaydetmez | ✅ ApiContractTest.incompleteEvaluationDoesNotPersistRecords |
+| API-06 | `POST /api/records` | `confirmed=false` → 400 | ✅ ApiContractTest.unconfirmedRecordIsRejectedInTurkish |
+| API-07 | `PUT /api/records/{id}` | İptal edilmiş → 400 | ✅ ApiContractTest.cancelledRecordCannotBeUpdated |
+| API-08 | `POST /api/records/{id}/cancel`, `/restore` | ST tablosu | ✅ ApiContractTest.cancelHidesRecordAndRestoreReturnsPreviousStatus |
+| API-09 | `POST /api/records/{id}/word` | `Content-Type` DOCX, `Content-Disposition` UTF-8 dosya adı (Türkçe harfli ad), durum WORDE_AKTARILDI | ✅ RecordApiTest.wordIsDownloadedArchivedAndDownloadedAgainFromTheArchive |
+| API-10 | `GET /api/records/{id}/exports/{exportId}/file` | **Başka kaydın** exportId'si → 404 | ✅ RecordApiTest.wordIsDownloadedArchivedAndDownloadedAgainFromTheArchive |
+| API-11 | `PUT /api/records/{id}/documents/{kind}` | `kind=XYZ` → 400 | ✅ ApiContractTest.unknownDocumentKindIsBadRequest |
+| API-12 | `GET /api/records/{id}/documents/{kind}/file` | Dosya yüklenen baytla birebir aynı | ✅ RecordApiTest.transcriptIsUploadedAndDownloadedBackTheSame |
 | API-13 | `PUT /api/settings/active-year` | `startYear` yok → 400 "Yıl girilmelidir." | ✅ |
-| API-14 | `POST /api/plans/import` | Dosya yok → 400 | ⬜ |
-| API-15 | `GET /api/plans/resolve` | Aktif yıla göre doğru plan | ⬜ |
-| API-16 | `PUT /api/users/{role}/display-name` | `role=ADMIN` (enum'da yok) → 400 | ⬜ |
+| API-14 | `POST /api/plans/import` | Dosya yok → 400 | ✅ ApiContractTest.planImportWithoutFileIsBadRequest |
+| API-15 | `GET /api/plans/resolve` | Aktif yıla göre doğru plan | ✅ ApiContractTest.resolveUsesRequestedActiveYearAndNearestOlderPlan |
+| API-16 | `PUT /api/users/{role}/display-name` | `role=ADMIN` (enum'da yok) → 400 | ✅ SecurityTest.unknownRoleIsBadRequestWithoutInternalDetails |
 | API-17 | `POST /api/users/{role}/reset-password` | Kendi şifresini sıfırlayabiliyor mu? | ❓ | ⬜ |
-| API-18 | `GET /api/health` | Girişsiz 200; DB kapalıyken ne döner? | ⬜ |
+| API-18 | `GET /api/health` | Girişsiz 200; DB kapalıyken ne döner? | ✅ Girişsiz 200; veritabanı hatasında 500 ve Türkçe genel mesaj, iç ayrıntı yok (HealthControllerTest.returnsUpWithDatabaseVersion, HealthControllerTest.databaseFailureReturns500WithoutInternalDetails) |
 | API-19 | Bilinmeyen hata (ör. DB kapalı) | ❗ Genel `@ExceptionHandler(Exception.class)` yok; Spring'in varsayılan hata gövdesi döner. Stack trace dönmediğini test et | ✅ `733ec30` 500, Türkçe genel mesaj; iç ayrıntı ve yığın izi dönmez, sunucu günlüğüne yazılır · `ApiErrorsTest.unexpectedErrorHidesInternalDetails` |
+
+**Bölüm 7–8 çalıştırma notu (8 Aralık 2026):** bütün backend testleri Docker açıkken çalıştırıldı: 345 test, 0 hata, 2 test `@Disabled` (aşağıdaki iki bulgu, karar bekliyor). Word'de ad-soyad büyük harfe çevrildiği için SEC-08 / SEC-09 testi metni büyük harfle arar; metin bozulmadan kalır.
 
 ---
 
@@ -820,24 +822,24 @@ OWASP Web Security Testing Guide başlıklarına göre.
 
 | ID | Konu | Test | Beklenen | Durum |
 |---|---|---|---|---|
-| SEC-01 | Authentication | Bütün `/api/**` uç noktalarını girişsiz çağıran tek bir parameterized test | 401 (açık 4 uç nokta hariç) | ⬜ |
+| SEC-01 | Authentication | Bütün `/api/**` uç noktalarını girişsiz çağıran tek bir parameterized test | 401 (açık 4 uç nokta hariç) | ❗ Bulgu: girişsiz logout 401 yerine 204 (@Disabled test: SecurityTest.anonymousLogoutAlsoRequiresLogin). Controller kapsamı: SecurityTest.anonymousControllerEndpointsRequireLoginExceptFourPublicRoutes; envanter: SecurityTest.endpointInventoryMatchesAllControllerMappings |
 | SEC-02 | Brute force | Aynı role 100 yanlış şifre | ❗ Rate limiting / hesap kilidi yok; 100'ü de denenir | ❗ (README roadmap'te "rate limiting" var) |
 | SEC-03 | Şifre sıfırlama akışı | Sıfırlanan hesaba ilk giren kişi şifreyi belirler | Tasarım gereği; ama sıfırlandıktan sonra hesap sahibi değil başka biri girerse? | ❓ Riski raporda yaz |
 | SEC-04 | Session fixation | Giriş öncesi ve sonrası JSESSIONID farklı | ✅ (kontrol et) |
-| SEC-05 | Session cookie | `HttpOnly`, `SameSite=Lax`; canlıda `Secure` | ⬜ (`Secure` canlı ortam ayarı) |
+| SEC-05 | Session cookie | `HttpOnly`, `SameSite=Lax`; canlıda `Secure` | ✅ SecurityTest.sessionCookieIsHttpOnlyAndSameSiteLax (`Secure` canlı ortam ayarı) |
 | SEC-06 | CSRF | Token'sız POST 403; başka origin'den form POST'u 403 | ✅ kısmen |
-| SEC-07 | SQL injection | Arama kutusuna `' OR 1=1 --` | Normal metin olarak aranır (JPA parametreleri) | ⬜ |
-| SEC-08 | XSS | Ad-soyad `<img src=x onerror=alert(1)>` | Ekranda düz metin (React kaçırır); Word'de düz metin | ⬜ |
-| SEC-09 | Word şablon etiketi enjeksiyonu | Ad-soyad `{{tcNo}}` | Word'de `{{tcNo}}` yazısı aynen çıkar, TC ile değişmez | ⬜ (kod bunu engelliyor: `from = m.start() + value.length()`; regression testi yaz) |
-| SEC-10 | Dosya yükleme | UP-03, UP-04, UP-16, UP-19 | | ⬜ |
-| SEC-11 | Path traversal | Dosya adı `../../etc/passwd.pdf` | Sadece `passwd.pdf` saklanır (dosya DB'de, diske yazılmıyor) | ⬜ |
-| SEC-12 | Hata mesajı | 500 cevabında stack trace, SQL, sınıf adı yok | ⬜ |
-| SEC-13 | Bağımlılıklar | `mvnw dependency-check` (OWASP) ve `npm audit` | Kritik açık yok | ⬜ |
-| KVKK-01 | Liste | TC maskeli (`100•••••146`) | ⬜ |
-| KVKK-02 | Log | `show-sql=true` SQL'i yazar ama **parametre değerlerini yazmaz**; TC log'da görünmemeli. Log dosyasında TC ara | ⬜ |
-| KVKK-03 | Veritabanı portu | `compose.yaml`'da `127.0.0.1:5433`; dışarıdan bağlanılamaz | ⬜ |
-| KVKK-04 | Repo | `.env` ve gerçek transkript git'te yok: `git log --all -- .env` boş | ⬜ |
-| KVKK-05 | Dış servis | Hiçbir istek dışarı gitmiyor (tarayıcı Network sekmesinde sadece localhost) | ⬜ |
+| SEC-07 | SQL injection | Arama kutusuna `' OR 1=1 --` | Normal metin olarak aranır (JPA parametreleri) | ✅ ApiContractTest.sqlInjectionTextDoesNotMatchOtherRecords |
+| SEC-08 | XSS | Ad-soyad `<img src=x onerror=alert(1)>` | Ekranda düz metin (React kaçırır); Word'de düz metin | ✅ ApiContractTest.studentNameRemainsLiteralInApiAndWord (API ve Word; tarayıcı davranışı bu backend testinin kapsamında değil) |
+| SEC-09 | Word şablon etiketi enjeksiyonu | Ad-soyad `{{tcNo}}` | Word'de `{{tcNo}}` yazısı aynen çıkar, TC ile değişmez | ✅ ApiContractTest.studentNameRemainsLiteralInApiAndWord |
+| SEC-10 | Dosya yükleme | UP-03, UP-04, UP-16, UP-19 | | ❗ Bulgu: UP-16 kesik PDF 400 yerine 200 ile saklanıyor (@Disabled test: ApiContractTest.truncatedPdfUploadIsRejected). UP-03/04: ApiContractTest.mismatchedZipAndPdfUploadsAreRejected; düz metin: RecordApiTest.uploadWhoseContentDoesNotMatchItsExtensionIsRejected. UP-19 kapsam dışı, açık |
+| SEC-11 | Path traversal | Dosya adı `../../etc/passwd.pdf` | Sadece `passwd.pdf` saklanır (dosya DB'de, diske yazılmıyor) | ✅ ApiContractTest.uploadedFileNameCannotContainDirectoryTraversal |
+| SEC-12 | Hata mesajı | 500 cevabında stack trace, SQL, sınıf adı yok | ✅ SecurityTest.unknownRoleIsBadRequestWithoutInternalDetails (400), ApiContractTest.missingResourceReturnsTurkish404 (404), HealthControllerTest.databaseFailureReturns500WithoutInternalDetails (500) |
+| SEC-13 | Bağımlılıklar | `mvnw dependency-check` (OWASP) ve `npm audit` | Kritik açık yok | ✅ 8 Aralık: `npm audit --omit=dev` 0 açık (sitenin paketleri). Geliştirme araçlarında (ESLint altında `cross-spawn`, `minimatch`) 1 kritik + 1 düşük açık; siteye girmez, `npm audit fix` ile düzelir. Backend için OWASP dependency-check çalıştırılmadı (NVD indirmesi gerekir) |
+| KVKK-01 | Liste | TC maskeli (`100•••••146`) | ✅ RecordApiTest.recordListAndStatusCountsHaveTheFieldNamesTheScreenReads |
+| KVKK-02 | Log | `show-sql=true` SQL'i yazar ama **parametre değerlerini yazmaz**; TC log'da görünmemeli. Log dosyasında TC ara | ✅ ApiContractTest.creationAndListingDoNotLogFullTc |
+| KVKK-03 | Veritabanı portu | `compose.yaml`'da `127.0.0.1:5433`; dışarıdan bağlanılamaz | ✅ 8 Aralık: `compose.yaml` portu `127.0.0.1:5433:5432`; sadece bu bilgisayardan |
+| KVKK-04 | Repo | `.env` ve gerçek transkript git'te yok: `git log --all -- .env` boş | ✅ 8 Aralık: `git log --all -- .env` boş; git'te transkript, PDF ya da parola dosyası yok |
+| KVKK-05 | Dış servis | Hiçbir istek dışarı gitmiyor (tarayıcı Network sekmesinde sadece localhost) | ✅ 8 Aralık (kod taraması): ekran kodunda localhost dışında adres yok (font / CDN yok); backend'de dışarı istek atan istemci yok |
 
 `KVKK-04` komutunun açıklaması:
 

@@ -147,11 +147,13 @@ class RecordApiTest {
                 .andExpect(jsonPath("$.evaluation.placement.reason").isString());
     }
 
+    /** API-04, KVKK-01: listede maske bulunur; JSON'un hiçbir yerinde tam TC bulunmaz. */
     @Test
     void recordListAndStatusCountsHaveTheFieldNamesTheScreenReads() throws Exception {
         long id = createRecord("Liste Öğrenci");
 
         getAs("/api/records?q=Liste Öğrenci&includeCancelled=false").andExpect(status().isOk())
+                .andExpect(content().string(Matchers.not(Matchers.containsString("10000000146"))))
                 .andExpect(jsonPath("$[?(@.id == " + id + ")].tcMasked").value("100•••••146"))
                 .andExpect(jsonPath("$[?(@.id == " + id + ")].fullName").value("Liste Öğrenci"))
                 .andExpect(jsonPath("$[?(@.id == " + id + ")].transferTypeId").value(1))
@@ -168,6 +170,7 @@ class RecordApiTest {
                 .andExpect(jsonPath("$[0].count").isNumber());
     }
 
+    /** API-09, API-10: UTF-8 Word indirme, durum değişimi ve başka kaydın arşivine erişimin reddi. */
     @Test
     void wordIsDownloadedArchivedAndDownloadedAgainFromTheArchive() throws Exception {
         long id = createRecord("Şükrü Öğrenci");
@@ -182,7 +185,7 @@ class RecordApiTest {
                 // Türkçe harfli dosya adı UTF-8 ile yazılır.
                 .andExpect(header().string("Content-Disposition", Matchers.containsString("attachment")))
                 .andExpect(header().string("Content-Disposition",
-                        Matchers.containsString("UTF-8''Intibak%20-%20%C5%9E%C3%BCkr%C3%BC%20%C3%96%C4%9Frenci.docx")))
+                        Matchers.containsString("filename*=UTF-8''Intibak%20-%20%C5%9E%C3%BCkr%C3%BC%20%C3%96%C4%9Frenci.docx")))
                 .andReturn().getResponse().getContentAsByteArray();
         assertThat(new String(word, 0, 2, StandardCharsets.ISO_8859_1)).isEqualTo("PK");
 
@@ -205,7 +208,8 @@ class RecordApiTest {
         assertThat(archived).isEqualTo(word);
         // Arşivdeki dosya başka kaydın adresinden indirilemez.
         long other = createRecord("Başka Öğrenci");
-        getAs("/api/records/" + other + "/exports/" + exportId + "/file").andExpect(status().isNotFound());
+        getAs("/api/records/" + other + "/exports/" + exportId + "/file").andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.detail").value("Word çıktısı bulunamadı."));
     }
 
     @Test
@@ -219,6 +223,7 @@ class RecordApiTest {
                 .andExpect(jsonPath("$.detail", Matchers.containsString("İptal edilmiş")));
     }
 
+    /** API-12: indirilen belgenin baytları yüklenenle birebir aynı kalır. */
     @Test
     void transcriptIsUploadedAndDownloadedBackTheSame() throws Exception {
         long id = createRecord("Belge Öğrenci");
@@ -242,6 +247,7 @@ class RecordApiTest {
         assertThat(back).isEqualTo(pdf);
     }
 
+    /** SEC-10: PDF uzantılı düz metin reddedilir. */
     @Test
     void uploadWhoseContentDoesNotMatchItsExtensionIsRejected() throws Exception {
         long id = createRecord("Sahte Belge");
