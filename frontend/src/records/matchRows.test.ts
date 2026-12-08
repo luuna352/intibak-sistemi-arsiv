@@ -8,6 +8,7 @@ import {
   orderBySemester,
   notInPlan,
   pickForSource,
+  resultsByKey,
   searchCourses,
   withoutSource,
 } from './matchRows'
@@ -223,5 +224,17 @@ describe('searchCourses Türkçe arama', () => {
     ['bsm2', ['BSM201', 'BSM202']], ['YAZILIM', ['YAZ101']], ['yazılım', ['YAZ101']],
   ])('%s kod ve adda aranır, liste sırası korunur', (typed, expected) => {
     expect(searchCourses(plan, typed).map((c) => c.code)).toEqual(expected)
+  })
+})
+
+describe('resultsByKey (B-02)', () => {
+  it('sonuç satıra anahtarıyla bağlanır; araya eklenen satır eski sonucu almaz', () => {
+    // Hesap 1, 2, 3 anahtarlı satırlar için yapıldı; sonra 9 araya eklendi ve 2 silindi.
+    const matches = [{ key: 1 }, { key: 9 }, { key: 3 }]
+    expect(resultsByKey(matches, [1, 2, 3], ['AA', 'BB', 'CC'])).toEqual(['AA', undefined, 'CC'])
+  })
+
+  it('hesap yokken bütün satırlar boş', () => {
+    expect(resultsByKey([{ key: 1 }], [], [])).toEqual([undefined])
   })
 })

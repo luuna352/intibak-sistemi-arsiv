@@ -18,6 +18,7 @@ import GradeScaleTable from '../records/GradeScaleTable'
 import GradeTablePreview from '../records/GradeTablePreview'
 import { hasScaleInput, scaleProblems, scaleToSend, toEditScale, yalovaScaleRows, type EditScale, type ScaleView } from '../records/gradeScale'
 import MatchBoard from '../records/MatchBoard'
+import { resultsByKey } from '../records/matchRows'
 import PlacementPanel from '../records/PlacementPanel'
 import RecordDocuments from '../records/RecordDocuments'
 import RecordExports from '../records/RecordExports'
@@ -189,6 +190,8 @@ export default function RecordFormPage() {
   // Yeni kayıtta seçilen transkript/içerik dosyaları: "Kaydet" ile kayıt oluşunca yüklenir.
   const [pendingDocs, setPendingDocs] = useState<PendingDocuments>(EMPTY_PENDING)
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null)
+  // Hesabın hangi satırlar için yapıldığı (satır anahtarları, sonuçlarla aynı sırada).
+  const [evaluatedKeys, setEvaluatedKeys] = useState<number[]>([])
   // Seçilen sınıfın ders planı (aktif yıl kuralı + en yakın eski plan).
   const [resolution, setResolution] = useState<Resolution | null>(null)
   // Plan sorgusu başarısız olduysa "plan yok" değil "alınamadı" yazılır; "Tekrar dene" sayacı artırır.
@@ -380,6 +383,7 @@ export default function RecordFormPage() {
           // gösterilir, sonuç arkadan çizilir (sayfa takılmaz).
           startTransition(() => {
             setEvaluation(e)
+            setEvaluatedKeys(keys)
             // Ekranda artık şu anki tablolarla hesap var; "kayıttaki sonuç farklı" uyarısı geçerli değil.
             setOutdated(false)
             // Sistem yalnızca dokunulmamış tiki kaldırabilir; komisyonun ve kaydın kararı korunur.
@@ -468,6 +472,7 @@ export default function RecordFormPage() {
     setMatches(editMatches)
     setSources(editSources)
     setEvaluation(d.evaluation)
+    setEvaluatedKeys(editMatches.map((m) => m.key))
     setOutdated(d.resultOutdated)
     setRecalculated(false)
     // Canlı hesap bu değerlerle tetiklenmesin (yukarıdaki useEffect aynı sırayla karşılaştırır).
@@ -604,6 +609,11 @@ export default function RecordFormPage() {
   // İptal edilmiş ya da Word kilidindeki kayıtta alanlar değiştirilemez.
   const readOnly = cancelled || locked
   const placement = evaluation?.placement
+  // Sonuçlar satıra anahtarıyla bağlanır (B-02): hesap gelene kadar eski sonuç başka satırda görünmez.
+  const results = useMemo(
+    () => (evaluation ? resultsByKey(matches, evaluatedKeys, evaluation.matches) as Evaluation['matches'] : NO_RESULTS),
+    [evaluation, evaluatedKeys, matches],
+  )
   // S3: seçilen sınıf öneriden farklıysa kırmızı uyarı (kayıt engellenmez, karar komisyonun).
   const classWarningText = classWarning(chosen, placement)
   const suggestedChoice = placement ? `${placement.classLevel}-${placement.semester}` : null
@@ -882,7 +892,7 @@ export default function RecordFormPage() {
         )}
         {/* Word formu düzeninde: solda öğrencinin dersi, karşısında Yalova dersi (3.1). */}
         <MatchBoard sources={sources} onSourcesChange={editSources} matches={matches} onMatchesChange={editMatches}
-          onSuggest={setMatches} results={evaluation?.matches ?? NO_RESULTS} planCourses={planCourses} sections={sections}
+          onSuggest={setMatches} results={results} planCourses={planCourses} sections={sections}
           disabled={readOnly} suggestionsEnabled={record?.status !== 'WORDE_AKTARILDI' && (record?.unlocks.length ?? 0) === 0}
           countedCredit={placement?.countedCredit ?? null} />
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>

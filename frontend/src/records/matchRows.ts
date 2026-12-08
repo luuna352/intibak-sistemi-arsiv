@@ -185,3 +185,12 @@ export function orderBySemester<T extends { semester: number | null }>(plan: T[]
     group(a.semester) - group(b.semester) || (a.semester ?? 0) - (b.semester ?? 0),
   )
 }
+
+/**
+ * Hesap sonuçlarını satırlara sırayla değil satır anahtarıyla bağlar. Yeni hesap gelene kadar (yarım saniye + istek)
+ * satır eklenir, silinir ya da yer değiştirirse eski sonuç başka satırda görünmez; yeni satırın sonucu boş kalır.
+ */
+export function resultsByKey<R>(matches: { key: number }[], evaluatedKeys: number[], results: R[]): (R | undefined)[] {
+  const byKey = new Map(evaluatedKeys.map((k, i) => [k, results[i]]))
+  return matches.map((m) => byKey.get(m.key))
+}
