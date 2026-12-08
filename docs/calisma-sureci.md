@@ -9,7 +9,7 @@ kayıt eklenir; mümkünse kodla aynı commit'te. Ayrıntılı test sonuçları 
 `docs/roadmap.md`'de. `docs/durum-raporu.md` ve `docs/testing/test-raporu.md` sadece bir aşama bitince (haftada bir)
 güncellenir. Belgede yazan sayılar ve durumlar hafızadan değil, dosyadan ya da komut çıktısından okunarak yazılır.
 
-Son güncelleme: 2 Aralık 2026.
+Son güncelleme: 8 Aralık 2026.
 
 ---
 
@@ -23,9 +23,33 @@ Son güncelleme: 2 Aralık 2026.
 5. `docs/eslestirme-kurallari.md`: eşleştirme kuralları (kural 1–7).
 6. `git log --oneline -20` (dal: `feature/requirements-update`).
 
-### Şu anki durum (5 Aralık 2026)
-- **Dal:** `feature/requirements-update`; 5 Aralık'a kadarki commit'ler origin'e gönderildi. Asıl site
-  ile birleştirilmedi.
+### Şu anki durum (8 Aralık 2026)
+- **Dal:** `feature/requirements-update`; origin'e gönderilmemiş commit'ler var (`c7c7984`'ten `9573593`'e kadar 6
+  commit, push kullanıcı isteyince). Asıl site ile birleştirilmedi.
+- **8 Aralık: API ve güvenlik testleri** (`9573593`): `ApiContractTest` (gerçek veritabanı) ve `SecurityTest`; test
+  planı bölüm 7'de 18/19, bölüm 8'de 14/18 satır kapandı. Elle: KVKK-03/04/05 ve `npm audit` (sitenin paketlerinde
+  açık yok). Backend 345 test, 0 hata, 2 test `@Disabled` (aşağıdaki bulgular).
+- **Karar bekleyenler (hepsi kullanıcıyla birlikte verilecek):**
+  - Yeni bulgular: (1) yarım kalmış / bozuk PDF yüklenirken kabul ediliyor, hata ancak "Belgede bul"da çıkıyor
+    (öneri: yüklerken açıp kontrol etmek; test hazır: `ApiContractTest.truncatedPdfUploadIsRejected`); (2) girişsiz
+    "çıkış" isteği 401 yerine 204 dönüyor (zararsız; öneri: kabul edip testi silmek,
+    `SecurityTest.anonymousLogoutAlsoRequiresLogin`); (3) API-17: kullanıcı kendi rolünün şifresini sıfırlayabiliyor,
+    açık oturumu kapanmıyor; (4) geliştirme araçlarında `npm audit fix` (cross-spawn kritik, minimatch düşük; siteye
+    girmez) yapılsın mı.
+  - Hesap kuralları: S15 (sınıf hesabı), S1 (kredi oranı), öğrencinin not tablosu boşken harf notları (kayıt 12'de
+    kredi 0), S8 (YT, M, YZ, BZ), CB-06/07 (birleştirilen derslerde FF / DZ), PT1-05 (küsuratlı puan), tekrarlanan
+    ders (Calculus I).
+  - Eşleştirme: NM-06, NM-08…10 (ad karşılaştırma örnekleri), S9 / DP-09 (planda aynı kod iki kez).
+  - Word: kaydın planı eşleşmelerin geldiği plandan farklıysa yarıyıl boş kalıyor (kayıt 11), A17 (sayfa taşınca
+    başlık tekrarı).
+  - Diğer: ST-12 (iptal edilen kayıt), SEC-02 (yanlış şifre denemesi sınırsız), SEC-03 (sıfırlanan hesaba ilk giren
+    şifreyi belirler), SC-15 (not tablosunda çakışan aralıklar), küçük işler A5, A7, A12, A15.
+- **Kullanıcının yapacakları:** Word çıktısına gözle bakmak (W-08; bu bilgisayarda Word / LibreOffice yok).
+- **Asıl siteye geçişte (birleştirmeden sonra) elle yapılacaklar:** 2025-2026 planından BSM800'ü silmek; kodsuz
+  "Mobil Uygulama Geliştirme"ye BSM332'nin içeriğini kopyalamak.
+- **Test planında kalan büyük gruplar:** dosya yükleme sınırları (UP-*), kayıt durum geçişleri (ST-*), ekran testleri
+  (FE-C-*), E2E-01/02/04/06/09, performans (NF-01…06). Sayım 5 Aralık: 398 satırdan 294 ✅; 8 Aralık'ta API /
+  güvenlik satırları eklendi.
 - **5 Aralık eşleştirme kararları:** "Eşleşme" tiki her zaman hocanın, sistem hiçbir zaman tik koymaz (sadece
   kaldırabilir); sadece tikli satırlar sayılır ve Word'e girer. Kural 3/4 kutuyu doldurur; adı farklı derste isme göre
   öneri kesik çerçeveyle kutuya yazılır (kural 1 öneride de geçerli). Liste öğrencinin dersinin yarıyılından başlar.
@@ -60,8 +84,8 @@ Son güncelleme: 2 Aralık 2026.
   dersleri kaldırılınca dersler ayrı satırlara döner. (Yapıldı.)
 - **3.2 otomatik tamamlama:** (Yapıldı.) Kutu boşken bütün liste dökülmez. Kod başından arama (`BSM3` yazınca BSM3… dersleri) ve
   adla arama. Test planında AC-05.
-- **3.3 onay tiki:** (Yapıldı.) "Sayıldı mı?" yerine küçük bir tik. Varsayılan işaretli; komisyon dokunana kadar sistemin
-  "sayılmaz" önerisini izler, dokunduktan sonra sistem değiştirmez (FE-C-14).
+- **3.3 onay tiki:** (Yapıldı.) "Sayıldı mı?" yerine küçük bir tik. 5 Aralık'ta değişti: tik hiçbir zaman kendiliğinden
+  işaretlenmez, hoca koyar; sistem sadece kaldırabilir (FE-C-14).
 - **3.4 üstte sabit panel:** (Yapıldı.) Toplam kredi, önerilen sınıf ve gerekçesi; değerler sunucudan gelir, 30/60 ekranda yazılı
   olmaz.
 - **3.5 kredi kontrolü:** (Yapıldı.) Gelen derslerin toplam kredisi, eşleştiği Yalova derslerinin toplam kredisinin yarısından
@@ -373,6 +397,7 @@ Kararların tam listesi `docs/roadmap.md` "Cevaplanan sorular"dadır. Burada ger
 ## 7. Açık kalanlar ve sonraki işler
 
 - **Sıradaki adımlar:** 5.5'in kalanı (W-08 Word'e elle bakma).
+- **Karar bekleyenlerin tam listesi:** bu belgenin başındaki "Şu anki durum" (8 Aralık).
 - **Karar bekleyen testler:** `docs/testing/test-raporu.md` bölüm 5 (PT1-05, CB-06/07, NM-08…10, DP-09, ST-12, SEC-03).
 - **Cevap bekleyen sorular:** S1 (kredi oranı), S8 (BL, YT, M, YZ, BZ notları), S9 (aynı planda aynı kod), S15 (sınıf
   hesabı), S5 (kitap atıfları).
@@ -586,3 +611,5 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   kalmadı. Backend 259 test geçiyor (262 − 6 tekrar + 3 taşınan durum). Uygulama kodu değişmedi.
 - **2 Aralık 2026 (5.2 ve 5.3):** Kullanıcı DBeaver'ı kurup veritabanına bağlandı; 5.2 bitti. 5.3 (tezde "AI nerede,
   ne amaçla kullanıldı" bölümü) kullanıcının kararıyla kaldırıldı.
+- **8 Aralık 2026 (API ve güvenlik testleri):** Test planı bölüm 7 ve 8 için testler yazıldı (`9573593`); 2 bulgu
+  ve API-17 karar bekliyor ("Şu anki durum"). Bütün bekleyen kararlar ve yapılacaklar "Şu anki durum"da tek listede.
