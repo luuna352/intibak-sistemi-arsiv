@@ -484,7 +484,9 @@ public class RecordService {
             plan = plans.findById(in.planId())
                     .orElseThrow(() -> new BadRequestException("Seçilen ders planı bulunamadı."));
         }
-        PlanCourseIndex planIndex = plan == null ? PlanCourseIndex.empty() : PlanCourseIndex.of(plan.getCourses());
+        PlanCourseIndex planIndex = PlanCourseIndex.withOtherPlans(
+                plan == null ? PlanCourseIndex.empty() : PlanCourseIndex.of(plan.getCourses()), plans,
+                plan == null ? null : plan.getId());
         checkPlacement(in.placementClassLevel(), in.placementSemester());
         Integer year = in.academicStartYear();
         if (year != null && (year < ActiveYearService.MIN_YEAR || year > ActiveYearService.MAX_YEAR)) {

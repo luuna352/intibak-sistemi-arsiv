@@ -1,16 +1,23 @@
 package tr.edu.yalova.intibak.record;
 
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
+import java.util.function.Supplier;
 
+import tr.edu.yalova.intibak.curriculum.CurriculumPlan;
+import tr.edu.yalova.intibak.curriculum.CurriculumPlanRepository;
 import tr.edu.yalova.intibak.curriculum.PlanCourse;
 
 /**
  * Ders planındaki Yalova derslerini arama indeksi (V27 anlık görüntü ve eski kayıt yedeği).
  * Önce tam (kod, ad) eşleşmesi aranır; sonra BSM4XX/ÜSDXXX gibi XX yer tutucu olmayan kodla, en son adla aranır.
  * Böylece aynı planda birden çok BSM4XX seçmeli yer tutucusu varken yanlış dersin yarıyıl/saati alınmaz.
+ * Ders kaydın planında yoksa (ör. sınıf sonradan değişti, eşleşme başka yılın planından seçildi) diğer planlara
+ * en yeni yıldan eskiye doğru bakılır (A-14); diğer planlar ancak gerektiğinde yüklenir.
  */
 final class PlanCourseIndex {
 
@@ -22,6 +29,8 @@ final class PlanCourseIndex {
     private final Map<CodeName, PlanCourse> byCodeAndName = new HashMap<>();
     private final Map<String, PlanCourse> byCode = new HashMap<>();
     private final Map<String, PlanCourse> byName = new HashMap<>();
+    private Supplier<PlanCourseIndex> fallback;
+    private PlanCourseIndex fallbackIndex;
 
     private PlanCourseIndex(List<PlanCourse> courses) {
         for (PlanCourse pc : courses) {
@@ -44,10 +53,41 @@ final class PlanCourseIndex {
     }
 
     static PlanCourseIndex of(List<PlanCourse> courses) {
-        return courses == null || courses.isEmpty() ? empty() : new PlanCourseIndex(courses);
+        return new PlanCourseIndex(courses == null ? List.of() : courses);
+    }
+
+    /** Bu planda bulunamayan ders için diğer planlar (en yeni yıl önce). Planlar ilk gerektiğinde okunur. */
+    static PlanCourseIndex withOtherPlans(PlanCourseIndex own, CurriculumPlanRepository plans, Long ownPlanId) {
+        own.fallback = () -> {
+            List<CurriculumPlan> all = new ArrayList<>(plans.findAllByOrderByStartYearAsc());
+            PlanCourseIndex chain = empty();
+            // En eski plandan başlayıp her yeni planı öne koyar: sonuçta arama en yeni plandan başlar.
+            for (CurriculumPlan p : all) {
+                if (ownPlanId != null && Objects.equals(p.getId(), ownPlanId)) {
+                    continue;
+                }
+                PlanCourseIndex layer = of(p.getCourses());
+                PlanCourseIndex older = chain;
+                layer.fallback = () -> older;
+                chain = layer;
+            }
+            return chain;
+        };
+        return own;
     }
 
     PlanCourse find(String code, String name) {
+        PlanCourse here = findHere(code, name);
+        if (here != null || fallback == null) {
+            return here;
+        }
+        if (fallbackIndex == null) {
+            fallbackIndex = fallback.get();
+        }
+        return fallbackIndex.find(code, name);
+    }
+
+    private PlanCourse findHere(String code, String name) {
         String normCode = upper(code);
         String normName = upper(name);
         if (!normCode.isEmpty() && !normName.isEmpty()) {

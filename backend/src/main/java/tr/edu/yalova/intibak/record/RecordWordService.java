@@ -188,11 +188,12 @@ public class RecordWordService {
                 .flatMap(m -> m.yalova().stream())
                 .anyMatch(RecordWordService::isLegacyUnsnapshotted);
         PlanCourseIndex planIndex = PlanCourseIndex.empty();
-        if (needsPlanFallback && d.planId() != null) {
-            planIndex = PlanCourseIndex.of(Optional.ofNullable(d.planId())
+        if (needsPlanFallback) {
+            PlanCourseIndex own = PlanCourseIndex.of(Optional.ofNullable(d.planId())
                     .flatMap(plans::findById)
                     .map(CurriculumPlan::getCourses)
                     .orElse(List.of()));
+            planIndex = PlanCourseIndex.withOtherPlans(own, plans, d.planId());
         }
 
         List<WordFormExporter.Block> blocks = new ArrayList<>();

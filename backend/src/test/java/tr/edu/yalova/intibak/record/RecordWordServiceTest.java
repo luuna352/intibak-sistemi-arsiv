@@ -158,6 +158,34 @@ class RecordWordServiceTest {
     }
 
     /**
+     * A-14: eski (V27 öncesi) satırdaki ders kaydın planında yoksa (kayıt 11: kayıt 2022 planında, eşleşme 2025 planından)
+     * diğer planlara bakılır; birden çok planda varsa en yeni yılınki alınır.
+     */
+    @Test
+    void legacyRowMissingFromRecordPlanUsesNewestOtherPlan() {
+        CurriculumPlan own = new CurriculumPlan(2022, "x", NOW);
+        own.replaceCourses(List.of(new PlanCourse(0, 1, null, "FZK151", "Fizik 1", true, CourseLanguage.TR,
+                new BigDecimal("3"), new BigDecimal("2"), new BigDecimal("4"), new BigDecimal("5"))), "x", NOW);
+        CurriculumPlan older = new CurriculumPlan(2021, "x", NOW);
+        older.replaceCourses(List.of(new PlanCourse(0, 4, null, "BSM227", "Diferansiyel Denklemler", true,
+                CourseLanguage.TR, new BigDecimal("2"), new BigDecimal("0"), new BigDecimal("2"), new BigDecimal("3"))),
+                "x", NOW);
+        CurriculumPlan newest = new CurriculumPlan(2025, "x", NOW);
+        newest.replaceCourses(List.of(new PlanCourse(0, 3, null, "BSM227", "Diferansiyel Denklemler", true,
+                CourseLanguage.TR, new BigDecimal("4"), new BigDecimal("0"), new BigDecimal("4"), new BigDecimal("5"))),
+                "x", NOW);
+        when(plans.findById(7L)).thenReturn(Optional.of(own));
+        when(plans.findAllByOrderByStartYearAsc()).thenReturn(List.of(older, newest));
+
+        List<WordFormExporter.Block> blocks = service.blocks(detail(null, List.of(
+                match(true, List.of(course(null, "Diferansiyel Denklemler", "4", "BA", "3")),
+                        List.of(course("BSM227", "Diferansiyel Denklemler", "4", null, null)), YalovaGrade.BA))));
+
+        assertThat(blocks.get(0).right().get(0)).containsEntry("y_yariyil", "3").containsEntry("y_t", "4")
+                .containsEntry("y_u", "0");
+    }
+
+    /**
      * Ders plandan silinmiş ya da kodu/adı değişmişse: kod, ad, kredi, AKTS ve not kayıttan gelir; plandan okunan yarıyıl
      * ve T / U+L boş kalır (çıktı hata vermez). Kodu aynı kalıp adı değişen ders koduyla bulunur, kayıttaki ad yazılır.
      */

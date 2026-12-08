@@ -938,6 +938,35 @@ class RecordServiceTest {
                 .isInstanceOf(BadRequestException.class).hasMessageContaining("yarıyılı en fazla 20 karakter");
     }
 
+    /** A-14: Yalova dersi kaydın planında yoksa kaydederken yarıyıl ve saatler diğer plandan alınır. */
+    @Test
+    void snapshotFallsBackToOtherPlansWhenRecordPlanLacksTheCourse() {
+        CurriculumPlan own = new CurriculumPlan(2022, "x", NOW);
+        own.replaceCourses(List.of(new PlanCourse(0, 1, null, "FZK151", "Fizik 1", true, CourseLanguage.TR,
+                new BigDecimal("3"), new BigDecimal("2"), new BigDecimal("4"), new BigDecimal("5"))), "x", NOW);
+        CurriculumPlan other = new CurriculumPlan(2025, "x", NOW);
+        other.replaceCourses(List.of(new PlanCourse(0, 3, null, "BSM227", "Diferansiyel Denklemler", true,
+                CourseLanguage.TR, new BigDecimal("4"), new BigDecimal("0"), new BigDecimal("4"), new BigDecimal("5"))),
+                "x", NOW);
+        when(plans.findById(7L)).thenReturn(Optional.of(own));
+        when(plans.findAllByOrderByStartYearAsc()).thenReturn(List.of(other));
+        when(repository.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        RecordService.MatchInput match = new RecordService.MatchInput(false,
+                List.of(new RecordService.CourseInput("MAT201", "Differential Equations", new BigDecimal("4"), null,
+                        CourseLanguage.EN, "BA", null)),
+                List.of(new RecordService.CourseInput("BSM227", "Diferansiyel Denklemler", new BigDecimal("4"),
+                        new BigDecimal("5"), CourseLanguage.TR, null, null)));
+        RecordService.Detail created = service.create(new RecordService.Input(VALID_TC, "Ayşe Yılmaz", YATAY_ID,
+                "Ankara Üniversitesi", "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15), null, null, null, 7L,
+                List.of(match), null, null, true), "Üye 1");
+
+        RecordService.CourseView yalova = created.evaluation().matches().get(0).yalova().get(0);
+        assertThat(yalova.semester()).isEqualTo("3");
+        assertThat(yalova.theoryHours()).isEqualByComparingTo("4");
+        assertThat(yalova.practiceHours()).isEqualByComparingTo("0");
+    }
+
     /** V27: BSM4XX yer tutucu çakışması tam (kod, ad) eşleşmesiyle çözülür; seçmeli havuz dersi canlı planı sızdırmaz. */
     @Test
     void snapshotLookupHandlesBsm4xxPlaceholderCollisionsAndPreservesElectivePool() {
