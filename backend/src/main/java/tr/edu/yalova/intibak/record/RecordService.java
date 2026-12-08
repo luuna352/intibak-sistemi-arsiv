@@ -532,7 +532,8 @@ public class RecordService {
                 BigDecimal theoryHours = c.theoryHours();
                 BigDecimal practiceHours = c.practiceHours();
                 if (semester == null && theoryHours == null && practiceHours == null) {
-                    PlanCourse pc = planIndex.find(course.getCode(), course.getName());
+                    PlanCourse pc = planIndex.find(course.getCode(), course.getName(), course.getCredit(),
+                            course.getEcts());
                     if (pc != null) {
                         if (pc.getSemester() != null) {
                             semester = String.valueOf(pc.getSemester());

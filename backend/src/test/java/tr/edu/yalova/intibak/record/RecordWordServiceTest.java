@@ -170,9 +170,10 @@ class RecordWordServiceTest {
         older.replaceCourses(List.of(new PlanCourse(0, 4, null, "BSM227", "Diferansiyel Denklemler", true,
                 CourseLanguage.TR, new BigDecimal("2"), new BigDecimal("0"), new BigDecimal("2"), new BigDecimal("3"))),
                 "x", NOW);
+        // Satırdaki ders 4 kredi / 6 AKTS (course(...) yardımcısı); yalnızca 2025'teki birebir aynı.
         CurriculumPlan newest = new CurriculumPlan(2025, "x", NOW);
         newest.replaceCourses(List.of(new PlanCourse(0, 3, null, "BSM227", "Diferansiyel Denklemler", true,
-                CourseLanguage.TR, new BigDecimal("4"), new BigDecimal("0"), new BigDecimal("4"), new BigDecimal("5"))),
+                CourseLanguage.TR, new BigDecimal("4"), new BigDecimal("0"), new BigDecimal("4"), new BigDecimal("6"))),
                 "x", NOW);
         when(plans.findById(7L)).thenReturn(Optional.of(own));
         when(plans.findAllByOrderByStartYearAsc()).thenReturn(List.of(older, newest));
@@ -183,6 +184,25 @@ class RecordWordServiceTest {
 
         assertThat(blocks.get(0).right().get(0)).containsEntry("y_yariyil", "3").containsEntry("y_t", "4")
                 .containsEntry("y_u", "0");
+    }
+
+    /** A-14: diğer planlardaki ders kredisi ya da AKTS'si farklıysa alınmaz; yarıyıl ve saatler boş kalır. */
+    @Test
+    void otherPlanCourseWithDifferentCreditIsNotUsed() {
+        CurriculumPlan own = new CurriculumPlan(2022, "x", NOW);
+        CurriculumPlan other = new CurriculumPlan(2025, "x", NOW);
+        other.replaceCourses(List.of(new PlanCourse(0, 3, null, "BSM227", "Diferansiyel Denklemler", true,
+                CourseLanguage.TR, new BigDecimal("3"), new BigDecimal("0"), new BigDecimal("3"), new BigDecimal("6"))),
+                "x", NOW);
+        when(plans.findById(7L)).thenReturn(Optional.of(own));
+        when(plans.findAllByOrderByStartYearAsc()).thenReturn(List.of(other));
+
+        List<WordFormExporter.Block> blocks = service.blocks(detail(null, List.of(
+                match(true, List.of(course(null, "Diferansiyel Denklemler", "4", "BA", "3")),
+                        List.of(course("BSM227", "Diferansiyel Denklemler", "4", null, null)), YalovaGrade.BA))));
+
+        assertThat(blocks.get(0).right().get(0)).containsEntry("y_kredi", "4").containsEntry("y_yariyil", "")
+                .containsEntry("y_t", "").containsEntry("y_u", "");
     }
 
     /**

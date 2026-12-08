@@ -1,6 +1,8 @@
 package tr.edu.yalova.intibak.record;
 
+import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
@@ -17,7 +19,9 @@ import tr.edu.yalova.intibak.curriculum.PlanCourse;
  * Önce tam (kod, ad) eşleşmesi aranır; sonra BSM4XX/ÜSDXXX gibi XX yer tutucu olmayan kodla, en son adla aranır.
  * Böylece aynı planda birden çok BSM4XX seçmeli yer tutucusu varken yanlış dersin yarıyıl/saati alınmaz.
  * Ders kaydın planında yoksa (ör. sınıf sonradan değişti, eşleşme başka yılın planından seçildi) diğer planlara
- * en yeni yıldan eskiye doğru bakılır (A-14); diğer planlar ancak gerektiğinde yüklenir.
+ * en yeni yıldan eskiye doğru bakılır (A-14). Orada yalnızca kodu, adı, kredisi ve AKTS'si satırdakiyle birebir aynı
+ * ders kabul edilir; yoksa alanlar boş kalır ve komisyon elle yazar (yanlış yarıyıl basmaktan güvenli).
+ * Diğer planlar ancak gerektiğinde yüklenir.
  */
 final class PlanCourseIndex {
 
@@ -29,8 +33,8 @@ final class PlanCourseIndex {
     private final Map<CodeName, PlanCourse> byCodeAndName = new HashMap<>();
     private final Map<String, PlanCourse> byCode = new HashMap<>();
     private final Map<String, PlanCourse> byName = new HashMap<>();
-    private Supplier<PlanCourseIndex> fallback;
-    private PlanCourseIndex fallbackIndex;
+    private Supplier<List<PlanCourseIndex>> others;
+    private List<PlanCourseIndex> otherIndexes;
 
     private PlanCourseIndex(List<PlanCourse> courses) {
         for (PlanCourse pc : courses) {
@@ -58,33 +62,48 @@ final class PlanCourseIndex {
 
     /** Bu planda bulunamayan ders için diğer planlar (en yeni yıl önce). Planlar ilk gerektiğinde okunur. */
     static PlanCourseIndex withOtherPlans(PlanCourseIndex own, CurriculumPlanRepository plans, Long ownPlanId) {
-        own.fallback = () -> {
-            List<CurriculumPlan> all = new ArrayList<>(plans.findAllByOrderByStartYearAsc());
-            PlanCourseIndex chain = empty();
-            // En eski plandan başlayıp her yeni planı öne koyar: sonuçta arama en yeni plandan başlar.
-            for (CurriculumPlan p : all) {
-                if (ownPlanId != null && Objects.equals(p.getId(), ownPlanId)) {
-                    continue;
+        own.others = () -> {
+            List<PlanCourseIndex> layers = new ArrayList<>();
+            for (CurriculumPlan p : plans.findAllByOrderByStartYearAsc()) {
+                if (ownPlanId == null || !Objects.equals(p.getId(), ownPlanId)) {
+                    layers.add(of(p.getCourses()));
                 }
-                PlanCourseIndex layer = of(p.getCourses());
-                PlanCourseIndex older = chain;
-                layer.fallback = () -> older;
-                chain = layer;
             }
-            return chain;
+            Collections.reverse(layers);
+            return layers;
         };
         return own;
     }
 
-    PlanCourse find(String code, String name) {
+    /**
+     * Önce kaydın kendi planında (kod + ad, kod, ad sırasıyla); bulunamazsa diğer planlarda yalnızca kod, ad, kredi ve
+     * AKTS birebir aynıysa.
+     */
+    PlanCourse find(String code, String name, BigDecimal credit, BigDecimal ects) {
         PlanCourse here = findHere(code, name);
-        if (here != null || fallback == null) {
+        if (here != null || others == null) {
             return here;
         }
-        if (fallbackIndex == null) {
-            fallbackIndex = fallback.get();
+        if (otherIndexes == null) {
+            otherIndexes = others.get();
         }
-        return fallbackIndex.find(code, name);
+        for (PlanCourseIndex other : otherIndexes) {
+            PlanCourse pc = other.findExact(code, name);
+            if (pc != null && sameNumber(pc.getCredit(), credit) && sameNumber(pc.getEcts(), ects)) {
+                return pc;
+            }
+        }
+        return null;
+    }
+
+    private PlanCourse findExact(String code, String name) {
+        String normCode = upper(code);
+        String normName = upper(name);
+        return normCode.isEmpty() || normName.isEmpty() ? null : byCodeAndName.get(new CodeName(normCode, normName));
+    }
+
+    private static boolean sameNumber(BigDecimal a, BigDecimal b) {
+        return a == null ? b == null : b != null && a.compareTo(b) == 0;
     }
 
     private PlanCourse findHere(String code, String name) {

@@ -205,7 +205,7 @@ public class RecordWordService {
             String grade = m.grade() == null ? "" : m.grade().name();
             PlanCourseIndex index = planIndex;
             List<Map<String, String>> right = m.yalova().stream()
-                    .map(c -> yalova(c, grade, isLegacyUnsnapshotted(c) ? index.find(c.code(), c.name()) : null))
+                    .map(c -> yalova(c, grade, isLegacyUnsnapshotted(c) ? index.find(c.code(), c.name(), c.credit(), c.ects()) : null))
                     .toList();
             blocks.add(new WordFormExporter.Block(left, right));
         }
