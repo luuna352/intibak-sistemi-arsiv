@@ -86,10 +86,10 @@ kullanıcınındır.
 | B-06 | Ekli Türkçe kelime ve eksik eş anlamlı yüzünden öneri gelmiyor ("İstatistiğe", "Electronic") | Düzeltme (A-10'a bağlı) | İyi olur |
 | B-07 | Seçmeli havuzdaki dersin (Mobil Uygulama Geliştirme) Word'de Yalova yarıyılı boş | Düzeltme | Şart |
 | B-08 | Bilinen sınır: planın Excel'i yeniden yüklenince ekranda değiştirilen seçmeli türü sıfırlanır | Düzeltme / karar | İyi olur |
-| C-01 | UP-03…UP-19 (belge yükleme sınırları) | Eksik test | İyi olur |
+| ✅ C-01 (803c63f) | UP-03…UP-19 (belge yükleme sınırları) | Eksik test | İyi olur |
 | C-02 | ~~ST-01…ST-14~~ yazıldı (`RecordStateMachineTest`); sadece ST-12 kararı kaldı (A-16) | Bitti | — |
-| C-03 | LG-05, LG-06, CC-02 (giriş ve şifre testleri) | Eksik test | İyi olur |
-| C-04 | FE-C-03, 10, 22 (ekran testleri; 01, 02, 23 yazıldı) | Eksik test | İyi olur |
+| ✅ C-03 (803c63f) | LG-05, LG-06, CC-02 (giriş ve şifre testleri) | Eksik test | İyi olur |
+| ✅ C-04 (803c63f) | FE-C-03, 10, 22 (ekran testleri; 01, 02, 23 yazıldı) | Eksik test | İyi olur |
 | C-05 | E2E-01, 02, 04, 05, 06, 09 (uçtan uca testler) | Eksik test | İyi olur |
 | C-06 | NF-01…NF-06 (hız ve ölçek testleri), R10, B12 | Eksik test | İyi olur |
 | C-07 | PT1-14 / PT1-15 (A-06 kararından sonra; TC-14 ve LEN-10 yazıldı) | Eksik test | İyi olur |
