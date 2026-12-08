@@ -159,11 +159,13 @@ export default function RecordsPage() {
       )}
 
       <Paper sx={{ overflowX: 'auto', mb: 1 }}>
-        <Table size="small">
+        {/* B-04: 1440 px'te (sol menü 270 px) yana kaydırmadan sığsın: hücre kenar boşlukları daha dar, uzun
+            başlıklar ("Geldiği üniversite") iki satıra inebilir; düğmeler ve durum tek satırda kalır. */}
+        <Table size="small" sx={{ '& .MuiTableCell-root': { px: 1 } }}>
           <TableHead>
             <TableRow>
               {COLUMNS.map((c) => (
-                <TableCell key={c.key} sx={{ whiteSpace: 'nowrap' }}>
+                <TableCell key={c.key} sx={{ verticalAlign: 'bottom' }}>
                   <TableSortLabel
                     active={sort.key === c.key}
                     direction={sort.key === c.key && !sort.asc ? 'desc' : 'asc'}
@@ -192,7 +194,7 @@ export default function RecordsPage() {
                 <TableCell>{formatDate(r.createdAt)}</TableCell>
                 <TableCell>{r.updatedByName}</TableCell>
                 <TableCell>{formatDate(r.updatedAt)}</TableCell>
-                <TableCell>
+                <TableCell sx={{ whiteSpace: 'nowrap' }}>
                   <Tooltip title={statusMeaning[r.status]}>
                     <Chip size="small" label={r.statusLabel} color={statusColor[r.status]} />
                   </Tooltip>
