@@ -77,7 +77,7 @@ atıfları kitaplardan doğrulanıp eklenecek.
 | Backend | 31 test sınıfı | 423 test | Birim testleri (Mockito), `@WebMvcTest` / MockMvc API testleri ve gerçek PostgreSQL ile Testcontainers testleri |
 | Frontend | 44 test dosyası | 394 test | Vitest + Testing Library: yardımcı fonksiyonlar, component ve sayfa testleri |
 
-Bu belgedeki durum sayımı (9 Aralık 2026; tablo satırı sayısı, işaret açıklama tablosu dahil; bir satırda birden çok işaret olabilir): ✅ 364, ⬜ 22, ❓ 18, ⚠️ 7, ❗ 7.
+Bu belgedeki durum sayımı (9 Aralık 2026; tablo satırı sayısı, işaret açıklama tablosu dahil; bir satırda birden çok işaret olabilir): ✅ 378, ⬜ 6, ❓ 17, ⚠️ 7, ❗ 7.
 
 (Eski sayım, 28 Kasım: backend 14 sınıf / 91 test, frontend 11 dosya / 56 test.)
 
@@ -574,21 +574,21 @@ Test sitesinde (8081, test veritabanı) API ile ve ekranda denendi; denemeden so
 | UP-02 | Geçerli DOCX | Kabul | EP | ✅ |
 | UP-03 | `.pdf` uzantılı ama içi ZIP (`PK`) | 400 | EG | ✅ `ApiContractTest.mismatchedZipAndPdfUploadsAreRejected` (SEC-10) |
 | UP-04 | `.docx` uzantılı ama içi PDF | 400 | EG | ✅ `ApiContractTest.mismatchedZipAndPdfUploadsAreRejected` (SEC-10) |
-| UP-05 | `.PDF` (büyük harf uzantı) | Kabul | EG | ⬜ |
+| UP-05 | `.PDF` (büyük harf uzantı) | Kabul | EG | ✅ `RecordDocumentServiceTest`.onlyRealPdfOrDocxIsAccepted (`.PDF`, `.DOCX`) |
 | UP-06 | `.doc` | 400 "Farklı kaydet" mesajı | EP | ✅ (kontrol et) |
-| UP-07 | 0 bayt | 400 "Dosya boş" | BVA | ⬜ |
-| UP-08 | Tam 30 MB (31 457 280 bayt) | Kabul | BVA | ⬜ |
-| UP-09 | 30 MB + 1 bayt | 400 | BVA | ⬜ |
-| UP-10 | 31 MB üstü (istek sınırı) | 400 "en fazla 30 MB" (handler) | BVA | ⬜ |
+| UP-07 | 0 bayt | 400 "Dosya boş" | BVA | ✅ `RecordDocumentServiceTest`.fileSizeBoundariesAreEnforced ("Dosya boş.") |
+| UP-08 | Tam 30 MB (31 457 280 bayt) | Kabul | BVA | ✅ `RecordDocumentServiceTest`.fileSizeBoundariesAreEnforced |
+| UP-09 | 30 MB + 1 bayt | 400 | BVA | ✅ `RecordDocumentServiceTest`.fileSizeBoundariesAreEnforced |
+| UP-10 | 31 MB üstü (istek sınırı) | 400 "en fazla 30 MB" (handler) | BVA | 🟡 `RecordDocumentLimitsTest`: sınır aşılınca gelen istisna 400 "Dosya en fazla 30 MB olabilir." olur; gerçek sunucunun 31 MB kesmesi testte çalıştırılamıyor (MockMvc sınırı uygulamıyor) |
 | UP-11 | Dosya adı `C:\Users\x\transkript.pdf` | Ad `transkript.pdf` olarak saklanır | EG | ✅ (kontrol et) |
-| UP-12 | 300 karakterlik ad | Sondan 255 karakter, uzantı korunur | BVA | ⬜ |
+| UP-12 | 300 karakterlik ad | Sondan 255 karakter, uzantı korunur | BVA | ✅ `RecordDocumentServiceTest`.fileNameLosesFolderPathTraversalAndTruncatesSafely |
 | UP-13 | Türkçe ad `İçerik Belgesi Ğ.pdf` | İndirmede ad bozulmaz (UTF-8) | EG | 🟡 saklanan ad bozulmuyor: `RecordDocumentServiceTest.preservesTurkishCharactersInUploadedFileName`; indirme başlığındaki Türkçe ad yalnızca Word indirmesinde sınanıyor (`RecordApiTest`) |
 | UP-14 | Şifreli PDF | 400 "bozuk ya da şifreli" | EG | ✅ ApiContractTest.pdfThatCannotBeOpenedIsRejected (açılış şifreli PDF yüklenirken reddedilir) |
-| UP-15 | Taranmış (resim) PDF | 400 "Belgede yazı bulunamadı" | EP | ⬜ |
+| UP-15 | Taranmış (resim) PDF | 400 "Belgede yazı bulunamadı" | EP | ✅ farklı davranış: yüklemede kabul edilir, içerik okunurken (Belgede bul) "Belgede yazı bulunamadı" der · `RecordDocumentLimitsTest` |
 | UP-16 | Bozuk PDF (`%PDF` ile başlayıp sonu kesik) | 400, sunucu 500 vermez | EG | ✅ ApiContractTest.pdfThatCannotBeOpenedIsRejected (8 Aralık: PDF yüklenirken açılıp sayfası olduğu kontrol edilir) |
 | UP-17 | İptal edilmiş kayda yükleme | 400 | ST | ✅ (kontrol et) |
 | UP-18 | Aynı türden ikinci belge | Eskisinin yerine geçer (UNIQUE record_id, kind) | EP | ✅ `RecordDocumentServiceTest.uploadingSameKindReplacesExistingDocument` |
-| UP-19 | "Zip bomb" DOCX (çok küçük, açılınca GB'larca) | Sunucu belleği dolmamalı | EG (güvenlik) | ⬜ ❓ POI'nin `ZipSecureFile` sınırları varsayılan açık mı, test et |
+| UP-19 | "Zip bomb" DOCX (çok küçük, açılınca GB'larca) | Sunucu belleği dolmamalı | EG (güvenlik) | ✅ POI sıkıştırma oranı koruması açık: yükleme kabul eder, okuma temiz biçimde "Dosya okunamadı" der, bellek dolmaz · `RecordDocumentLimitsTest.zipBombDocxIsRejectedCleanlyWhenRead` |
 | UP-20 | Excel başlıkları yanlış sırada | 400 "şablon tanınmadı" | EP | ✅ (kontrol et) |
 | UP-21 | Excel'de kredi hücresinde `"üç"` | 400 "Excel 2. satır: Kredi sayı olmalı" | EP | ✅ birim testi (`textInNumberCellNamesTheCell`) |
 
@@ -633,8 +633,8 @@ döndürür.
 | LG-02 | Şifresi yok | 7 karakter | 400 | ✅ (kontrol et) |
 | LG-03 | Şifresi var | Doğru şifre | Giriş | ✅ |
 | LG-04 | Şifresi var | Yanlış şifre | 401 | ✅ |
-| LG-05 | Şifresi var | Başka üye "sıfırla" der | Şifre silinir, sonraki girişte yeni şifre belirlenir | ⬜ |
-| LG-06 | Şifresi yok | İki giriş aynı anda, farklı şifrelerle | Sadece biri şifreyi belirler, diğeri 401 alır | ⬜ (Bölüm 6.4) |
+| LG-05 | Şifresi var | Başka üye "sıfırla" der | Şifre silinir, sonraki girişte yeni şifre belirlenir | ✅ `PasswordRaceTest.resetClearsThePasswordAndTheNextLoginSetsTheNewOne` (gerçek veritabanı) |
+| LG-06 | Şifresi yok | İki giriş aynı anda, farklı şifrelerle | Sadece biri şifreyi belirler, diğeri 401 alır | ✅ `PasswordRaceTest.twoSimultaneousFirstLoginsSetOnlyOnePassword` (gerçek veritabanı, iki iş parçacığı) |
 
 ### 4.12 Kayıt türleri (`TransferTypeService`, Ayarlar > Kayıt Türleri)
 
@@ -775,7 +775,7 @@ Hedef: `MatchCalculator` ve `TcNo` için mutation score ≥ %85. `pitest-maven` 
 | ID | Senaryo | Şu anki davranış | Beklenen | Durum |
 |---|---|---|---|---|
 | CC-01 | Başkan ve Üye 1 aynı kaydı açar; ikisi de değiştirip "Kaydet"e basar | ❗ Kayıtta `@Version` yok. İkinci kaydeden, birincinin değişikliğini **sessizce siler** (lost update) | İkinci kaydeden "kayıt siz açtıktan sonra değişti, sayfayı yenileyin" uyarısı alır (409) | ✅ `4cf60ad` V23 ile kayda sürüm numarası (`@Version`). İkinci kaydeden 409 ve "siz açtıktan sonra … tarafından değiştirildi, değişiklikleriniz kaydedilmedi" uyarısı alır; birincinin değişikliği kalır. Test sitesinde iki oturumla ve ekrandan denendi · `RecordServiceTest.rejectsSaveWhenSomeoneElseChangedTheRecordMeanwhile` |
-| CC-02 | Şifresiz hesaba iki giriş aynı anda, farklı şifrelerle | `setPasswordIfEmpty` conditional UPDATE: sadece biri yazar | Biri giriş yapar, diğeri 401 | ⬜ |
+| CC-02 | Şifresiz hesaba iki giriş aynı anda, farklı şifrelerle | `setPasswordIfEmpty` conditional UPDATE: sadece biri yazar | Biri giriş yapar, diğeri 401 | ✅ `PasswordRaceTest.twoSimultaneousFirstLoginsSetOnlyOnePassword` |
 | CC-03 | Aynı kayda iki Word aynı anda | Sürüm numarası iki kez aynı hesaplanabilir → UNIQUE hatası → 500 | 409 ya da sürüm doğru artar | ✅ `4cf60ad` Word çıktısında kayıt satırı kilitlenir; ikinci çıktı birincinin bitmesini bekler. Test sitesinde aynı anda iki çıktı: ikisi de 200, sürümler 1 ve 2 |
 | CC-04 | Aktif yıl değişirken başka biri kayıt açar | Yeni kayıt hangi yılı alır? | Değişiklik anındaki aktif yıl | ✅ Yeni kayıt, kaydedildiği andaki aktif yılı sunucuda alır (formdan yıl gönderilmez) · `RecordServiceTest` yıl testi. Formda görünen yıl 4.2'den beri en geç 30 sn'de güncellenir |
 
@@ -891,7 +891,7 @@ Element'ler `getByRole`, `getByLabelText` ile bulunur (`getByTestId` son çare).
 | FE-C-07 | Form | Zorunlu alan yıldızları yok | İstek 1 | ✅ `9713705`; bütün alanlar zorunlu: boş TC, ad-soyad, üniversite, fakülte / bölüm, kayıt tarihi ya da geçiş türü Kaydet'te kırmızı olur, üstte özet çıkar (`a095487`); sunucu da reddeder (`d7af6c0`) |
 | FE-C-08 | Form | "Kontrol ettim / Onaylıyorum" işaretlenmeden "Kaydet" pasif ya da uyarı | | ✅ düğmeler pasif, sunucu da reddediyor |
 | FE-C-09 | Form | Ders eklenip çıkarılınca toplam kredi ve sınıf **sayfa yenilemeden** güncellenir | İstek 1 ve 4 | ✅ `0ed3407` test sitesinde: BSM151 (4 kredi) satırında "Eşleşme" tiki işaretlenince üstteki panelde kredi 0 → 4 oldu, sayfa yenilenmedi. Birim testi: `PlacementPanel.test.tsx` |
-| FE-C-10 | Form | Yazarken her tuşta istek atılmaz (debounce); son yazılanın sonucu görünür (eski cevap yenisini ezmez) | `a81a292` "responsive while typing" düzeltmesinin regression testi | ⬜ |
+| FE-C-10 | Form | Yazarken her tuşta istek atılmaz (debounce); son yazılanın sonucu görünür (eski cevap yenisini ezmez) | `a81a292` "responsive while typing" düzeltmesinin regression testi | ✅ `RecordFormPage.test.tsx` ("FE-C-10": hızlı yazmada tek istek; geç dönen eski cevap: "eski değerlendirme en son dönse de…") |
 | FE-C-11 | MatchBoard | Önce kural 3/4, sonra 45 puanı geçen en iyi boş aday kutuya tiksiz yazılır. Tahmin kesik çerçevelidir; tiklenince tahmin işareti kalkar. İlk elle seçim tahminin yerine geçer; ad/kod/kredi/AKTS değişince eski tahmin silinir. Kural 1 kutuda ve önerilerde geçerlidir; kilitli/Word kaydı değişmez | `MatchBoard.test`, `RecordFormPage.test`, `sourceCourses.test`, `matchSuggest.test` |
 | FE-C-12 | MatchBoard | Elle boşaltılan veya seçilen ders, ad/not değişse de yeniden doldurulmaz | `MatchBoard.test` |
 | FE-C-13 | MatchBoard | Kural 5b: içeriksiz ve adı eşleşmeyen Yalova dersinin yanında kırmızı ünlem | ✅ `71cf44b` MatchBoard.test, test sitesinde listede ve seçilen dersin etiketinde |
@@ -905,7 +905,7 @@ Element'ler `getByRole`, `getByLabelText` ile bulunur (`getByTestId` son çare).
 | FE-C-19 | Ders planları | 1. sınıf planına ders eklerken sadece 1–2. dönem seçilebilir | İstek 3 | ✅ (DP-05, DP-06) |
 | FE-C-20 | Ders planları | Aynı plan + aynı dönemde aynı kod: tablonun üstünde uyarı, Güncelle çalışır (S9 kararı) | İstek 3 | ✅ |
 | FE-C-21 | Aktif yıl | 2026 girilince "2026-2027" görünür; sınıf → başlama yılı → plan tablosu doğru | Ayrıntı: AY-09…AY-19 | ✅ |
-| FE-C-22 | Kayıt listesi | Başlığa tıklayınca sıralama, çift tıklayınca açma, iptal edilenler varsayılan gizli | | ⬜ |
+| FE-C-22 | Kayıt listesi | Başlığa tıklayınca sıralama, çift tıklayınca açma, iptal edilenler varsayılan gizli | ✅ `RecordsPage.test.tsx` (Ad-Soyad sıralama ve ters çevirme; "FE-C-22" çift tıklama ve iptal edilenler) |
 | FE-C-23 | Büyük kayıt | 200 dersli kayıt açılınca sayfa donmaz | `c4ddaf8` düzeltmesinin regression testi | ✅ `RecordFormPage.test.tsx` ("FE-C-23", 200 ders, zaman sınırı 30 sn) |
 | FE-C-25 | Üst çubuk | "İntibak Sistemi" yazısı ana sayfaya (İntibak Kayıtları) götürür | 4.1 | ✅ `dad528b` Layout.test; test sitesinde |
 | FE-C-26 | Sol menü | ☰ geniş ekranda menüyü gizler / gösterir, tercih sayfa yenilenince de kalır | 4.1 | ✅ `dad528b` Layout.test |

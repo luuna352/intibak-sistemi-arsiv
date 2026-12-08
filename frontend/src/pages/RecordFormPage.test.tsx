@@ -361,6 +361,25 @@ describe('RecordFormPage', () => {
     expect(screen.queryByText('Eski değerlendirme')).not.toBeInTheDocument()
   })
 
+  it('FE-C-10: hızlı yazarken her tuşta istek gitmez; beklemeden sonra tek değerlendirme son girdiyle gider', async () => {
+    const { calls } = renderForm('/yeni-form')
+    await waitFor(() => expect(screen.getByRole('combobox', { name: 'Geçiş türü' })).toBeEnabled())
+    await userEvent.click(screen.getByRole('combobox', { name: 'Geçiş türü' }))
+    await userEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /Yatay geçiş/ }))
+    await waitFor(() => expect(calls('/api/records/evaluate', 'POST')).toHaveLength(1), { timeout: 3000 })
+    // Başlangıç değerlendirmesi bitti; bundan sonrası yazma sırasında istek gitmediğini ölçer.
+    await new Promise((r) => setTimeout(r, 800))
+    const before = calls('/api/records/evaluate', 'POST').length
+    await userEvent.click(screen.getByRole('button', { name: '+ Ders ekle' }))
+    await userEvent.type(screen.getByRole('textbox', { name: 'Ders adı' }), 'Ders1')
+    expect(calls('/api/records/evaluate', 'POST')).toHaveLength(before)
+    await waitFor(() => expect(calls('/api/records/evaluate', 'POST').length).toBeGreaterThan(before), { timeout: 3000 })
+    await new Promise((r) => setTimeout(r, 800))
+    expect(calls('/api/records/evaluate', 'POST')).toHaveLength(before + 1)
+    const sent = JSON.parse(calls('/api/records/evaluate', 'POST').at(-1)![1].body as string)
+    expect(JSON.stringify(sent)).toContain('Ders1')
+  })
+
   it('kaydetme sonrası geç dönen değerlendirme kayıtlı sonucu ezmez', async () => {
     const pendingEvaluation = deferred<Response>()
     const saved = detail({ evaluation: evaluationWithReason('Kayıtlı sonuç') })
