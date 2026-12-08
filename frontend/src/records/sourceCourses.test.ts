@@ -35,10 +35,22 @@ describe('ders dili kararı', () => {
 })
 
 describe('normalizeName', () => {
-  it('büyük/küçük harf, noktalama ve sondaki Roma rakamı farkını yok sayar', () => {
+  it('büyük/küçük harf, noktalama ve sondaki I-X Roma rakamı farkını yok sayar', () => {
     expect(normalizeName('FİZİK - II')).toBe('fizik 2')
     expect(normalizeName('fizik 2')).toBe('fizik 2')
     expect(normalizeName('Fizik ii')).toBe('fizik 2')
+    expect(normalizeName('Fizik V')).toBe('fizik 5')
+    expect(normalizeName('Ders VI')).toBe('ders 6')
+    expect(normalizeName('Ders VII')).toBe('ders 7')
+    expect(normalizeName('Ders VIII')).toBe('ders 8')
+    expect(normalizeName('Ders IX')).toBe('ders 9')
+    expect(normalizeName('Ders X')).toBe('ders 10')
+  })
+
+  it('kelime içindeki Roma harflerini ya da baştaki tek harfleri bozmaz', () => {
+    expect(normalizeName('Unix')).toBe('unix')
+    expect(normalizeName('Devre')).toBe('devre')
+    expect(normalizeName('X Işınları')).toBe('x ışınları')
   })
 
   it('Türkçe ı ile i farklı harftir (backend de böyle karşılaştırır)', () => {

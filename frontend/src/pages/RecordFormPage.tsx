@@ -16,7 +16,7 @@ import { api, downloadPost } from '../api/client'
 import type { GradeRow } from '../grades/gradeTable'
 import GradeScaleTable from '../records/GradeScaleTable'
 import GradeTablePreview from '../records/GradeTablePreview'
-import { hasScaleInput, scaleToSend, toEditScale, yalovaScaleRows, type EditScale, type ScaleView } from '../records/gradeScale'
+import { hasScaleInput, scaleProblems, scaleToSend, toEditScale, yalovaScaleRows, type EditScale, type ScaleView } from '../records/gradeScale'
 import MatchBoard from '../records/MatchBoard'
 import PlacementPanel from '../records/PlacementPanel'
 import RecordDocuments from '../records/RecordDocuments'
@@ -506,6 +506,7 @@ export default function RecordFormPage() {
     ...(Object.keys(INFO_LABELS) as InfoField[])
       .filter((f) => infoErrors[f])
       .map((f) => ({ field: infoFieldId(f), text: `${INFO_LABELS[f]}: ${infoErrors[f]}` })),
+    ...scaleProblems(scale),
     ...sourceProblems(sources),
   ]
 
@@ -882,7 +883,7 @@ export default function RecordFormPage() {
         {/* Word formu düzeninde: solda öğrencinin dersi, karşısında Yalova dersi (3.1). */}
         <MatchBoard sources={sources} onSourcesChange={editSources} matches={matches} onMatchesChange={editMatches}
           results={evaluation?.matches ?? NO_RESULTS} planCourses={planCourses} sections={sections}
-          disabled={readOnly} suggestionsEnabled={record?.status !== 'WORDE_AKTARILDI'}
+          disabled={readOnly} suggestionsEnabled={record?.status !== 'WORDE_AKTARILDI' && (record?.unlocks.length ?? 0) === 0}
           countedCredit={placement?.countedCredit ?? null} />
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
           Notlar seçilen PT tablosuyla Yalova notuna çevrilir (öğrencinin not tablosu girildiyse önce harfin üst puanı
@@ -904,7 +905,7 @@ export default function RecordFormPage() {
             Word çıktıları
           </Typography>
           <RecordExports recordId={record.id} refreshKey={exportsKey}
-            changedSinceExport={record.status === 'DEGISTIRILIYOR'} />
+            changedSinceExport={record.status === 'DEGISTIRILIYOR'} disabled={readOnly} />
           {record.unlocks.length > 0 && (
             <Box sx={{ mt: 1 }}>
               <Typography variant="body2" sx={{ fontWeight: 500 }}>

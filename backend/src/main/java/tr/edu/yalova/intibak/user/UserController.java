@@ -4,7 +4,6 @@ import java.util.List;
 
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.Size;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,10 +27,12 @@ public class UserController {
         this.userService = userService;
     }
 
-    /** İstek gövdesi: {"displayName": "Dr. Öğr. Üyesi Ad SOYAD"}. Kurallar tutmazsa ApiExceptionHandler 400 döner. */
+    /**
+     * İstek gövdesi: {"displayName": "Dr. Öğr. Üyesi Ad SOYAD"}. Uzunluk sınırı (200) boşluklar sadeleştirildikten
+     * sonra UserService'te kontrol edilir; kurallar tutmazsa ApiExceptionHandler 400 döner.
+     */
     public record DisplayNameRequest(
             @NotBlank(message = "Görünen ad boş olamaz.")
-            @Size(max = 200, message = "Görünen ad en fazla 200 karakter olabilir.")
             String displayName) {
     }
 

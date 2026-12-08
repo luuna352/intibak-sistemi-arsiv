@@ -119,6 +119,95 @@ export function scoreSourceError(source: string): string | null {
 
 const rangeText = (min: number, max: number) => (min === max ? `${min} puan` : `${min}-${max} arası puanlar`)
 
+/** Tablo adı kuralı (GradeTableService.requireName ile aynı). */
+export function tableNameError(name: string): string | null {
+  const trimmed = name.trim()
+  if (!trimmed) return 'Tablo adı boş olamaz.'
+  if (trimmed.length > 200) return 'Tablo adı en fazla 200 karakter olabilir.'
+  return null
+}
+
+// "Harf ve sayı" tablosundaki isteğe bağlı tek sayı: "3.70", "3,70", "4".
+const SINGLE_NUMBER = /^\d+(?:[.,]\d+)?$/
+
+/** "Harf ve sayı" tablosunun sayı kutusu için anında uyarı; boş kutu isteğe bağlıdır (null). */
+export function letterNumberError(number: string): string | null {
+  const trimmed = number.trim()
+  if (!trimmed) return null
+  if (!SINGLE_NUMBER.test(trimmed)) return 'Geçerli bir sayı olmalı (örn. 3.70)'
+  const value = Number(trimmed.replace(',', '.'))
+  if (value < 0 || value > 100) return '0-100 arasında olmalı'
+  return null
+}
+
+export type RowValidation = {
+  sourceImmediate: string | null
+  sourceRequired: string | null
+  numberImmediate: string | null
+  targetRequired: string | null
+}
+
+/**
+ * Tüm not sistemleri için satır kuralları (GradeTableService.validate ile aynı).
+ * *Immediate alanları yazarken anında gösterilir; *Required alanları kaydetme denemesinde (ErrorSummary ile) görünür.
+ */
+export function validateRows(system: GradeSystem, rows: EditRow[]): RowValidation[] {
+  const seenLetters = new Set<string>()
+  const seenNumbers = new Set<number>()
+  return rows.map((r) => {
+    const trimmed = r.source.trim()
+    let sourceImmediate: string | null = null
+    let sourceRequired: string | null = null
+    let numberImmediate: string | null = null
+    const targetRequired = r.targetLetter ? null : 'Yalova harf notu seçilmeli.'
+
+    if (system === 'SCORE') {
+      if (!trimmed) {
+        sourceRequired = 'Karşı üniversite harf notu ya da puan aralığı girilmeli.'
+      } else if (/\d/.test(r.source)) {
+        sourceImmediate = scoreSourceError(r.source)
+      } else if (trimmed.length > 10) {
+        sourceImmediate = 'Harf notu en fazla 10 karakter olabilir.'
+      } else {
+        const key = trimmed.toLocaleUpperCase('tr')
+        if (seenLetters.has(key)) {
+          sourceImmediate = `"${trimmed}" harf notu tabloda birden fazla kez var.`
+        } else {
+          seenLetters.add(key)
+        }
+      }
+    } else {
+      if (!trimmed) {
+        sourceRequired = 'Karşı üniversitenin harf notu girilmeli.'
+      } else if (trimmed.length > 10) {
+        sourceImmediate = 'Harf notu en fazla 10 karakter olabilir.'
+      } else {
+        const key = trimmed.toLocaleUpperCase('tr')
+        if (seenLetters.has(key)) {
+          sourceImmediate = `"${trimmed}" harf notu tabloda birden fazla kez var.`
+        } else {
+          seenLetters.add(key)
+        }
+      }
+      if (system === 'LETTER_NUMBER') {
+        const numErr = letterNumberError(r.number)
+        if (numErr) {
+          numberImmediate = numErr
+        } else if (r.number.trim() !== '') {
+          const numVal = Number(r.number.trim().replace(',', '.'))
+          if (seenNumbers.has(numVal)) {
+            numberImmediate = 'Bu sayı başka bir satırda da var.'
+          } else {
+            seenNumbers.add(numVal)
+          }
+        }
+      }
+    }
+
+    return { sourceImmediate, sourceRequired, numberImmediate, targetRequired }
+  })
+}
+
 /**
  * 100'lük tablonun bütünü için uyarı: aralıklar üst üste binmemeli ve 0-100 arasını boşluksuz kapsamalı.
  * Hatalı satır varken null döner; o satırın kendi uyarısı yeterli.

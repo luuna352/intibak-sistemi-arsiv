@@ -112,16 +112,25 @@ export function sourceProblems(sources: EditSource[]): Problem[] {
   )
 }
 
-// Sondaki Roma rakamı sayıya çevrilir ("Fizik II" = "Fizik 2"); backend MatchCalculator.ROMAN ile aynı. Türkçe küçük
-// harfte "I" -> "ı" olduğu için iki yazım da var.
+// Sondaki Roma rakamı (I-X) sayıya çevrilir ("Fizik II" = "Fizik 2", "Fizik V" = "Fizik 5"); backend
+// MatchCalculator.ROMAN ile aynı. Türkçe küçük harfte "I" -> "ı" olduğu için iki yazım da var.
 const ROMAN: Record<string, string> = {
-  i: '1', ı: '1', ii: '2', ıı: '2', iii: '3', ııı: '3', iv: '4', ıv: '4',
+  i: '1', ı: '1',
+  ii: '2', ıı: '2',
+  iii: '3', ııı: '3',
+  iv: '4', ıv: '4',
+  v: '5',
+  vi: '6', vı: '6',
+  vii: '7', vıı: '7',
+  viii: '8', vııı: '8',
+  ix: '9', ıx: '9',
+  x: '10',
 }
 
 /**
  * Ad karşılaştırması için sadeleştirme (backend MatchCalculator.normalizeName ile birebir aynı kural; ikisi farklı
  * olursa ekran "aynı ad" deyip backend "içerik karşılaştırması" diyebilir): Türkçe küçük harf, harf/rakam dışı her
- * şey boşluk, sondaki I/II/III/IV sayı. "FİZİK - II" ile "fizik 2" aynı sonucu verir.
+ * şey boşluk, sondaki I-X Roma rakamı sayı. "FİZİK - II" ile "fizik 2" aynı sonucu verir.
  */
 export function normalizeName(name: string): string {
   const words = name

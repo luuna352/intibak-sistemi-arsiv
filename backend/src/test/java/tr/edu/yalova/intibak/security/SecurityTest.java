@@ -100,10 +100,9 @@ class SecurityTest {
             POST /api/plans/{id}/content-document
             GET /api/plans/resolve
             GET /api/plans/template
-            GET /api/plans/{id}/excel
             POST /api/content-documents
             GET /api/records
-            GET /api/records/same-student
+            POST /api/records/same-student
             GET /api/records/status-counts
             POST /api/records/evaluate
             GET /api/records/{id}
@@ -114,6 +113,7 @@ class SecurityTest {
             POST /api/records/{id}/word
             GET /api/records/{id}/exports
             GET /api/records/{id}/exports/{exportId}/file
+            DELETE /api/records/{id}/exports/{exportId}
             POST /api/records/{id}/restore
             GET /api/records/{id}/documents
             PUT /api/records/{id}/documents/{kind}

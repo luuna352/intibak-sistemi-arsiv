@@ -10,6 +10,7 @@ import TableHead from '@mui/material/TableHead'
 import TableRow from '@mui/material/TableRow'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
+import { useBusy } from '../api/busy'
 import { api } from '../api/client'
 import ErrorSummary from '../components/ErrorSummary'
 import { useErrorSummary, type Problem } from '../components/problems'
@@ -23,6 +24,7 @@ export default function ActiveYearPage() {
   const { activeYear, setActiveYear } = useActiveYear()
   // Kutudaki metin; boşsa kayıtlı değer gösterilir. Kullanıcı yazınca kendi metni geçerli olur.
   const [input, setInput] = useState<string | null>(null)
+  const { busy, run } = useBusy()
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
 
   const text = input ?? (activeYear ? String(activeYear.startYear) : '')
@@ -81,7 +83,7 @@ export default function ActiveYearPage() {
         noValidate
         onSubmit={(e) => {
           e.preventDefault()
-          void save()
+          void run(save)
         }}
         sx={{ p: 2, mb: 2, maxWidth: 420 }}
       >
@@ -104,7 +106,7 @@ export default function ActiveYearPage() {
           {preview || '-'}
         </Typography>
         {/* Sadece yıl daha yüklenmemişken kapalı; hatalı yılda açık kalır, basınca ne yapılacağı söylenir. */}
-        <Button type="submit" variant="contained" disabled={activeYear === null && input === null}>
+        <Button type="submit" variant="contained" disabled={busy || (activeYear === null && input === null)}>
           Güncelle
         </Button>
         {activeYear?.updatedByName && activeYear.updatedAt && (

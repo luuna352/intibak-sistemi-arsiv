@@ -125,11 +125,11 @@ describe('RecordFormPage', () => {
   })
 
   it.each([
-    { locked: true, status: 'WORDE_AKTARILDI' },
-    { locked: false, status: 'WORDE_AKTARILDI' },
-  ])('Word kaydı açıldığında öneri eklenmez ($locked)', async ({ locked, status }) => {
+    { locked: true, status: 'WORDE_AKTARILDI', unlocks: [] },
+    { locked: false, status: 'DEGISTIRILIYOR', unlocks: [{ unlockedByName: 'Üye 1', unlockedAt: '2026-11-02T10:00:00Z' }] },
+  ])('Word kaydı açıldığında öneri eklenmez ($status, locked=$locked)', async ({ locked, status, unlocks }) => {
     const planResponse = deferred<Response>()
-    const { calls } = renderForm('/kayitlar/7', detail({ locked, status, planId: 11,
+    const { calls } = renderForm('/kayitlar/7', detail({ locked, status, unlocks, planId: 11,
       sourceCourses: [suggestionSource(1, 'Fizik I'), suggestionSource(2, 'Data Structures')] }), (url) =>
       url === '/api/plans/11' ? planResponse.promise : undefined)
     await screen.findByDisplayValue('Data Structures')
@@ -140,6 +140,14 @@ describe('RecordFormPage', () => {
     expect(screen.queryByRole('checkbox', { name: 'Eşleşme' })).not.toBeInTheDocument()
     expect(screen.getByText('2 öğrenci dersi · 2 eşleşmemiş')).toBeInTheDocument()
     expect(calls('/api/records/evaluate', 'POST')).toHaveLength(0)
+
+    // Kilidi açılmış Word kaydında yeni ders eklense bile otomatik öneri çalışmaz.
+    if (!locked) {
+      await userEvent.click(screen.getByRole('button', { name: '+ Ders ekle' }))
+      const inputs = screen.getAllByRole('textbox', { name: 'Ders adı' })
+      await userEvent.type(inputs[inputs.length - 1], 'Fizik I')
+      expect(screen.queryByRole('checkbox', { name: 'Eşleşme' })).not.toBeInTheDocument()
+    }
   })
 
   it.each([true, false])('kayıttan açılan satırın counted=%s kararı korunur', async (counted) => {
@@ -379,4 +387,60 @@ describe('RecordFormPage', () => {
     await waitFor(() => expect(screen.queryByText(/Bu üniversitenin fakülte ve bölüm önerileri yüklenemedi/)).not.toBeInTheDocument())
     expect(attempts).toBe(2)
   })
+
+  it('FE-C-23: 200 dersli büyük kayıt açılınca donmadan ve çökmeden çizilir (kapalı içerik bölümleri çizilmez)', async () => {
+    const sourceCourses = Array.from({ length: 200 }, (_, i) => ({
+      id: i + 1,
+      code: `D${i + 1}`,
+      name: `Kaynak Ders ${i + 1}`,
+      semester: String((i % 8) + 1),
+      credit: 3,
+      ects: 5,
+      language: 'TR' as const,
+      grade: '85',
+    }))
+    const matches: MatchView[] = sourceCourses.slice(0, 60).map((s, i) => ({
+      counted: true,
+      suggestCounted: true,
+      incoming: [{ ...s, convertedGrade: 'BA', topics: [{ text: `Konu ${i + 1}`, covered: false }], source: i }],
+      yalova: [{
+        code: `BSM${i + 1}`,
+        name: `Kaynak Ders ${i + 1}`,
+        credit: 3,
+        ects: 5,
+        language: 'TR',
+        grade: null,
+        convertedGrade: null,
+        topics: [{ text: `Konu ${i + 1}`, covered: true }],
+        source: null,
+        semester: null,
+      }],
+      grade: 'BA',
+      yalovaCredit: 3,
+      problems: [],
+      warnings: [],
+      basis: 'SAME_NAME',
+      basisLabel: 'Ad aynı',
+      contentPercent: 100,
+      creditWarning: null,
+    }))
+    const bigRecord = detail({
+      id: 99,
+      fullName: 'Büyük Transkript Öğrencisi',
+      sourceCourses,
+      evaluation: {
+        matches,
+        placement: { countedCredit: 180, classLevel: 3, semester: 5, reason: '60 krediden fazla' },
+      },
+    })
+
+    renderForm('/kayitlar/99', bigRecord)
+
+    expect(await screen.findByDisplayValue('Büyük Transkript Öğrencisi')).toBeInTheDocument()
+    expect(screen.getByText('200 öğrenci dersi · 140 eşleşmemiş')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Kaynak Ders 1')).toBeInTheDocument()
+    expect(screen.getByDisplayValue('Kaynak Ders 200')).toBeInTheDocument()
+    // c4ddaf8 regression: SAME_NAME satırlarında içerik karşılaştırması kapalıdır ve unmountOnExit ile DOM'a çizilmez.
+    expect(screen.queryByPlaceholderText(/Her satıra bir konu yazın/)).not.toBeInTheDocument()
+  }, 15_000)
 })

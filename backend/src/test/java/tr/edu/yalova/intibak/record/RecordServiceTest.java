@@ -26,7 +26,9 @@ import org.springframework.test.util.ReflectionTestUtils;
 
 import tr.edu.yalova.intibak.common.BadRequestException;
 import tr.edu.yalova.intibak.curriculum.CourseLanguage;
+import tr.edu.yalova.intibak.curriculum.CurriculumPlan;
 import tr.edu.yalova.intibak.curriculum.CurriculumPlanRepository;
+import tr.edu.yalova.intibak.curriculum.PlanCourse;
 import tr.edu.yalova.intibak.grade.GradeSystem;
 import tr.edu.yalova.intibak.grade.GradeTable;
 import tr.edu.yalova.intibak.grade.GradeTableRepository;
@@ -46,6 +48,7 @@ class RecordServiceTest {
 
     private IntibakRecordRepository repository;
     private GradeTableRepository gradeTables;
+    private CurriculumPlanRepository plans;
     private TransferTypeRepository transferTypes;
     private static final TransferType YATAY = TransferTypeFixtures.yatay();
     private static final Long YATAY_ID = TransferTypeFixtures.YATAY_ID;
@@ -56,12 +59,13 @@ class RecordServiceTest {
     void setUp() {
         repository = mock(IntibakRecordRepository.class);
         gradeTables = mock(GradeTableRepository.class);
+        plans = mock(CurriculumPlanRepository.class);
         transferTypes = mock(TransferTypeRepository.class);
         when(transferTypes.findById(YATAY_ID)).thenReturn(Optional.of(YATAY));
         // Ayarlardaki aktif yıl 2026 (2026-2027).
         ActiveYearService activeYear = mock(ActiveYearService.class);
         when(activeYear.startYear()).thenReturn(2026);
-        service = new RecordService(repository, gradeTables, mock(CurriculumPlanRepository.class), transferTypes,
+        service = new RecordService(repository, gradeTables, plans, transferTypes,
                 activeYear,
                 Clock.fixed(NOW, ZoneOffset.UTC));
     }
@@ -806,12 +810,18 @@ class RecordServiceTest {
         assertThatCode(() -> createWithScale(List.of(scale("BB", "80", "80")))).doesNotThrowAnyException();
         assertThatThrownBy(() -> createWithScale(List.of(scale("BB", "81", "80"))))
                 .isInstanceOf(BadRequestException.class).hasMessageContaining("alt puanı üst puandan büyük");
-        // SC-13: puan 0–999.9.
-        assertThatCode(() -> createWithScale(List.of(scale("BB", "0", "999.9")))).doesNotThrowAnyException();
-        assertThatThrownBy(() -> createWithScale(List.of(scale("BB", "-0.1", "80"))))
-                .isInstanceOf(BadRequestException.class).hasMessageContaining("BB alt puanı 0 ile 999.9 arasında");
-        assertThatThrownBy(() -> createWithScale(List.of(scale("BB", null, "1000"))))
-                .isInstanceOf(BadRequestException.class).hasMessageContaining("BB üst puanı 0 ile 999.9 arasında");
+        // SC-13: puan 0–100, virgülden sonra en fazla 2 hane (V16 NUMERIC(5,2) ve FE ile uyumlu).
+        assertThatCode(() -> createWithScale(List.of(scale("BB", "0", "100")))).doesNotThrowAnyException();
+        assertThatCode(() -> createWithScale(List.of(scale("BA", "3.75", "89.95")))).doesNotThrowAnyException();
+        assertThatThrownBy(() -> createWithScale(List.of(scale("BB", "-0.01", "80"))))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("BB alt puanı 0 ile 100 arasında, virgülden sonra en fazla 2 haneli olmalı");
+        assertThatThrownBy(() -> createWithScale(List.of(scale("BB", null, "100.01"))))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("BB üst puanı 0 ile 100 arasında, virgülden sonra en fazla 2 haneli olmalı");
+        assertThatThrownBy(() -> createWithScale(List.of(scale("BB", "70", "89.995"))))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("BB üst puanı 0 ile 100 arasında, virgülden sonra en fazla 2 haneli olmalı");
         // SC-14: harf 10 karakter kabul, 11 reddedilir.
         assertThatCode(() -> createWithScale(List.of(scale("A".repeat(10), null, "80")))).doesNotThrowAnyException();
         assertThatThrownBy(() -> createWithScale(List.of(scale("A".repeat(11), null, "80"))))
@@ -834,5 +844,172 @@ class RecordServiceTest {
         assertThatThrownBy(() -> createWith(List.of(), List.of(), List.of(), 99L))
                 .isInstanceOf(BadRequestException.class).hasMessage("Seçilen not dönüşüm tablosu bulunamadı.");
         verify(repository, org.mockito.Mockito.never()).save(any());
+    }
+
+    /** V27: Yalova dersinin yarıyıl ve T/U+L saatleri kaydetme anında plandan kopyalanır, sonradan plan değişse de kalır. */
+    @Test
+    void createSnapshotsYalovaPlanSemesterAndHoursAndPreservesOnUpdate() {
+        CurriculumPlan plan = new CurriculumPlan(2025, "x", NOW);
+        plan.replaceCourses(List.of(new PlanCourse(0, 2, null, "BSM102", "Fizik 1", true, CourseLanguage.TR,
+                new BigDecimal("3"), new BigDecimal("2"), new BigDecimal("4"), new BigDecimal("5"))), "x", NOW);
+        when(plans.findById(7L)).thenReturn(Optional.of(plan));
+        List<IntibakRecord> savedHolder = new java.util.ArrayList<>();
+        when(repository.save(any())).thenAnswer(inv -> {
+            IntibakRecord r = inv.getArgument(0);
+            savedHolder.add(r);
+            return r;
+        });
+
+        RecordService.MatchInput match = new RecordService.MatchInput(false,
+                List.of(new RecordService.CourseInput("FIZ101", "Fizik 1", new BigDecimal("4"), null,
+                        CourseLanguage.TR, "AA", null)),
+                List.of(new RecordService.CourseInput("BSM102", "Fizik 1", new BigDecimal("4"), new BigDecimal("5"),
+                        CourseLanguage.TR, null, null)));
+        RecordService.Input in = new RecordService.Input(VALID_TC, "Ayşe Yılmaz", YATAY_ID, "Ankara Üniversitesi",
+                "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15), null, null, null, 7L, List.of(match),
+                null, null, true);
+
+        RecordService.Detail created = service.create(in, "Üye 1");
+        RecordService.CourseView yalova = created.evaluation().matches().get(0).yalova().get(0);
+        assertThat(yalova.semester()).isEqualTo("2");
+        assertThat(yalova.theoryHours()).isEqualByComparingTo("3");
+        assertThat(yalova.practiceHours()).isEqualByComparingTo("2");
+
+        // Ders plandan silindikten sonra kayıt tekrar okunduğunda ve ad düzeltilip kaydedildiğinde anlık görüntü korunur.
+        plan.replaceCourses(List.of(), "x", NOW);
+        when(repository.findById(1L)).thenReturn(Optional.of(savedHolder.get(0)));
+
+        RecordService.CourseView afterPlanDelete = service.get(1L).evaluation().matches().get(0).yalova().get(0);
+        assertThat(afterPlanDelete.semester()).isEqualTo("2");
+        assertThat(afterPlanDelete.theoryHours()).isEqualByComparingTo("3");
+        assertThat(afterPlanDelete.practiceHours()).isEqualByComparingTo("2");
+
+        RecordService.MatchInput updateMatch = new RecordService.MatchInput(false,
+                List.of(new RecordService.CourseInput("FIZ101", "Fizik 1", new BigDecimal("4"), null,
+                        CourseLanguage.TR, "AA", null)),
+                List.of(new RecordService.CourseInput("BSM102", "Fizik 1", new BigDecimal("4"), new BigDecimal("5"),
+                        CourseLanguage.TR, null, null, "2", null, new BigDecimal("3"), new BigDecimal("2"))));
+        RecordService.Input updateIn = new RecordService.Input(VALID_TC, "Ayşe Demir", YATAY_ID, "Ankara Üniversitesi",
+                "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15), null, null, null, 7L, List.of(updateMatch),
+                null, null, true);
+
+        RecordService.Detail updated = service.update(1L, updateIn, "Üye 2");
+        RecordService.CourseView updatedYalova = updated.evaluation().matches().get(0).yalova().get(0);
+        assertThat(updatedYalova.semester()).isEqualTo("2");
+        assertThat(updatedYalova.theoryHours()).isEqualByComparingTo("3");
+        assertThat(updatedYalova.practiceHours()).isEqualByComparingTo("2");
+    }
+
+    /** V27: Yalova dersindeki teorik/uygulama saati ve yarıyıl sınır kontrolleri. */
+    @Test
+    void yalovaSnapshotFieldsAreValidated() {
+        RecordService.MatchInput badTheory = new RecordService.MatchInput(false,
+                List.of(new RecordService.CourseInput(null, "Fizik", null, null, CourseLanguage.TR, "AA", null)),
+                List.of(new RecordService.CourseInput("BSM102", "Fizik", null, null, CourseLanguage.TR, null, null,
+                        "2", null, new BigDecimal("-1"), new BigDecimal("2"))));
+        RecordService.Input inBadTheory = new RecordService.Input(VALID_TC, "Ayşe Yılmaz", YATAY_ID,
+                "Ankara Üniversitesi", "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15), null, null, null, null,
+                List.of(badTheory), null, null, true);
+        assertThatThrownBy(() -> service.create(inBadTheory, "Üye 1"))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("teorik saati");
+
+        RecordService.MatchInput badPractice = new RecordService.MatchInput(false,
+                List.of(new RecordService.CourseInput(null, "Fizik", null, null, CourseLanguage.TR, "AA", null)),
+                List.of(new RecordService.CourseInput("BSM102", "Fizik", null, null, CourseLanguage.TR, null, null,
+                        "2", null, new BigDecimal("3"), new BigDecimal("1000"))));
+        RecordService.Input inBadPractice = new RecordService.Input(VALID_TC, "Ayşe Yılmaz", YATAY_ID,
+                "Ankara Üniversitesi", "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15), null, null, null, null,
+                List.of(badPractice), null, null, true);
+        assertThatThrownBy(() -> service.create(inBadPractice, "Üye 1"))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("uygulama saati");
+
+        RecordService.MatchInput badSemester = new RecordService.MatchInput(false,
+                List.of(new RecordService.CourseInput(null, "Fizik", null, null, CourseLanguage.TR, "AA", null)),
+                List.of(new RecordService.CourseInput("BSM102", "Fizik", null, null, CourseLanguage.TR, null, null,
+                        "1".repeat(21), null, new BigDecimal("3"), new BigDecimal("2"))));
+        RecordService.Input inBadSemester = new RecordService.Input(VALID_TC, "Ayşe Yılmaz", YATAY_ID,
+                "Ankara Üniversitesi", "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15), null, null, null, null,
+                List.of(badSemester), null, null, true);
+        assertThatThrownBy(() -> service.create(inBadSemester, "Üye 1"))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("yarıyılı en fazla 20 karakter");
+    }
+
+    /** V27: BSM4XX yer tutucu çakışması tam (kod, ad) eşleşmesiyle çözülür; seçmeli havuz dersi canlı planı sızdırmaz. */
+    @Test
+    void snapshotLookupHandlesBsm4xxPlaceholderCollisionsAndPreservesElectivePool() {
+        CurriculumPlan plan = new CurriculumPlan(2025, "x", NOW);
+        plan.replaceCourses(List.of(
+                new PlanCourse(0, 7, null, "BSM4XX", "Teknik Seçmeli Ders 4", false, CourseLanguage.TR,
+                        new BigDecimal("3"), new BigDecimal("0"), new BigDecimal("3"), new BigDecimal("5")),
+                new PlanCourse(1, 8, null, "BSM4XX", "Teknik Seçmeli Ders 5", false, CourseLanguage.TR,
+                        new BigDecimal("2"), new BigDecimal("1"), new BigDecimal("3"), new BigDecimal("5")),
+                new PlanCourse(2, null, "Teknik seçmeli", "BSM329", "Siber Güvenlik", false, CourseLanguage.TR,
+                        new BigDecimal("3"), new BigDecimal("0"), new BigDecimal("3"), new BigDecimal("5"))),
+                "x", NOW);
+        when(plans.findById(7L)).thenReturn(Optional.of(plan));
+        List<IntibakRecord> savedHolder = new java.util.ArrayList<>();
+        when(repository.save(any())).thenAnswer(inv -> {
+            IntibakRecord r = inv.getArgument(0);
+            savedHolder.add(r);
+            return r;
+        });
+
+        RecordService.MatchInput placeholderMatch = new RecordService.MatchInput(false,
+                List.of(new RecordService.CourseInput("SEC1", "Seçmeli", new BigDecimal("3"), null, CourseLanguage.TR,
+                        "AA", null)),
+                List.of(new RecordService.CourseInput("BSM4XX", "Teknik Seçmeli Ders 5", new BigDecimal("3"),
+                        new BigDecimal("5"), CourseLanguage.TR, null, null)));
+        RecordService.MatchInput unmatchedPlaceholder = new RecordService.MatchInput(false,
+                List.of(new RecordService.CourseInput("SEC2", "Diğer", new BigDecimal("3"), null, CourseLanguage.TR,
+                        "AA", null)),
+                List.of(new RecordService.CourseInput("BSM4XX", "Özel Yapay Zeka", new BigDecimal("3"),
+                        new BigDecimal("5"), CourseLanguage.TR, null, null)));
+        RecordService.MatchInput electivePoolMatch = new RecordService.MatchInput(false,
+                List.of(new RecordService.CourseInput("SEC3", "Güvenlik", new BigDecimal("3"), null, CourseLanguage.TR,
+                        "AA", null)),
+                List.of(new RecordService.CourseInput("BSM329", "Siber Güvenlik", new BigDecimal("3"),
+                        new BigDecimal("5"), CourseLanguage.TR, null, null)));
+
+        RecordService.Detail created = service.create(new RecordService.Input(VALID_TC, "Ayşe Yılmaz", YATAY_ID,
+                "Ankara Üniversitesi", "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15), null, null, null, 7L,
+                List.of(placeholderMatch, unmatchedPlaceholder, electivePoolMatch), null, null, true), "Üye 1");
+
+        // İkinci BSM4XX yer tutucusu ilkinin (7. yarıyıl, 3+0) değil kendi (8. yarıyıl, 2+1) bilgilerini alır.
+        RecordService.CourseView yalovaPlaceholder = created.evaluation().matches().get(0).yalova().get(0);
+        assertThat(yalovaPlaceholder.semester()).isEqualTo("8");
+        assertThat(yalovaPlaceholder.theoryHours()).isEqualByComparingTo("2");
+        assertThat(yalovaPlaceholder.practiceHours()).isEqualByComparingTo("1");
+
+        // Planda adı olmayan BSM4XX dersi ilk BSM4XX yer tutucusuna düşmez.
+        RecordService.CourseView yalovaUnmatched = created.evaluation().matches().get(1).yalova().get(0);
+        assertThat(yalovaUnmatched.semester()).isNull();
+        assertThat(yalovaUnmatched.theoryHours()).isNull();
+        assertThat(yalovaUnmatched.practiceHours()).isNull();
+
+        // Seçmeli havuz dersi: yarıyıl null, T=3, U=0 olarak kaydedilir.
+        RecordService.CourseView yalovaElective = created.evaluation().matches().get(2).yalova().get(0);
+        assertThat(yalovaElective.semester()).isNull();
+        assertThat(yalovaElective.theoryHours()).isEqualByComparingTo("3");
+        assertThat(yalovaElective.practiceHours()).isEqualByComparingTo("0");
+
+        // Sonradan planda BSM329'a 5. yarıyıl eklense bile kayıt güncellenirken anlık görüntü (semester=null) korunur.
+        plan.replaceCourses(List.of(
+                new PlanCourse(0, 5, null, "BSM329", "Siber Güvenlik", false, CourseLanguage.TR,
+                        new BigDecimal("1"), new BigDecimal("2"), new BigDecimal("3"), new BigDecimal("5"))),
+                "x", NOW);
+        when(repository.findById(1L)).thenReturn(Optional.of(savedHolder.get(0)));
+        RecordService.MatchInput updatedElectiveMatch = new RecordService.MatchInput(false,
+                List.of(new RecordService.CourseInput("SEC3", "Güvenlik", new BigDecimal("3"), null, CourseLanguage.TR,
+                        "AA", null)),
+                List.of(new RecordService.CourseInput("BSM329", "Siber Güvenlik", new BigDecimal("3"),
+                        new BigDecimal("5"), CourseLanguage.TR, null, null, null, null,
+                        new BigDecimal("3"), new BigDecimal("0"))));
+        RecordService.Detail updated = service.update(1L, new RecordService.Input(VALID_TC, "Ayşe Demir", YATAY_ID,
+                "Ankara Üniversitesi", "Mühendislik Fakültesi", LocalDate.of(2026, 9, 15), null, null, null, 7L,
+                List.of(updatedElectiveMatch), null, null, true), "Üye 2");
+        RecordService.CourseView afterUpdate = updated.evaluation().matches().get(0).yalova().get(0);
+        assertThat(afterUpdate.semester()).isNull();
+        assertThat(afterUpdate.theoryHours()).isEqualByComparingTo("3");
+        assertThat(afterUpdate.practiceHours()).isEqualByComparingTo("0");
     }
 }

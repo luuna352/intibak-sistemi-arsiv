@@ -79,9 +79,12 @@ export type CourseView = {
   convertedGrade: string | null
   // Dersin içeriği, konu konu (kural 5). covered: Yalova konusu karşı derste karşılanıyor mu.
   topics: { text: string; covered: boolean }[]
-  // Karşı dersin öğrencinin ders listesindeki sırası ve yarıyılı (Yalova dersinde boş).
+  // Karşı dersin öğrencinin ders listesindeki sırası; semester: karşı dersin ya da Yalova dersinin yarıyılı.
   source: number | null
   semester: string | null
+  // Yalova dersinin kaydetme anındaki T ve U+L saatleri (V27).
+  theoryHours?: number | null
+  practiceHours?: number | null
 }
 
 export type MatchView = {
@@ -120,13 +123,17 @@ export type EditIncoming = {
 }
 
 // Plandan seçilen Yalova dersi (kayda metin olarak kopyalanır). content: plandaki içeriği (sadece plan listesinde
-// gelir; seçilince konulara kopyalanır, dersin kendisinde tutulmaz).
+// gelir; seçilince konulara kopyalanır, dersin kendisinde tutulmaz). semester/theoryHours/practiceHours: Word çıktısı
+// için kaydetme anında saklanır (V27).
 export type YalovaCourse = {
   code: string | null
   name: string
   credit: number | null
   ects: number | null
   language: Language
+  semester?: string | number | null
+  theoryHours?: number | null
+  practiceHours?: number | null
   content?: string | null
 }
 
@@ -222,7 +229,16 @@ export function withPlanTopics(m: EditMatch, value: YalovaCourse[]): Pick<EditMa
     const key = courseKey(c)
     if (!yalovaTopics[key] && c.content) yalovaTopics[key] = { text: c.content, covered: [] }
   }
-  const yalova = value.map(({ code, name, credit, ects, language }) => ({ code, name, credit, ects, language }))
+  const yalova = value.map(({ code, name, credit, ects, language, semester, theoryHours, practiceHours }) => ({
+    code,
+    name,
+    credit,
+    ects,
+    language,
+    semester: semester == null ? null : String(semester),
+    theoryHours: theoryHours ?? null,
+    practiceHours: practiceHours ?? null,
+  }))
   return { yalova, yalovaTopics }
 }
 
@@ -241,7 +257,16 @@ export function toEditMatch(m: MatchView, sourceKeyOf: (c: CourseView) => number
       sourceKey: sourceKeyOf(c),
       content: c.topics.map((t) => t.text).join('\n'),
     })),
-    yalova: m.yalova.map((c) => ({ code: c.code, name: c.name, credit: c.credit, ects: c.ects, language: c.language })),
+    yalova: m.yalova.map((c) => ({
+      code: c.code,
+      name: c.name,
+      credit: c.credit,
+      ects: c.ects,
+      language: c.language,
+      semester: c.semester ?? null,
+      theoryHours: c.theoryHours ?? null,
+      practiceHours: c.practiceHours ?? null,
+    })),
     yalovaTopics: Object.fromEntries(
       m.yalova.map((c) => [
         courseKey(c),
@@ -274,6 +299,9 @@ export function toMatchInput(m: EditMatch, indexOf: (sourceKey: number) => numbe
         credit: c.credit,
         ects: c.ects,
         language: c.language,
+        semester: c.semester == null ? null : String(c.semester),
+        theoryHours: c.theoryHours ?? null,
+        practiceHours: c.practiceHours ?? null,
         topics: lines(t.text).map((text) => ({ text, covered: t.covered.includes(text) })),
       }
     }),

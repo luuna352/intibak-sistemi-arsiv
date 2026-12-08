@@ -26,19 +26,24 @@ import {
   emptyEditRow,
   gridSx,
   scoreCoverageError,
-  scoreSourceError,
+  tableNameError,
   toEditRow,
   toRowInput,
   twoDecimals,
+  validateRows,
   type EditRow,
   type GradeRow,
   type GradeSystem,
+  type RowValidation,
 } from '../grades/gradeTable'
 import ErrorSummary from '../components/ErrorSummary'
 import { useErrorSummary, type Problem } from '../components/problems'
 import { UNSAVED_WARNING, useUnsavedChanges } from '../components/unsaved'
 
+const TABLE_NAME_FIELD = 'tablo-adi'
 const sourceField = (row: number) => `not-satiri-${row}`
+const numberField = (row: number) => `not-sayisi-${row}`
+const targetField = (row: number) => `hedef-not-${row}`
 
 // Backend'deki GradeTableService kayıtlarıyla aynı alanlar.
 type Summary = { id: number; code: string; name: string; system: GradeSystem; rowCount: number; version: number }
@@ -70,12 +75,15 @@ export default function GradeTablesPage() {
   const [deletedRows, setDeletedRows] = useState<{ row: EditRow; index: number }[]>([])
   const requestEpoch = useRef(0)
   const currentSelection = useRef<number | null>(null)
+  // Yeni tablo oluşturulduktan hemen sonra setSelectedId'nin gereksiz GET ile ilk boş satırı silmesini önler.
+  const skipFetchForId = useRef<number | null>(null)
   // Yeni tablo oluşturma: çift tıklama iki tablo açmasın.
   const { busy, run } = useBusy()
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [newOpen, setNewOpen] = useState(false)
   const [newName, setNewName] = useState('')
   const [newSystem, setNewSystem] = useState<GradeSystem | ''>('')
+  const [newTried, setNewTried] = useState(false)
 
   // Seçili tablonun bilgisini ekrana koyar (ad kutusu + düzenlenebilir satırlar).
   function show(d: Detail) {
@@ -101,6 +109,10 @@ export default function GradeTablesPage() {
     requestEpoch.current += 1
     let cancelled = false
     if (selectedId === null) return
+    if (skipFetchForId.current === selectedId) {
+      skipFetchForId.current = null
+      return
+    }
     api<Detail>(`/api/grade-tables/${selectedId}`)
       .then((d) => { if (!cancelled && currentSelection.current === d.id) show(d) })
       .catch((e: Error) => setMessage({ type: 'error', text: e.message }))
@@ -143,20 +155,32 @@ export default function GradeTablesPage() {
       .catch(() => {})
   })
 
-  // 100'lük tabloda aralık kutularının ve tablonun bütününün (0-100 boşluksuz, çakışmasız) uyarıları.
+  // Tüm not sistemleri için tablo adı, satır kuralları ve 100'lük kapsama uyarıları (GradeTableService ile aynı).
   const isScore = detail?.system === 'SCORE'
-  const coverageError = isScore ? scoreCoverageError(rows) : null
+  const nameError = detail ? tableNameError(name) : null
+  const rowValidations: RowValidation[] = detail ? validateRows(detail.system, rows) : []
+  const coverageError = isScore && rows.length > 0 ? scoreCoverageError(rows) : null
   // Güncelle hiç kapanmaz: hata varken basılırsa gönderilmez, üstte özet çıkar (0.5).
-  const problems: Problem[] = isScore
+  const problems: Problem[] = detail
     ? [
-        ...rows.flatMap((r, i) => {
-          const error = scoreSourceError(r.source)
-          return error ? [{ field: sourceField(i), text: `${i + 1}. satır: ${error}` }] : []
+        ...(nameError ? [{ field: TABLE_NAME_FIELD, text: nameError }] : []),
+        ...(rows.length === 0 ? [{ text: 'Tabloda en az bir satır olmalı.' }] : []),
+        ...rowValidations.flatMap((v, i) => {
+          const list: Problem[] = []
+          const sourceErr = v.sourceImmediate ?? v.sourceRequired
+          if (sourceErr) list.push({ field: sourceField(i), text: `${i + 1}. satır: ${sourceErr}` })
+          if (v.numberImmediate) list.push({ field: numberField(i), text: `${i + 1}. satır: ${v.numberImmediate}` })
+          if (v.targetRequired) list.push({ field: targetField(i), text: `${i + 1}. satır: ${v.targetRequired}` })
+          return list
         }),
         ...(coverageError ? [{ text: `Puan aralıkları 0-100 arasını eksiksiz ve çakışmadan kapsamalı: ${coverageError}` }] : []),
       ]
     : []
   const summary = useErrorSummary()
+  const newNameError = tableNameError(newName)
+  const newSystemError = newSystem ? null : 'Not sistemi seçilmeli.'
+  const shownNewNameError = newTried || newName.trim().length > 200 ? newNameError : null
+  const shownNewSystemError = newTried ? newSystemError : null
 
   const pointsOf = (letter: string) => {
     const g = grades.find((x) => x.letter === letter)
@@ -195,17 +219,26 @@ export default function GradeTablesPage() {
     }
   }
 
+  function closeNewDialog() {
+    setNewOpen(false)
+    setNewTried(false)
+  }
+
   async function createTable() {
     setMessage(null)
+    setNewTried(true)
+    if (newNameError || newSystemError) return
     try {
       const created = await api<Detail>('/api/grade-tables', {
         method: 'POST',
-        body: { name: newName, system: newSystem || null },
+        body: { name: newName, system: newSystem },
       })
       setNewOpen(false)
       setNewName('')
+      setNewTried(false)
       summary.reset()
       setNewSystem('')
+      const prevSelectedId = currentSelection.current
       requestEpoch.current += 1
       currentSelection.current = created.id
       setDetail(null)
@@ -213,6 +246,9 @@ export default function GradeTablesPage() {
       setRows([])
       setDeletedRows([])
       await reloadList()
+      if (prevSelectedId !== created.id) {
+        skipFetchForId.current = created.id
+      }
       setSelectedId(created.id)
       // Yeni tablo boş gelir; doldurmaya başlamak için bir boş satır eklenir.
       show(created)
@@ -243,26 +279,32 @@ export default function GradeTablesPage() {
 
   // "Diğer üniversite" hücreleri: tablonun not sistemine göre bir ya da iki kutu.
   function sourceInputs(system: GradeSystem, r: EditRow, i: number) {
+    const v = rowValidations[i]
+    const sourceError = v ? (v.sourceImmediate ?? (summary.tried ? v.sourceRequired : null)) : null
     if (system === 'SCORE') {
-      const error = scoreSourceError(r.source)
       return (
         <TableCell align="center">
           <TextField id={sourceField(i)} size="small" value={r.source} placeholder="90-100 ya da DEVAMSIZ"
-            error={error !== null}
-            helperText={error} onChange={(e) => updateRow(i, 'source', e.target.value)} sx={{ width: 200 }} />
+            error={sourceError !== null}
+            helperText={sourceError} onChange={(e) => updateRow(i, 'source', e.target.value)} sx={{ width: 200 }} />
         </TableCell>
       )
     }
+    const numberError = v?.numberImmediate ?? null
     return (
       <>
         <TableCell align="center">
-          <TextField size="small" value={r.source} placeholder={system === 'LETTER' ? 'A1' : 'A-'}
-            onChange={(e) => updateRow(i, 'source', e.target.value)} sx={{ width: 110 }} />
+          <TextField id={sourceField(i)} size="small" value={r.source} placeholder={system === 'LETTER' ? 'A1' : 'A-'}
+            error={sourceError !== null}
+            helperText={sourceError}
+            onChange={(e) => updateRow(i, 'source', e.target.value)} sx={{ width: 140 }} />
         </TableCell>
         {system === 'LETTER_NUMBER' && (
           <TableCell align="center">
-            <TextField size="small" value={r.number} placeholder="3.70"
-              onChange={(e) => updateRow(i, 'number', e.target.value)} sx={{ width: 100 }} />
+            <TextField id={numberField(i)} size="small" value={r.number} placeholder="3.70"
+              error={numberError !== null}
+              helperText={numberError}
+              onChange={(e) => updateRow(i, 'number', e.target.value)} sx={{ width: 130 }} />
           </TableCell>
         )}
       </>
@@ -289,6 +331,7 @@ export default function GradeTablesPage() {
             summary.reset()
             setDeletedRows([])
             const nextId = Number(e.target.value)
+            skipFetchForId.current = null
             requestEpoch.current += 1
             currentSelection.current = nextId
             setDetail(null)
@@ -304,7 +347,7 @@ export default function GradeTablesPage() {
             </MenuItem>
           ))}
         </TextField>
-        <Button variant="contained" onClick={() => canLeave() && setNewOpen(true)}>
+        <Button variant="contained" onClick={() => { if (canLeave()) { setNewTried(false); setNewOpen(true) } }}>
           + Yeni Puan Tablosu Ekle
         </Button>
       </Box>
@@ -329,13 +372,16 @@ export default function GradeTablesPage() {
           noValidate
           onSubmit={(e) => {
             e.preventDefault()
-            void save()
+            void run(save)
           }}
         >
           <TextField
+            id={TABLE_NAME_FIELD}
             label={`${detail.code} adı`}
             size="small"
             value={name}
+            error={nameError !== null}
+            helperText={nameError}
             onChange={(e) => setName(e.target.value)}
             sx={{ mb: 1, minWidth: 360 }}
           />
@@ -353,35 +399,41 @@ export default function GradeTablesPage() {
             <Table size="small" sx={gridSx}>
               <GradeTableHead system={detail.system} withAction />
               <TableBody>
-                {rows.map((r, i) => (
-                  <TableRow key={i}>
-                    {sourceInputs(detail.system, r, i)}
-                    <TableCell align="center">
-                      <TextField
-                        select
-                        size="small"
-                        value={r.targetLetter}
-                        onChange={(e) => updateRow(i, 'targetLetter', e.target.value)}
-                        sx={{ width: 100 }}
-                      >
-                        {grades.map((g) => (
-                          <MenuItem key={g.letter} value={g.letter}>
-                            {g.letter}
-                          </MenuItem>
-                        ))}
-                      </TextField>
-                    </TableCell>
-                    {/* Sayı girilmez: seçilen Yalova harfinden gelir (AA = 4.00 ...). */}
-                    <TableCell align="center" sx={{ minWidth: 70 }}>
-                      {pointsOf(r.targetLetter)}
-                    </TableCell>
-                    <TableCell align="center">
-                      <IconButton size="small" aria-label="Satırı sil" onClick={() => deleteRow(i)}>
-                        <DeleteOutlined fontSize="small" />
-                      </IconButton>
-                    </TableCell>
-                  </TableRow>
-                ))}
+                {rows.map((r, i) => {
+                  const targetError = summary.tried ? (rowValidations[i]?.targetRequired ?? null) : null
+                  return (
+                    <TableRow key={i}>
+                      {sourceInputs(detail.system, r, i)}
+                      <TableCell align="center">
+                        <TextField
+                          id={targetField(i)}
+                          select
+                          size="small"
+                          value={r.targetLetter}
+                          error={targetError !== null}
+                          helperText={targetError}
+                          onChange={(e) => updateRow(i, 'targetLetter', e.target.value)}
+                          sx={{ width: 120 }}
+                        >
+                          {grades.map((g) => (
+                            <MenuItem key={g.letter} value={g.letter}>
+                              {g.letter}
+                            </MenuItem>
+                          ))}
+                        </TextField>
+                      </TableCell>
+                      {/* Sayı girilmez: seçilen Yalova harfinden gelir (AA = 4.00 ...). */}
+                      <TableCell align="center" sx={{ minWidth: 70 }}>
+                        {pointsOf(r.targetLetter)}
+                      </TableCell>
+                      <TableCell align="center">
+                        <IconButton size="small" aria-label="Satırı sil" onClick={() => deleteRow(i)}>
+                          <DeleteOutlined fontSize="small" />
+                        </IconButton>
+                      </TableCell>
+                    </TableRow>
+                  )
+                })}
               </TableBody>
             </Table>
           </Paper>
@@ -395,7 +447,7 @@ export default function GradeTablesPage() {
             <Button variant="outlined" onClick={() => setRows([...rows, emptyEditRow()])}>
               + Satır ekle
             </Button>
-            <Button type="submit" variant="contained">
+            <Button type="submit" variant="contained" disabled={busy}>
               Güncelle
             </Button>
           </Box>
@@ -417,7 +469,7 @@ export default function GradeTablesPage() {
         verilir. Hiçbir tablo uymuyorsa iş dekanlığa/manuel incelemeye aktarılır.
       </Typography>
 
-      <Dialog open={newOpen} onClose={() => setNewOpen(false)} fullWidth maxWidth="sm">
+      <Dialog open={newOpen} onClose={closeNewDialog} fullWidth maxWidth="sm">
         <DialogTitle>Yeni puan tablosu</DialogTitle>
         <DialogContent>
           <TextField
@@ -425,6 +477,8 @@ export default function GradeTablesPage() {
             fullWidth
             label="Tablo adı (örn. 10'luk not sistemi)"
             value={newName}
+            error={shownNewNameError !== null}
+            helperText={shownNewNameError}
             onChange={(e) => setNewName(e.target.value)}
             sx={{ mt: 1, mb: 2 }}
           />
@@ -434,8 +488,12 @@ export default function GradeTablesPage() {
             fullWidth
             label="Karşı üniversitenin not sistemi"
             value={newSystem}
+            error={shownNewSystemError !== null}
             onChange={(e) => setNewSystem(e.target.value as GradeSystem)}
-            helperText={newSystem ? GRADE_SYSTEMS[newSystem].description : 'Tablonun sütunları buna göre belirlenir.'}
+            helperText={
+              shownNewSystemError ??
+              (newSystem ? GRADE_SYSTEMS[newSystem].description : 'Tablonun sütunları buna göre belirlenir.')
+            }
           >
             {SYSTEM_OPTIONS.map((o) => (
               <MenuItem key={o.value} value={o.value}>
@@ -445,7 +503,7 @@ export default function GradeTablesPage() {
           </TextField>
         </DialogContent>
         <DialogActions>
-          <Button onClick={() => setNewOpen(false)}>Vazgeç</Button>
+          <Button onClick={closeNewDialog}>Vazgeç</Button>
           <Button variant="contained" onClick={() => run(createTable)} disabled={busy}>
             Oluştur
           </Button>

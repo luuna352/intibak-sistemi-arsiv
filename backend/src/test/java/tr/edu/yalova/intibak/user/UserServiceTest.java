@@ -38,9 +38,29 @@ class UserServiceTest {
     }
 
     @Test
-    void nameIsTrimmedAndSaved() {
-        service.updateDisplayName(Role.UYE_2, "  Dr. Öğr. Üyesi Mehmet KAYA  ");
+    void nameIsTrimmedAndInternalWhitespaceCollapsed() {
+        service.updateDisplayName(Role.UYE_2, "  Dr.   Öğr.  Üyesi\tMehmet   KAYA  ");
         assertThat(uye2.getDisplayName()).isEqualTo("Dr. Öğr. Üyesi Mehmet KAYA");
+    }
+
+    @Test
+    void paddedNameAtMaxLengthAfterNormalizationIsAccepted() {
+        String exactly200 = "A".repeat(100) + " " + "B".repeat(99);
+        assertThat(exactly200).hasSize(200);
+        String padded = "   " + "A".repeat(100) + "    " + "B".repeat(99) + "   ";
+        assertThat(padded.length()).isGreaterThan(200);
+
+        service.updateDisplayName(Role.UYE_2, padded);
+        assertThat(uye2.getDisplayName()).isEqualTo(exactly200);
+    }
+
+    @Test
+    void nameExceedingMaxLengthAfterNormalizationIsRejected() {
+        String tooLong = "A".repeat(201);
+        assertThatThrownBy(() -> service.updateDisplayName(Role.UYE_2, tooLong))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage("Görünen ad en fazla 200 karakter olabilir.");
+        assertThat(uye2.getDisplayName()).isEqualTo("Üye 2");
     }
 
     @Test

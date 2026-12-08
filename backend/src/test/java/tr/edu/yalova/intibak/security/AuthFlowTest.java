@@ -57,6 +57,14 @@ class AuthFlowTest {
     }
 
     @Test
+    void authenticatedWriteWithoutCsrfTokenIsForbidden() throws Exception {
+        mockMvc.perform(post("/api/users/SEKRETER/reset-password")
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                                .user("UYE_1")))
+                .andExpect(status().isForbidden());
+    }
+
+    @Test
     void loginWithoutCsrfTokenIsForbidden() throws Exception {
         mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"role\":\"UYE_1\",\"password\":\"dogru-sifre\"}"))
@@ -113,5 +121,21 @@ class AuthFlowTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail").value("Görünen ad boş olamaz."));
         verify(userService, org.mockito.Mockito.never()).updateDisplayName(eq(Role.UYE_1), org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void whitespacePaddedDisplayNameReachesService() throws Exception {
+        String padded = "  " + "A".repeat(200) + "  ";
+        UserResponse updated = new UserResponse(Role.UYE_1, "Üye 1", "A".repeat(200), true);
+        when(userService.updateDisplayName(Role.UYE_1, padded)).thenReturn(updated);
+
+        mockMvc.perform(put("/api/users/UYE_1/display-name").with(csrf())
+                        .with(org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors
+                                .user("UYE_1"))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"displayName\":\"" + padded + "\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.displayName").value("A".repeat(200)));
+        verify(userService).updateDisplayName(Role.UYE_1, padded);
     }
 }

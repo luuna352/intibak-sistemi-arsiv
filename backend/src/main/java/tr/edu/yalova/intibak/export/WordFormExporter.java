@@ -5,8 +5,11 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
@@ -66,9 +69,10 @@ public final class WordFormExporter {
     public static byte[] fill(InputStream template, Map<String, String> fields, List<Block> blocks) {
         try (XWPFDocument doc = new XWPFDocument(template); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
             // Önce ders satırları çoğaltılır (satır etiketleri ders değerleriyle dolar), sonra kalan tek değerli
-            // etiketler (üst bilgi, başlık, imzalar) doldurulur.
-            fillCourseRows(doc.getTables().get(0), rows(blocks));
-            for (XWPFParagraph p : allParagraphs(doc)) {
+            // etiketler (üst bilgi, başlık, imzalar) doldurulur. Doldurulmuş ders satırları ikinci geçişte atlanır;
+            // böylece ders adındaki "{{tcNo}}" gibi metinler öğrenci alanlarıyla değiştirilmez (SEC-09).
+            Set<CTRow> courseRows = fillCourseRows(doc.getTables().get(0), rows(blocks));
+            for (XWPFParagraph p : allParagraphs(doc, courseRows)) {
                 fillParagraph(p, fields);
             }
             clearHighlights(doc);
@@ -113,27 +117,31 @@ public final class WordFormExporter {
      * {{s_kod}} etiketli şablon satırını gereken sayıda kopyalayıp doldurur. Kopyalar, satır doldurulmadan önce
      * alınır (dolu satırı kopyalamak etiketleri kaybettirirdi). Ders yoksa şablon satırı silinir.
      */
-    private static void fillCourseRows(XWPFTable table, List<Row> rows) {
+    private static Set<CTRow> fillCourseRows(XWPFTable table, List<Row> rows) {
         int index = templateRowIndex(table);
         CTTbl ct = table.getCTTbl();
         CTRow template = ct.getTrArray(index);
         if (rows.isEmpty()) {
             // removeRow hem XML satırını hem POI'nin satır listesini siler (sadece XML silinirse liste bozulur).
             table.removeRow(index);
-            return;
+            return Set.of();
         }
         // Kopyalar doğrudan XML'e eklenir (XWPFTable.addRow sonradan yapılan değişiklikleri her zaman yansıtmıyor).
         for (int i = 1; i < rows.size(); i++) {
             ct.insertNewTr(index + i).set(template.copy());
         }
+        Set<CTRow> filled = Collections.newSetFromMap(new IdentityHashMap<>());
         for (int i = 0; i < rows.size(); i++) {
             Row row = rows.get(i);
-            List<XWPFTableCell> cells = new XWPFTableRow(ct.getTrArray(index + i), table).getTableCells();
+            CTRow ctRow = ct.getTrArray(index + i);
+            filled.add(ctRow);
+            List<XWPFTableCell> cells = new XWPFTableRow(ctRow, table).getTableCells();
             for (int c = 0; c < cells.size(); c++) {
                 boolean left = c < LEFT_CELLS;
                 fillCell(cells.get(c), left ? row.left() : row.right(), left ? row.leftMerge() : row.rightMerge());
             }
         }
+        return filled;
     }
 
     private static int templateRowIndex(XWPFTable table) {
@@ -263,10 +271,13 @@ public final class WordFormExporter {
      * Gövdedeki ve tablo hücrelerindeki bütün paragraflar. Satırlar XML'den yeniden okunur: XML'e doğrudan eklenen
      * ders satırları POI'nin hazır satır listesinde (table.getRows) yoktur.
      */
-    private static List<XWPFParagraph> allParagraphs(XWPFDocument doc) {
+    private static List<XWPFParagraph> allParagraphs(XWPFDocument doc, Set<CTRow> skipRows) {
         List<XWPFParagraph> paragraphs = new ArrayList<>(doc.getParagraphs());
         for (XWPFTable table : doc.getTables()) {
             for (CTRow ctRow : table.getCTTbl().getTrList()) {
+                if (skipRows.contains(ctRow)) {
+                    continue;
+                }
                 for (XWPFTableCell cell : new XWPFTableRow(ctRow, table).getTableCells()) {
                     paragraphs.addAll(cell.getParagraphs());
                 }

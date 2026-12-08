@@ -24,7 +24,7 @@ import tr.edu.yalova.intibak.common.NotFoundException;
 import tr.edu.yalova.intibak.content.ContentDocument;
 
 /**
- * Ders planları (Ayarlar > Ders planları): Excel yükleme, ekranda düzenleme, Excel'e aktarma ve "bu yıl için hangi
+ * Ders planları (Ayarlar > Ders planları): Excel yükleme, ekranda düzenleme, şablon indirme ve "bu yıl için hangi
  * plan kullanılır" sorusu. Dersler kaydedilmeden önce kontrol edilir; hatalı satır varsa hiçbir şey kaydedilmez.
  */
 @Service
@@ -171,12 +171,6 @@ public class CurriculumService {
                     + " (örn. BSM201) başlamalı; değilse içerikler elle yapıştırılabilir.");
         }
         return proposals;
-    }
-
-    /** Planı şablon biçiminde Excel'e aktarır (indirip düzeltip tekrar yüklemek için). */
-    @Transactional(readOnly = true)
-    public byte[] exportExcel(long id) {
-        return PlanExcel.write(find(id).getCourses());
     }
 
     /** Boş şablon. */

@@ -198,4 +198,52 @@ describe('PlansPage', () => {
     expect(screen.getByRole('columnheader', { name: 'Grup' })).toBeInTheDocument()
     expect(screen.getByDisplayValue("İME'ye gidenler")).toBeInTheDocument()
   })
+
+  it('yeni bir yıl planı Excel ile yüklenince gereksiz GET atmadan yüklenen dersleri gösterir', async () => {
+    const importedPlan = {
+      ...plan,
+      id: 2,
+      startYear: 2026,
+      label: '2026-2027',
+      version: 1,
+      courses: [{ ...plan.courses[0], code: 'BSM199', name: 'Yeni Plan Dersi' }],
+    }
+    let imported = false
+    const fetch = vi.fn().mockImplementation((path: string, init?: RequestInit) => {
+      if (path === '/api/plans/import' && init?.method === 'POST') {
+        imported = true
+        return Promise.resolve(new Response(JSON.stringify(importedPlan)))
+      }
+      if (path === '/api/plans') {
+        const list = [
+          { id: plan.id, startYear: plan.startYear, label: plan.label, sourceFileName: null, courseCount: 1, version: 4 },
+        ]
+        if (imported) {
+          list.push({ id: 2, startYear: 2026, label: '2026-2027', sourceFileName: null, courseCount: 1, version: 1 })
+        }
+        return Promise.resolve(new Response(JSON.stringify(list)))
+      }
+      if (path === '/api/plans/2') return Promise.resolve(new Response(JSON.stringify(importedPlan)))
+      return Promise.resolve(new Response(JSON.stringify(plan)))
+    })
+    vi.stubGlobal('fetch', fetch)
+    renderWithRouter(
+      <ActiveYearContext.Provider value={{ activeYear: null, setActiveYear: vi.fn() }}>
+        <PlansPage />
+      </ActiveYearContext.Provider>,
+    )
+    await screen.findByDisplayValue('Programlama')
+
+    await userEvent.click(screen.getByRole('button', { name: "Excel'den İçeri Aktar" }))
+    await userEvent.type(screen.getByRole('textbox', { name: /Planın ilk yılı/ }), '2026')
+    const file = new File(['xlsx'], 'plan2026.xlsx', {
+      type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+    })
+    await userEvent.upload(document.querySelector('input[type="file"]') as HTMLInputElement, file)
+    await userEvent.click(screen.getByRole('button', { name: 'Yükle' }))
+
+    expect(await screen.findByDisplayValue('Yeni Plan Dersi')).toBeInTheDocument()
+    expect(fetch.mock.calls.some(([path, init]) =>
+      path === '/api/plans/2' && (!init?.method || init.method === 'GET'))).toBe(false)
+  })
 })

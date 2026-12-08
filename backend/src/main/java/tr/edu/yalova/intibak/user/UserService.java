@@ -13,6 +13,7 @@ import tr.edu.yalova.intibak.common.BadRequestException;
 @Service
 public class UserService {
 
+    static final int MAX_DISPLAY_NAME = 200;
     private static final Locale TURKISH = Locale.forLanguageTag("tr");
 
     private final AppUserRepository repository;
@@ -46,12 +47,15 @@ public class UserService {
      */
     @Transactional
     public UserResponse updateDisplayName(Role role, String displayName) {
-        String trimmed = displayName == null ? "" : displayName.trim();
-        if (trimmed.isEmpty()) {
+        String normalized = displayName == null ? "" : displayName.trim().replaceAll("\\s+", " ");
+        if (normalized.isEmpty()) {
             throw new BadRequestException("Görünen ad boş olamaz.");
         }
+        if (normalized.length() > MAX_DISPLAY_NAME) {
+            throw new BadRequestException("Görünen ad en fazla " + MAX_DISPLAY_NAME + " karakter olabilir.");
+        }
         // İki rol aynı adı taşıyamaz: Word imzalarında ve "son değiştiren" bilgisinde kim olduğu karışmasın.
-        String key = comparable(trimmed);
+        String key = comparable(normalized);
         for (AppUser other : repository.findAllByOrderByIdAsc()) {
             if (other.getRole() != role && comparable(other.getDisplayName()).equals(key)) {
                 throw new BadRequestException(
@@ -59,7 +63,7 @@ public class UserService {
             }
         }
         AppUser user = find(role);
-        user.setDisplayName(trimmed);
+        user.setDisplayName(normalized);
         return UserResponse.from(user);
     }
 

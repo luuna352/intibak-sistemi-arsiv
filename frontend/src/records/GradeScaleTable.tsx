@@ -5,7 +5,14 @@ import Button from '@mui/material/Button'
 import IconButton from '@mui/material/IconButton'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
-import { emptyScaleRow, hasScaleInput, lettersMissingFromScale, type EditScale } from './gradeScale'
+import {
+  emptyScaleRow,
+  hasScaleInput,
+  lettersMissingFromScale,
+  scaleFieldId,
+  validateGradeScale,
+  type EditScale,
+} from './gradeScale'
 
 type Props = {
   rows: EditScale[]
@@ -24,6 +31,7 @@ type Props = {
 function GradeScaleTable({ rows, onChange, onFillYalova, grades, disabled }: Props) {
   const missing = lettersMissingFromScale(rows, grades)
   const hasInput = rows.some(hasScaleInput)
+  const validation = validateGradeScale(rows)
 
   const update = (key: string, field: 'letter' | 'minScore' | 'maxScore', value: string) =>
     onChange(rows.map((r) => (r.key === key ? { ...r, [field]: value } : r)))
@@ -39,22 +47,28 @@ function GradeScaleTable({ rows, onChange, onFillYalova, grades, disabled }: Pro
         not doğrudan PT tablosunda aranır. {onFillYalova &&
           "Geldiği üniversite 100'lük puanı Yalova ile aynı aralıklarla harflendiriyorsa “Yalova ile aynı” ile tabloyu doldurabilirsiniz."}
       </Typography>
-      {rows.map((r) => (
-        <Box key={r.key} sx={{ display: 'flex', gap: 1, mb: 1, alignItems: 'center' }}>
-          <TextField size="small" label="Harf" value={r.letter} disabled={disabled} sx={{ width: 90 }}
-            onChange={(e) => update(r.key, 'letter', e.target.value)} />
-          <TextField size="small" label="Alt puan" value={r.minScore} disabled={disabled} sx={{ width: 100 }}
-            slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-            onChange={(e) => update(r.key, 'minScore', e.target.value)} />
-          <TextField size="small" label="Üst puan" value={r.maxScore} disabled={disabled} sx={{ width: 100 }}
-            slotProps={{ htmlInput: { inputMode: 'decimal' } }}
-            onChange={(e) => update(r.key, 'maxScore', e.target.value)} />
-          <IconButton aria-label={`${r.letter || 'satırı'} sil`} disabled={disabled}
-            onClick={() => onChange(rows.filter((x) => x.key !== r.key))}>
-            ✕
-          </IconButton>
-        </Box>
-      ))}
+      {rows.map((r) => {
+        const err = validation.rowErrors.get(r.key)
+        return (
+          <Box key={r.key} sx={{ display: 'flex', gap: 1, mb: 1, alignItems: 'flex-start' }}>
+            <TextField id={scaleFieldId(r.key, 'letter')} size="small" label="Harf" value={r.letter}
+              disabled={disabled} sx={{ width: 90 }} error={!!err?.letter} helperText={err?.letter}
+              onChange={(e) => update(r.key, 'letter', e.target.value)} />
+            <TextField id={scaleFieldId(r.key, 'minScore')} size="small" label="Alt puan" value={r.minScore}
+              disabled={disabled} sx={{ width: 100 }} error={!!err?.minScore} helperText={err?.minScore}
+              slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+              onChange={(e) => update(r.key, 'minScore', e.target.value)} />
+            <TextField id={scaleFieldId(r.key, 'maxScore')} size="small" label="Üst puan" value={r.maxScore}
+              disabled={disabled} sx={{ width: 100 }} error={!!err?.maxScore} helperText={err?.maxScore}
+              slotProps={{ htmlInput: { inputMode: 'decimal' } }}
+              onChange={(e) => update(r.key, 'maxScore', e.target.value)} />
+            <IconButton aria-label={`${r.letter || 'satırı'} sil`} disabled={disabled} sx={{ mt: 0.5 }}
+              onClick={() => onChange(rows.filter((x) => x.key !== r.key))}>
+              ✕
+            </IconButton>
+          </Box>
+        )
+      })}
       <Button size="small" disabled={disabled} onClick={() => onChange([...rows, emptyScaleRow()])}>
         + Satır ekle
       </Button>
@@ -64,6 +78,11 @@ function GradeScaleTable({ rows, onChange, onFillYalova, grades, disabled }: Pro
             Yalova ile aynı
           </Button>
         </span>
+      )}
+      {validation.tooManyRows && (
+        <Alert severity="error" sx={{ mt: 1 }}>
+          {validation.tooManyRows}
+        </Alert>
       )}
       {missing.length > 0 && (
         <Alert severity="warning" sx={{ mt: 1 }}>

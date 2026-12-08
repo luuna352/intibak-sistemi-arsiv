@@ -60,25 +60,97 @@ class RecordDocumentServiceTest {
 
     @Test
     void onlyRealPdfOrDocxIsAccepted() {
+        // UP-05: büyük harf uzantı (.PDF / .DOCX) geçerli imza ile kabul edilir.
         assertThat(RecordDocumentService.contentTypeOf("transkript.PDF", PDF)).isEqualTo("application/pdf");
         assertThat(RecordDocumentService.contentTypeOf("icerik.docx", "PK\u0003\u0004".getBytes(StandardCharsets.ISO_8859_1)))
+                .contains("wordprocessingml");
+        assertThat(RecordDocumentService.contentTypeOf("ICERIK.DOCX", "PK\u0003\u0004".getBytes(StandardCharsets.ISO_8859_1)))
                 .contains("wordprocessingml");
         // Adı .pdf ama içi PDF değil.
         assertThatThrownBy(() -> RecordDocumentService.contentTypeOf("sahte.pdf", "merhaba".getBytes(StandardCharsets.UTF_8)))
                 .isInstanceOf(BadRequestException.class);
+        // UP-03 / SEC-10: .pdf uzantılı ama içi ZIP (PK) baytları -> 400.
+        assertThatThrownBy(() -> RecordDocumentService.contentTypeOf("sahte.pdf",
+                "PK\u0003\u0004".getBytes(StandardCharsets.ISO_8859_1)))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Sadece PDF ya da DOCX");
+        // UP-04 / SEC-10: .docx uzantılı ama içi %PDF baytları -> 400.
+        assertThatThrownBy(() -> RecordDocumentService.contentTypeOf("sahte.docx", PDF))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("Sadece PDF ya da DOCX");
+        // UP-06: eski .doc dosyası reddedilir.
         assertThatThrownBy(() -> RecordDocumentService.contentTypeOf("eski.doc", PDF))
                 .hasMessageContaining("Eski Word");
         assertThatThrownBy(() -> RecordDocumentService.contentTypeOf("resim.png", PDF))
                 .hasMessageContaining("Sadece PDF ya da DOCX");
-        assertThatThrownBy(() -> RecordDocumentService.contentTypeOf("buyuk.pdf",
-                new byte[(int) RecordDocumentService.MAX_BYTES + 1])).hasMessageContaining("30 MB");
     }
 
+    /** UP-07, UP-08, UP-09: boş dosya reddedilir, tam 30 MB kabul edilir, 30 MB + 1 bayt reddedilir. */
     @Test
-    void fileNameLosesFolderPath() {
+    void fileSizeBoundariesAreEnforced() {
+        // UP-07: 0 bayt ve null reddedilir.
+        assertThatThrownBy(() -> RecordDocumentService.contentTypeOf("bos.pdf", new byte[0]))
+                .isInstanceOf(BadRequestException.class).hasMessage("Dosya boş.");
+        assertThatThrownBy(() -> RecordDocumentService.contentTypeOf("bos.pdf", null))
+                .isInstanceOf(BadRequestException.class).hasMessage("Dosya boş.");
+
+        // UP-08: tam 30 MB (31 457 280 bayt) geçerli PDF kabul edilir.
+        byte[] exactMax = new byte[(int) RecordDocumentService.MAX_BYTES];
+        System.arraycopy(PDF, 0, exactMax, 0, PDF.length);
+        assertThat(RecordDocumentService.contentTypeOf("tam30mb.pdf", exactMax)).isEqualTo("application/pdf");
+
+        // UP-09: 30 MB + 1 bayt reddedilir.
+        byte[] overMax = new byte[(int) RecordDocumentService.MAX_BYTES + 1];
+        System.arraycopy(PDF, 0, overMax, 0, PDF.length);
+        assertThatThrownBy(() -> RecordDocumentService.contentTypeOf("buyuk.pdf", overMax))
+                .isInstanceOf(BadRequestException.class).hasMessageContaining("30 MB");
+    }
+
+    /** UP-11, UP-12, SEC-11: klasör yolu / path traversal temizlenir, 300 karakterlik ad uzantıyı koruyarak 255'e kısalır. */
+    @Test
+    void fileNameLosesFolderPathTraversalAndTruncatesSafely() {
         assertThat(RecordDocumentService.cleanName("C:\\Users\\x\\Belgeler\\transkript.pdf")).isEqualTo("transkript.pdf");
         assertThat(RecordDocumentService.cleanName("a/b/icerik.docx")).isEqualTo("icerik.docx");
+        // SEC-11: path traversal sadece son dosya adını bırakır.
+        assertThat(RecordDocumentService.cleanName("../../etc/passwd.pdf")).isEqualTo("passwd.pdf");
+        assertThat(RecordDocumentService.cleanName("..\\..\\Windows\\win.pdf")).isEqualTo("win.pdf");
+        assertThat(RecordDocumentService.cleanName("trans\r\nkript\t.pdf")).isEqualTo("transkript.pdf");
         assertThatThrownBy(() -> RecordDocumentService.cleanName("  ")).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> RecordDocumentService.cleanName("\r\n")).isInstanceOf(BadRequestException.class);
+        assertThatThrownBy(() -> RecordDocumentService.cleanName(null)).isInstanceOf(BadRequestException.class);
+
+        // UP-12: tam 255 karakter korunur; 300 karakter sondan 255 karakter alınarak uzantıyı korur.
+        String exact255 = "a".repeat(251) + ".pdf";
+        assertThat(RecordDocumentService.cleanName(exact255)).hasSize(255).endsWith(".pdf");
+        String long300 = "b".repeat(296) + ".pdf";
+        assertThat(long300).hasSize(300);
+        String truncated = RecordDocumentService.cleanName(long300);
+        assertThat(truncated).hasSize(255).endsWith(".pdf");
+    }
+
+    /** SEC-11: upload işlemi path traversal dosya adını temizleyip veritabanına yalnızca dosya adıyla kaydeder. */
+    @Test
+    void uploadStoresSanitizedNameWithoutPathTraversal() {
+        when(documents.findByRecordIdAndKind(1L, DocumentKind.TRANSCRIPT)).thenReturn(Optional.empty());
+        org.mockito.ArgumentCaptor<IntibakDocument> saved = org.mockito.ArgumentCaptor.forClass(IntibakDocument.class);
+
+        service.upload(1L, DocumentKind.TRANSCRIPT, "../../etc/passwd.pdf", PDF, "Üye 1");
+
+        verify(documents).save(saved.capture());
+        assertThat(saved.getValue().getFileName()).isEqualTo("passwd.pdf");
+    }
+
+    /** SEC-10 / UP-16: %PDF ile başlayıp sonu kesik bozuk PDF okunurken 500 değil BadRequestException (400) döner. */
+    @Test
+    void corruptedPdfRejectedCleanlyWhenReadingSections() {
+        byte[] truncated = "%PDF-1.7 deneme".getBytes(StandardCharsets.US_ASCII);
+        IntibakDocument broken = new IntibakDocument(1L, DocumentKind.CONTENT, "bozuk.pdf", "application/pdf",
+                truncated, "Üye 1", NOW);
+        when(documents.findByRecordIdAndKind(1L, DocumentKind.CONTENT)).thenReturn(Optional.of(broken));
+
+        assertThatThrownBy(() -> service.sections(1L))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("okunamadı");
     }
 
     @Test

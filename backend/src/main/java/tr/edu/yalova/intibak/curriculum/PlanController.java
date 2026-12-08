@@ -98,12 +98,6 @@ public class PlanController {
         return excel(service.template(), "ders-plani-sablonu.xlsx");
     }
 
-    @GetMapping("/{id}/excel")
-    public ResponseEntity<byte[]> exportExcel(@PathVariable long id) {
-        CurriculumService.Detail plan = service.get(id);
-        return excel(service.exportExcel(id), "ders-plani-" + plan.label() + ".xlsx");
-    }
-
     // Cevabı indirilecek dosya olarak işaretler (Content-Disposition: attachment; filename=...).
     private static ResponseEntity<byte[]> excel(byte[] content, String fileName) {
         return ResponseEntity.ok()

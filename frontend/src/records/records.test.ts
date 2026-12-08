@@ -9,6 +9,7 @@ import {
   toEditMatch,
   toMatchInput,
   toNumber,
+  withPlanTopics,
   type MatchView,
 } from './records'
 
@@ -76,7 +77,7 @@ describe('toMatchInput / toEditMatch', () => {
         convertedGrade: 'AA', topics: [{ text: 'Lists', covered: false }], source: 4, semester: '3' }],
       yalova: [{ code: 'BSM201', name: 'Veri Yapıları', credit: 3, ects: 5, language: 'TR', grade: null,
         convertedGrade: null, topics: [{ text: 'Listeler', covered: true }, { text: 'Graflar', covered: false }],
-        source: null, semester: null }],
+        source: null, semester: '3', theoryHours: 3, practiceHours: 1 }],
     })
     // Listedeki 4. ders ekranda 77 numaralı satır; gönderirken 77 yine 4. sıraya döner.
     const edit = toEditMatch(saved, (c) => (c.source === 4 ? 77 : -1))
@@ -84,10 +85,33 @@ describe('toMatchInput / toEditMatch', () => {
     const input = toMatchInput(edit, (key) => (key === 77 ? 4 : -1))
     expect(input.counted).toBe(false)
     expect(input.incoming).toEqual([{ source: 4, topics: [{ text: 'Lists', covered: false }] }])
+    expect(input.yalova[0]).toMatchObject({
+      code: 'BSM201',
+      name: 'Veri Yapıları',
+      semester: '3',
+      theoryHours: 3,
+      practiceHours: 1,
+    })
     expect(input.yalova[0].topics).toEqual([
       { text: 'Listeler', covered: true },
       { text: 'Graflar', covered: false },
     ])
+  })
+
+  it('withPlanTopics plandan seçilen Yalova dersinin yarıyıl ve T/U+L saatlerini korur', () => {
+    const next = withPlanTopics(emptyMatch(), [
+      { code: 'BSM102', name: 'Fizik 1', credit: 4, ects: 5, language: 'TR', semester: 2, theoryHours: 3, practiceHours: 2, content: 'Mekanik' },
+    ])
+    expect(next.yalova[0]).toEqual({
+      code: 'BSM102',
+      name: 'Fizik 1',
+      credit: 4,
+      ects: 5,
+      language: 'TR',
+      semester: '2',
+      theoryHours: 3,
+      practiceHours: 2,
+    })
   })
 
   it('listede olmayan derse bağlı karşı ders gönderilmez', () => {

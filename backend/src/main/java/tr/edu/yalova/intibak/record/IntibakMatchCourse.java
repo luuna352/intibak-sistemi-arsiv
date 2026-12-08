@@ -70,6 +70,13 @@ public class IntibakMatchCourse {
     @Column(length = 20)
     private String semester;
 
+    // V27: Yalova dersinin kaydetme anındaki T ve U+L saatleri (plandan kopyalanır; plan değişse de Word bozulmaz).
+    @Column(name = "theory_hours", precision = 4, scale = 1)
+    private BigDecimal theoryHours;
+
+    @Column(name = "practice_hours", precision = 4, scale = 1)
+    private BigDecimal practiceHours;
+
     // V17: karşı dersin notunun kaydetme anındaki Yalova karşılığı (Yalova dersinde ve çevrilemediyse boş).
     @Enumerated(EnumType.STRING)
     @Column(name = "converted_grade", length = 2)
@@ -105,6 +112,13 @@ public class IntibakMatchCourse {
         this.semester = semester;
     }
 
+    /** Yalova dersinin kaydetme anındaki yarıyıl, teorik ve uygulama/lab saatlerini saklar (V27). */
+    void snapshotPlanDetails(String semester, BigDecimal theoryHours, BigDecimal practiceHours) {
+        this.semester = semester;
+        this.theoryHours = theoryHours;
+        this.practiceHours = practiceHours;
+    }
+
     /** Kaydetme anındaki not çevirisini saklar (RecordService.prepare). */
     void storeConvertedGrade(YalovaGrade grade) {
         this.convertedGrade = grade;
@@ -120,6 +134,14 @@ public class IntibakMatchCourse {
 
     public String getSemester() {
         return semester;
+    }
+
+    public BigDecimal getTheoryHours() {
+        return theoryHours;
+    }
+
+    public BigDecimal getPracticeHours() {
+        return practiceHours;
     }
 
     /** Konuları ekrandaki haliyle değiştirir. */

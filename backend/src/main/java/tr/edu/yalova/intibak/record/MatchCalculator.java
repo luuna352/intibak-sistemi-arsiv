@@ -35,10 +35,19 @@ final class MatchCalculator {
     private static final Set<YalovaGrade> FAILING = Set.of(YalovaGrade.FD, YalovaGrade.FF, YalovaGrade.DZ);
     // Kural 3: adında bunlardan biri geçen Yalova dersi Türk Dili / tarih dersidir (doğrudan kabul).
     private static final List<String> COMMON_COURSE_WORDS = List.of("türk dili", "atatürk", "inkılap", "inkilap");
-    // Ad karşılaştırmasında sondaki Roma rakamı sayıya çevrilir ("Fizik II" = "Fizik 2"). Türkçe küçük harfte
-    // "I" -> "ı" olduğu için iki yazım da var.
-    private static final Map<String, String> ROMAN = Map.of(
-            "i", "1", "ı", "1", "ii", "2", "ıı", "2", "iii", "3", "ııı", "3", "iv", "4", "ıv", "4");
+    // Ad karşılaştırmasında sondaki Roma rakamı (I-X) sayıya çevrilir ("Fizik II" = "Fizik 2", "Fizik V" = "Fizik 5").
+    // Türkçe küçük harfte "I" -> "ı" olduğu için iki yazım da var.
+    private static final Map<String, String> ROMAN = Map.ofEntries(
+            Map.entry("i", "1"), Map.entry("ı", "1"),
+            Map.entry("ii", "2"), Map.entry("ıı", "2"),
+            Map.entry("iii", "3"), Map.entry("ııı", "3"),
+            Map.entry("iv", "4"), Map.entry("ıv", "4"),
+            Map.entry("v", "5"),
+            Map.entry("vi", "6"), Map.entry("vı", "6"),
+            Map.entry("vii", "7"), Map.entry("vıı", "7"),
+            Map.entry("viii", "8"), Map.entry("vııı", "8"),
+            Map.entry("ix", "9"), Map.entry("ıx", "9"),
+            Map.entry("x", "10"));
     // Sınıf eşikleri (sayılan toplam kredi): < 30 -> 1. sınıf, 30-60 -> 2. sınıf, > 60 -> 3. sınıf.
     static final BigDecimal SECOND_CLASS_FROM = new BigDecimal("30");
     static final BigDecimal THIRD_CLASS_ABOVE = new BigDecimal("60");
@@ -146,6 +155,9 @@ final class MatchCalculator {
                     problems.add(course.name() + ": \"" + course.grade().trim() + "\" öğrencinin not tablosunda "
                             + top.stripTrailingZeros().toPlainString() + " puan; bu puan seçilen tabloda yok. Puan"
                             + " tablosu (PT1, 100'lük) seçin.");
+                } else if (converted == null && course.grade().trim().toUpperCase(TR).equals("BL")) {
+                    problems.add(course.name() + ": \"BL\" notsuz geçiş işaretidir; önceki üniversitenin transkriptindeki"
+                            + " gerçek harf notunu girin.");
                 } else if (converted == null) {
                     problems.add(course.name() + ": \"" + course.grade().trim() + "\" notu seçilen tabloda yok. Başka bir PT tablosu"
                             + " seçin; hiçbir tablo uymuyorsa dekanlığa/manuel incelemeye aktarılmalı.");
@@ -270,7 +282,7 @@ final class MatchCalculator {
 
     /**
      * Ad karşılaştırması için sadeleştirir: Türkçe küçük harf, noktalama yerine boşluk, fazla boşluklar tek boşluk,
-     * sondaki I/II/III/IV sayıya çevrilir. "Fizik - II" ve "fizik 2" aynı sonucu verir. Kelime farkı aynı sayılmaz.
+     * sondaki I-X Roma rakamı sayıya çevrilir. "Fizik - II" ve "fizik 2" aynı sonucu verir. Kelime farkı aynı sayılmaz.
      */
     static String normalizeName(String name) {
         if (name == null) {
@@ -306,8 +318,8 @@ final class MatchCalculator {
                     .orElse(null);
         }
         String letter = text.toUpperCase(TR);
-        // DZ (devamsız) bir puan değil, her tabloda Yalova'nın DZ'sidir (FD/FF/DZ ile "sayılmaz" önerisi).
-        if (letter.equals("DZ")) {
+        // DZ / DEVAMSIZ bir puan değil, her tabloda Yalova'nın DZ'sidir (FD/FF/DZ ile "sayılmaz" önerisi).
+        if (letter.equals("DZ") || letter.equals("DEVAMSIZ") || letter.equals("DEVAMSİZ")) {
             return YalovaGrade.DZ;
         }
         return rows.stream()

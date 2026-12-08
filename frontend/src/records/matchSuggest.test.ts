@@ -66,6 +66,13 @@ describe('suggestCourses', () => {
     expect(ranked[0].score - ranked[1].score).toBe(40)
   })
 
+  it('IV sonrası Roma rakamlarını (V, VIII) tanır ve eşleşen numarayı öne alır', () => {
+    expect(suggestCourses(source('Physics V'), [course('F6', 'Fizik 6'), course('F5', 'Fizik 5')])
+      .map((s) => s.course.code)).toEqual(['F5'])
+    expect(suggestCourses(source('Physics VIII'), [course('F7', 'Fizik 7'), course('F8', 'Fizik 8')])
+      .map((s) => s.course.code)).toEqual(['F8'])
+  })
+
   it('yakın kod ve kredi/AKTS küçük sıralama katkısı sağlar', () => {
     const s = source('Data Structures', { code: 'BSM260', credit: '3', ects: '6' })
     const near = course('BSM261', 'Veri Yapıları')

@@ -160,4 +160,49 @@ class WordFormExporterTest {
         assertThat(row.get(10).getText()).isEqualTo("Türk Dili ve İnkılâp Tarihi");
         assertThat(text(doc)).contains("DENEME ÖĞRENCİ", "ANKARA ÜNİVERSİTESİ", "ÜYE İKİ");
     }
+
+    /** SEC-09: ders hücresindeki şablon etiketi benzeri metin ({{adSoyad}}, {{bilinmeyen}}) ikinci geçişte değişmez. */
+    @Test
+    void courseCellsDoNotSubstituteHeaderTemplateTags() throws IOException {
+        XWPFDocument doc = fill(List.of(new WordFormExporter.Block(
+                List.of(left("Ders {{adSoyad}} {{bilinmeyen}}", "AA")),
+                List.of(right("Yalova {{gelinenKurum}}", "BA")))));
+        List<XWPFTableCell> row = doc.getTables().get(0).getRow(HEADER_ROWS).getTableCells();
+
+        assertThat(row.get(2).getText()).isEqualTo("Ders {{adSoyad}} {{bilinmeyen}}");
+        assertThat(row.get(10).getText()).isEqualTo("Yalova {{gelinenKurum}}");
+    }
+
+    /**
+     * SEC-09: Şablon etiketi enjeksiyonu regression testi. Öğrenci adı "{{tcNo}}" ya da "{{university}}" /
+     * "{{gelinenKurum}}" gibi şablon etiketi içerdiğinde ikinci kez ikame edilmez, belgede aynen görünür.
+     */
+    @Test
+    void templateTagInStudentFullNameIsRenderedVerbatimWithoutSubstitution() throws IOException {
+        for (String literalName : List.of("{{tcNo}}", "{{university}}", "{{gelinenKurum}}")) {
+            Map<String, String> fields = new java.util.HashMap<>(FIELDS);
+            fields.put("adSoyad", literalName);
+            try (InputStream template = WordFormExporter.class.getResourceAsStream("/templates/intibak-sablon.docx");
+                    XWPFDocument doc = new XWPFDocument(new ByteArrayInputStream(
+                            WordFormExporter.fill(template, fields, List.of())))) {
+                String xml = doc.getDocument().xmlText();
+                // Ham XML'de (w:t) etiket birebir korunur; üst bilgi w:caps biçimli olduğu için POI metni büyük harfle verir.
+                assertThat(xml).contains(literalName);
+                assertThat(text(doc)).contains(literalName.toUpperCase(TR));
+                // Gerçek TC ve üniversite yalnızca kendi alanlarında birer kez geçer, adSoyad yerine ikame edilmez.
+                assertThat(countOccurrences(xml, FIELDS.get("tcNo"))).isEqualTo(1);
+                assertThat(countOccurrences(xml, FIELDS.get("gelinenKurum"))).isEqualTo(1);
+            }
+        }
+    }
+
+    private static int countOccurrences(String haystack, String needle) {
+        int count = 0;
+        int from = 0;
+        while ((from = haystack.indexOf(needle, from)) >= 0) {
+            count++;
+            from += needle.length();
+        }
+        return count;
+    }
 }

@@ -64,11 +64,15 @@ public class RecordDocumentController {
     @GetMapping("/{kind}/file")
     public ResponseEntity<byte[]> file(@PathVariable long id, @PathVariable DocumentKind kind) {
         IntibakDocument doc = service.file(id, kind);
-        return ResponseEntity.ok()
+        ResponseEntity.BodyBuilder response = ResponseEntity.ok()
                 .contentType(MediaType.parseMediaType(doc.getContentType()))
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.inline()
-                        .filename(doc.getFileName(), StandardCharsets.UTF_8).build().toString())
-                .body(doc.getData());
+                        .filename(doc.getFileName(), StandardCharsets.UTF_8).build().toString());
+        // Satır içi açılan PDF'lerde gömülü betiklerin aynı origin'de çalışmasını önler.
+        if (MediaType.APPLICATION_PDF_VALUE.equalsIgnoreCase(doc.getContentType())) {
+            response.header("Content-Security-Policy", "sandbox");
+        }
+        return response.body(doc.getData());
     }
 
     /** "Belgede bul" için öğrencinin ders içeriklerinin bölümleri (içerik belgesinden ya da transkriptten). */

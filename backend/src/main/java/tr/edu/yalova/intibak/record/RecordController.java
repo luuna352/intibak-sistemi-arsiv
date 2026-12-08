@@ -9,6 +9,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -51,11 +52,17 @@ public class RecordController {
         return service.list(q, includeCancelled);
     }
 
-    /** /api/records/same-student?tc=...&excludeId=5: aynı TC'li diğer kayıtlar (formdaki "diğer kayıtlar" kutusu). */
-    @GetMapping("/same-student")
-    public List<RecordService.ListItem> sameStudent(@RequestParam String tc,
-            @RequestParam(required = false) Long excludeId) {
-        return service.sameStudent(tc, excludeId);
+    /** Aynı TC'li diğer kayıtları sorgulamak için gövde (KVKK: TC Kimlik No URL'de ve erişim loglarında görünmez). */
+    public record SameStudentRequest(String tcNo, Long excludeId) {
+    }
+
+    /** POST /api/records/same-student: aynı TC'li diğer kayıtlar (formdaki "diğer kayıtlar" kutusu). */
+    @PostMapping("/same-student")
+    public List<RecordService.ListItem> sameStudent(@RequestBody(required = false) SameStudentRequest body) {
+        if (body == null) {
+            return List.of();
+        }
+        return service.sameStudent(body.tcNo(), body.excludeId());
     }
 
     @GetMapping("/status-counts")
@@ -128,6 +135,13 @@ public class RecordController {
                 .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
                         .filename(export.getFileName(), StandardCharsets.UTF_8).build().toString())
                 .body(export.getData());
+    }
+
+    /** Arşivdeki bir Word çıktısını siler (kayıt kilitli ya da iptal değilse). */
+    @DeleteMapping("/{id}/exports/{exportId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    public void deleteExport(@PathVariable long id, @PathVariable long exportId) {
+        wordService.deleteExport(id, exportId);
     }
 
     @PostMapping("/{id}/restore")

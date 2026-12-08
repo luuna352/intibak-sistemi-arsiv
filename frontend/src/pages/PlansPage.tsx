@@ -225,6 +225,8 @@ export default function PlansPage() {
   const [deletedRows, setDeletedRows] = useState<{ row: EditRow; index: number }[]>([])
   const requestEpoch = useRef(0)
   const currentSelection = useRef<number | null>(null)
+  // Excel'den yeni plan yüklendikten hemen sonra setSelectedId'nin gereksiz GET ile ekranı sıfırlamasını önler.
+  const skipFetchForId = useRef<number | null>(null)
   const [tab, setTab] = useState<TabKey>('1')
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null)
   const [resolutions, setResolutions] = useState<{ classLevel: number; r: Resolution }[]>([])
@@ -270,6 +272,10 @@ export default function PlansPage() {
     requestEpoch.current += 1
     let cancelled = false
     if (selectedId === null) return
+    if (skipFetchForId.current === selectedId) {
+      skipFetchForId.current = null
+      return
+    }
     api<Detail>(`/api/plans/${selectedId}`)
       .then((d) => { if (!cancelled && currentSelection.current === d.id) show(d) })
       .catch((e: Error) => setMessage({ type: 'error', text: e.message }))
@@ -438,6 +444,7 @@ export default function PlansPage() {
     if (replacingPlan) form.append('version', String(replacingPlan.version))
     try {
       const saved = await api<Detail>('/api/plans/import', { method: 'POST', body: form })
+      const prevSelectedId = currentSelection.current
       requestEpoch.current += 1
       currentSelection.current = saved.id
       setDetail(null)
@@ -445,6 +452,9 @@ export default function PlansPage() {
       setDeletedRows([])
       setUploadOpen(false)
       await reloadList()
+      if (prevSelectedId !== saved.id) {
+        skipFetchForId.current = saved.id
+      }
       setSelectedId(saved.id)
       show(saved)
       setTab('1')
@@ -471,16 +481,21 @@ export default function PlansPage() {
   const dirty = useMemo(() => detail !== null && planEdited(rows, detail), [rows, detail])
   useUnsavedChanges(dirty)
   const canLeave = () => !dirty || window.confirm(UNSAVED_WARNING)
-  const problems: Problem[] = rows.flatMap((r) =>
-    NUMBER_FIELDS.flatMap((f) => {
+  const problems: Problem[] = rows.flatMap((r) => {
+    const where = TABS.find((t) => t.key === tabOf(r))?.label ?? ''
+    const course = [r.code, r.name].filter((x) => x.trim() !== '').join(' ') || 'adsız ders'
+    const rowProblems: Problem[] = []
+    for (const f of NUMBER_FIELDS) {
       const error = courseNumberError(r[f])
-      if (!error) return []
-      const where = TABS.find((t) => t.key === tabOf(r))?.label ?? ''
-      const course = [r.code, r.name].filter((x) => x.trim() !== '').join(' ') || 'adsız ders'
-      return [{ field: numberFieldId(r.key, f), text: `${where}, ${course}: ${NUMBER_NAMES[f]}: ${error}`,
-        reveal: () => setTab(tabOf(r)) }]
-    }),
-  )
+      if (!error) continue
+      rowProblems.push({
+        field: numberFieldId(r.key, f),
+        text: `${where}, ${course}: ${NUMBER_NAMES[f]}: ${error}`,
+        reveal: () => setTab(tabOf(r)),
+      })
+    }
+    return rowProblems
+  })
   // Grup sütunu sadece bu sekmede grubu yazılı bir ders varsa görünür (örn. 8. yarıyıl İME grupları, seçmeli havuzları).
   // Sadece ekranda gizlenir; grup verisi olduğu gibi kalır ve kaydedilir.
   const showGroup = visible.some((r) => r.groupName.trim() !== '')
@@ -506,6 +521,7 @@ export default function PlansPage() {
             summary.reset()
             setDeletedRows([])
             const nextId = Number(e.target.value)
+            skipFetchForId.current = null
             requestEpoch.current += 1
             currentSelection.current = nextId
             setDetail(null)
@@ -566,7 +582,7 @@ export default function PlansPage() {
           noValidate
           onSubmit={(e) => {
             e.preventDefault()
-            void save()
+            void run(save)
           }}
         >
           {/* Adı ile dili uyuşmayan dersler: yükleme ve kayıt engellenmez, yalnızca kontrol edilmesi istenir. */}
@@ -591,7 +607,7 @@ export default function PlansPage() {
                 <Tab key={t.key} value={t.key} label={t.label} />
               ))}
             </Tabs>
-            <Button type="submit" variant="contained" sx={{ flexShrink: 0 }}>
+            <Button type="submit" variant="contained" disabled={busy} sx={{ flexShrink: 0 }}>
               Güncelle
             </Button>
           </Box>
@@ -627,8 +643,8 @@ export default function PlansPage() {
               </TableHead>
               <TableBody>
                 {visible.map((r) => (
-                  <PlanCourseRow key={r.key} row={r} semesters={SEMESTERS[tab]} showGroup={showGroup} open={openKeys.has(r.key)} onChange={updateRow}
-                    onToggle={toggleOpen} onDelete={deleteRow} />
+                  <PlanCourseRow key={r.key} row={r} semesters={SEMESTERS[tab]} showGroup={showGroup}
+                    open={openKeys.has(r.key)} onChange={updateRow} onToggle={toggleOpen} onDelete={deleteRow} />
                 ))}
               </TableBody>
               {totals.length > 0 && (

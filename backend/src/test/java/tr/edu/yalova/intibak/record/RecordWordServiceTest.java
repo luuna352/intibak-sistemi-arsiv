@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -59,6 +60,14 @@ class RecordWordServiceTest {
             String semester) {
         return new RecordService.CourseView(code, name, new BigDecimal(credit), new BigDecimal("6"), CourseLanguage.TR,
                 grade, null, List.of(), null, semester);
+    }
+
+    private static RecordService.CourseView yalovaSnapshot(String code, String name, String credit,
+            String semester, String theoryHours, String practiceHours) {
+        return new RecordService.CourseView(code, name, new BigDecimal(credit), new BigDecimal("6"), CourseLanguage.TR,
+                null, null, List.of(), null, semester,
+                theoryHours == null ? null : new BigDecimal(theoryHours),
+                practiceHours == null ? null : new BigDecimal(practiceHours));
     }
 
     private static RecordService.MatchView match(boolean counted, List<RecordService.CourseView> incoming,
@@ -123,7 +132,7 @@ class RecordWordServiceTest {
         assertThat(blocks).hasSize(1);
         assertThat(blocks.get(0).left()).extracting(m -> m.get("s_ad")).containsExactly("Fizik I", "Fizik Lab");
         assertThat(blocks.get(0).left().get(0)).containsEntry("s_not", "BA").containsEntry("s_yariyil", "1");
-        // Yalova tarafı: satırın Yalova notu, yarıyıl ve T / U+L plandan.
+        // Yalova tarafı: satırın Yalova notu, yarıyıl ve T / U+L plandan (V27 öncesi eski kayıt fallback).
         assertThat(blocks.get(0).right().get(0)).containsEntry("y_not", "BB").containsEntry("y_yariyil", "2")
                 .containsEntry("y_t", "3").containsEntry("y_u", "2").containsEntry("y_kredi", "4");
     }
@@ -152,6 +161,104 @@ class RecordWordServiceTest {
         assertThat(blocks.get(1).right().get(0)).containsEntry("y_kod", "BSM102").containsEntry("y_ad", "Fizik 1")
                 .containsEntry("y_kredi", "4").containsEntry("y_not", "BA")
                 .containsEntry("y_yariyil", "").containsEntry("y_t", "").containsEntry("y_u", "");
+    }
+
+    @Test
+    void snapshottedSemesterAndHoursSurvivePlanCourseDeletion() {
+        // Ders plandan silinmiş olsa bile kayıtta saklanan yarıyıl, T ve U+L Word'e yazılır.
+        CurriculumPlan emptyPlan = new CurriculumPlan(2025, "x", NOW);
+        emptyPlan.replaceCourses(List.of(), "x", NOW);
+        when(plans.findById(7L)).thenReturn(Optional.of(emptyPlan));
+
+        List<WordFormExporter.Block> blocks = service.blocks(detail(null, List.of(
+                match(true, List.of(course("FIZ101", "Fizik I", "4", "BA", "1")),
+                        List.of(yalovaSnapshot("BSM102", "Fizik 1", "4", "2", "3", "2")), YalovaGrade.BB))));
+
+        assertThat(blocks).hasSize(1);
+        assertThat(blocks.get(0).right().get(0))
+                .containsEntry("y_yariyil", "2")
+                .containsEntry("y_t", "3")
+                .containsEntry("y_u", "2")
+                .containsEntry("y_not", "BB");
+        verify(plans, never()).findById(any());
+    }
+
+    @Test
+    void snapshottedSemesterAndHoursSurvivePlanCourseModification() {
+        // Dersin yarıyılı ve T / U+L saatleri planda sonradan değişse de Word kayıttaki anlık görüntüyü kullanır.
+        CurriculumPlan modifiedPlan = new CurriculumPlan(2025, "x", NOW);
+        modifiedPlan.replaceCourses(List.of(new PlanCourse(0, 6, null, "BSM102", "Fizik 1", true, CourseLanguage.TR,
+                new BigDecimal("1"), new BigDecimal("0"), new BigDecimal("4"), new BigDecimal("5"))), "x", NOW);
+        when(plans.findById(7L)).thenReturn(Optional.of(modifiedPlan));
+
+        List<WordFormExporter.Block> blocks = service.blocks(detail(null, List.of(
+                match(true, List.of(course("FIZ101", "Fizik I", "4", "BA", "1")),
+                        List.of(yalovaSnapshot("BSM102", "Fizik 1", "4", "2", "3", "2")), YalovaGrade.BB))));
+
+        assertThat(blocks).hasSize(1);
+        assertThat(blocks.get(0).right().get(0))
+                .containsEntry("y_yariyil", "2")
+                .containsEntry("y_t", "3")
+                .containsEntry("y_u", "2");
+        verify(plans, never()).findById(any());
+    }
+
+    @Test
+    void electivePoolSnapshotWithNullSemesterDoesNotLeakLivePlanEdits() {
+        // Seçmeli havuz dersinin yarıyılı meşru olarak null'dır (T ve U anlık görüntüde var): canlı plan okunmaz.
+        CurriculumPlan modifiedPlan = new CurriculumPlan(2025, "x", NOW);
+        modifiedPlan.replaceCourses(List.of(new PlanCourse(0, 6, null, "BSM329", "Siber Güvenlik", false,
+                CourseLanguage.TR, new BigDecimal("1"), new BigDecimal("2"), new BigDecimal("3"), new BigDecimal("5"))),
+                "x", NOW);
+        when(plans.findById(7L)).thenReturn(Optional.of(modifiedPlan));
+
+        List<WordFormExporter.Block> blocks = service.blocks(detail(null, List.of(
+                match(true, List.of(course("SEC1", "Güvenlik", "3", "AA", "5")),
+                        List.of(yalovaSnapshot("BSM329", "Siber Güvenlik", "3", null, "3", "0")), YalovaGrade.AA))));
+
+        assertThat(blocks).hasSize(1);
+        assertThat(blocks.get(0).right().get(0))
+                .containsEntry("y_yariyil", "")
+                .containsEntry("y_t", "3")
+                .containsEntry("y_u", "0");
+        verify(plans, never()).findById(any());
+    }
+
+    @Test
+    void legacyFallbackResolvesBsm4xxPlaceholderByExactCodeAndName() {
+        CurriculumPlan plan = new CurriculumPlan(2025, "x", NOW);
+        plan.replaceCourses(List.of(
+                new PlanCourse(0, 7, null, "BSM4XX", "Teknik Seçmeli Ders 4", false, CourseLanguage.TR,
+                        new BigDecimal("3"), new BigDecimal("0"), new BigDecimal("3"), new BigDecimal("5")),
+                new PlanCourse(1, 8, null, "BSM4XX", "Teknik Seçmeli Ders 5", false, CourseLanguage.TR,
+                        new BigDecimal("2"), new BigDecimal("1"), new BigDecimal("3"), new BigDecimal("5"))),
+                "x", NOW);
+        when(plans.findById(7L)).thenReturn(Optional.of(plan));
+
+        List<WordFormExporter.Block> blocks = service.blocks(detail(null, List.of(
+                match(true, List.of(course("SEC1", "Seçmeli", "3", "AA", "7")),
+                        List.of(course("BSM4XX", "Teknik Seçmeli Ders 5", "3", null, null)), YalovaGrade.AA),
+                match(true, List.of(course("SEC2", "Diğer", "3", "BA", "7")),
+                        List.of(course("BSM4XX", "Planda Olmayan Seçmeli", "3", null, null)), YalovaGrade.BA))));
+
+        assertThat(blocks).hasSize(2);
+        assertThat(blocks.get(0).right().get(0))
+                .containsEntry("y_yariyil", "8")
+                .containsEntry("y_t", "2")
+                .containsEntry("y_u", "1");
+        // Planda adı olmayan BSM4XX, yer tutucu kod çakışmasıyla ilk BSM4XX'i çekmez.
+        assertThat(blocks.get(1).right().get(0))
+                .containsEntry("y_yariyil", "")
+                .containsEntry("y_t", "")
+                .containsEntry("y_u", "");
+    }
+
+    @Test
+    void exportFileNameStripsControlCharacters() {
+        assertThat(RecordWordService.exportFileName("Deneme Öğrenci")).isEqualTo("Intibak - Deneme Öğrenci.docx");
+        assertThat(RecordWordService.exportFileName("Ayşe\r\nX-Injected: 1\tYılmaz"))
+                .isEqualTo("Intibak - Ayşe X-Injected: 1 Yılmaz.docx");
+        assertThat(RecordWordService.exportFileName(" \r\n ")).isEqualTo("Intibak.docx");
     }
 
     @Test
@@ -189,5 +296,59 @@ class RecordWordServiceTest {
         assertThatThrownBy(() -> service.exportFile(2L, 5L)).isInstanceOf(NotFoundException.class);
         when(repository.existsById(9L)).thenReturn(false);
         assertThatThrownBy(() -> service.exports(9L)).isInstanceOf(NotFoundException.class);
+    }
+
+    @Test
+    void deleteExportRemovesExportOnUnlockedRecord() {
+        IntibakRecord record = new IntibakRecord(new IntibakRecord.StudentInfo("10000000146", "Deneme Öğrenci",
+                TransferTypeFixtures.yatay(), null, null, null, PrepStatus.UNKNOWN, DepartmentLanguage.UNKNOWN),
+                "Üye 1", NOW);
+        IntibakExport export = new IntibakExport(1L, 1, "Intibak - Deneme Öğrenci.docx", new byte[] { 1, 2 },
+                "Sekreter", NOW);
+        when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(record));
+        when(exports.findByIdAndRecordId(10L, 1L)).thenReturn(Optional.of(export));
+
+        service.deleteExport(1L, 10L);
+
+        verify(repository).findByIdForUpdate(1L);
+        verify(exports).delete(export);
+    }
+
+    @Test
+    void deleteExportThrowsNotFoundForMissingRecordOrExport() {
+        when(repository.findByIdForUpdate(99L)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.deleteExport(99L, 10L)).isInstanceOf(NotFoundException.class);
+
+        IntibakRecord record = new IntibakRecord(new IntibakRecord.StudentInfo("10000000146", "Deneme Öğrenci",
+                TransferTypeFixtures.yatay(), null, null, null, PrepStatus.UNKNOWN, DepartmentLanguage.UNKNOWN),
+                "Üye 1", NOW);
+        when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(record));
+        when(exports.findByIdAndRecordId(10L, 1L)).thenReturn(Optional.empty());
+        assertThatThrownBy(() -> service.deleteExport(1L, 10L)).isInstanceOf(NotFoundException.class);
+        verify(exports, never()).delete(any());
+    }
+
+    @Test
+    void deleteExportRejectsLockedAndCancelledRecords() {
+        IntibakRecord locked = new IntibakRecord(new IntibakRecord.StudentInfo("10000000146", "Deneme Öğrenci",
+                TransferTypeFixtures.yatay(), null, null, null, PrepStatus.UNKNOWN, DepartmentLanguage.UNKNOWN),
+                "Üye 1", NOW);
+        locked.markExported("Sekreter", NOW);
+        when(repository.findByIdForUpdate(1L)).thenReturn(Optional.of(locked));
+
+        assertThatThrownBy(() -> service.deleteExport(1L, 10L))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessage(RecordService.LOCKED_MESSAGE);
+
+        IntibakRecord cancelled = new IntibakRecord(new IntibakRecord.StudentInfo("10000000146", "Deneme Öğrenci",
+                TransferTypeFixtures.yatay(), null, null, null, PrepStatus.UNKNOWN, DepartmentLanguage.UNKNOWN),
+                "Üye 1", NOW);
+        cancelled.cancel("Sekreter", NOW);
+        when(repository.findByIdForUpdate(2L)).thenReturn(Optional.of(cancelled));
+
+        assertThatThrownBy(() -> service.deleteExport(2L, 10L))
+                .isInstanceOf(BadRequestException.class)
+                .hasMessageContaining("İptal edilmiş");
+        verify(exports, never()).delete(any());
     }
 }

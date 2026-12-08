@@ -129,11 +129,13 @@ public class RecordDocumentService {
         return record;
     }
 
-    // Dosya adı: klasör yolu atılır (bazı tarayıcılar tam yol gönderir), çok uzunsa sondan değil baştan kısaltılır
+    // Dosya adı: klasör yolu ve kontrol/satır sonu karakterleri atılır, çok uzunsa sondan değil baştan kısaltılır
     // ki uzantı kalsın.
     static String cleanName(String fileName) {
         String name = fileName == null ? "" : fileName.replace('\\', '/');
-        name = name.substring(name.lastIndexOf('/') + 1).trim();
+        name = name.substring(name.lastIndexOf('/') + 1)
+                .replaceAll("[\\r\\n\\p{Cntrl}]+", "")
+                .trim();
         if (name.isEmpty()) {
             throw new BadRequestException("Dosya adı okunamadı.");
         }

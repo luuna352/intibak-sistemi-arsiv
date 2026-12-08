@@ -136,6 +136,39 @@ class MatchRulesTest {
                 .isEqualTo(YalovaGrade.AA);
     }
 
+    /** DZ ve DEVAMSIZ tüm tablolarda (PT1, PT2, PT3, özel tablo, iki adımlı öğrenci ölçeği) DZ'ye çevrilir. */
+    @Test
+    void dzAndDevamsizConvertToDzAcrossAllTablesAndStudentScale() {
+        List<GradeTableRow> custom = List.of(letter(0, "PEKİYİ", YalovaGrade.AA));
+        for (String mark : List.of("DZ", "dz", "DEVAMSIZ", "devamsız", "devamsiz")) {
+            assertThat(MatchCalculator.convert(mark, PT1)).as("PT1: %s", mark).isEqualTo(YalovaGrade.DZ);
+            assertThat(MatchCalculator.convert(mark, PT2)).as("PT2: %s", mark).isEqualTo(YalovaGrade.DZ);
+            assertThat(MatchCalculator.convert(mark, PT3)).as("PT3: %s", mark).isEqualTo(YalovaGrade.DZ);
+            assertThat(MatchCalculator.convert(mark, custom)).as("custom: %s", mark).isEqualTo(YalovaGrade.DZ);
+
+            MatchCalculator.MatchResult viaScale = MatchCalculator.evaluate(
+                    match(true, in("Fizik", mark)), PT1, STUDENT_SCALE);
+            assertThat(viaScale.grade()).as("STUDENT_SCALE: %s", mark).isEqualTo(YalovaGrade.DZ);
+            assertThat(viaScale.problems()).isEmpty();
+            assertThat(viaScale.warnings()).containsExactly("Başarısız not (DZ) ile ders muaf sayılmaz.");
+            assertThat(viaScale.suggestCounted()).isFalse();
+        }
+    }
+
+    /** BL notsuz geçiş işaretidir: çevrilmez, sayılmaz ve gerçek harf notunu girmeyi hatırlatan mesaj verir. */
+    @Test
+    void blEmitsSpecificReminderAndIsNotConverted() {
+        for (String mark : List.of("BL", "bl", "  Bl  ")) {
+            MatchCalculator.MatchResult r = MatchCalculator.evaluate(match(true, in("Fizik", mark)), PT1);
+            assertThat(r.grade()).isNull();
+            assertThat(r.suggestCounted()).isFalse();
+            assertThat(r.problems()).containsExactly(
+                    "Fizik: \"BL\" notsuz geçiş işaretidir; önceki üniversitenin transkriptindeki"
+                            + " gerçek harf notunu girin.");
+            assertThat(countedCredit(counted(true, mark, "5"))).isEqualByComparingTo("0");
+        }
+    }
+
     // ---- 4.6 Eşleştirme kuralları (decision table) ----
 
     private static MatchCalculator.CourseIn in(String name, String grade) {
@@ -282,13 +315,23 @@ class MatchRulesTest {
 
     // ---- 4.7 Ad karşılaştırma ----
 
-    /** NM-02, 03, 04, 05, 12: fazla boşluk, tire, Türkçe büyük harf, IV ve sondaki nokta aynı ad sayılır. */
+    /** NM-02, 03, 04, 05, 06, 12: fazla boşluk, tire, Türkçe büyük harf, I-X Roma rakamları ve sondaki nokta aynı ad sayılır. */
     @ParameterizedTest(name = "NM: \"{0}\" = \"{1}\"")
     @CsvSource(delimiter = ';', value = {
         "'  Veri   Yapıları ';veri yapıları", "Fizik - II;fizik 2", "İŞLETİM SİSTEMLERİ;işletim sistemleri",
-        "Fizik IV;Fizik 4", "Matematik I.;Matematik 1"})
+        "Fizik IV;Fizik 4", "Fizik V;Fizik 5", "Ders VI;Ders 6", "Ders VII;Ders 7", "Ders VIII;Ders 8",
+        "Ders IX;Ders 9", "Ders X;Ders 10", "FİZİK - VI.;fizik 6", "Matematik I.;Matematik 1"})
     void namesThatAreTheSame(String a, String b) {
         assertThat(MatchCalculator.normalizeName(a)).isEqualTo(MatchCalculator.normalizeName(b));
+    }
+
+    /** NM-06: kelime içindeki Roma harfleri ya da baştaki tek harfler bozulmaz. */
+    @Test
+    void nonRomanTokensAreNotCorrupted() {
+        assertThat(MatchCalculator.normalizeName("Unix")).isEqualTo("unix");
+        assertThat(MatchCalculator.normalizeName("Devre")).isEqualTo("devre");
+        assertThat(MatchCalculator.normalizeName("Veri")).isEqualTo("veri");
+        assertThat(MatchCalculator.normalizeName("X Işınları")).isEqualTo("x ışınları");
     }
 
     /** NM-07: sondaki numara farkı farklı ders demektir. */

@@ -1,14 +1,20 @@
 package tr.edu.yalova.intibak.security;
 
 import java.util.List;
+import java.util.Set;
 
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.authentication.HttpStatusEntryPoint;
 import org.springframework.security.web.authentication.logout.HttpStatusReturningLogoutSuccessHandler;
 import org.springframework.security.web.authentication.session.ChangeSessionIdAuthenticationStrategy;
@@ -27,13 +33,16 @@ import org.springframework.security.web.csrf.CsrfTokenRepository;
 @Configuration
 public class SecurityConfig {
 
+    private static final Set<String> PUBLIC_API_PATHS = Set.of(
+            "/api/auth/roles", "/api/auth/csrf", "/api/auth/login", "/api/health");
+
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http, CsrfTokenRepository csrfTokenRepository,
             SecurityContextRepository securityContextRepository) {
         http
                 .authorizeHttpRequests(auth -> auth
                         // Giriş öncesi çağrılanlar: rol listesi, CSRF token'ı, giriş, sağlık kontrolü.
-                        .requestMatchers("/api/auth/roles", "/api/auth/csrf", "/api/auth/login", "/api/health")
+                        .requestMatchers(PUBLIC_API_PATHS.toArray(String[]::new))
                         .permitAll()
                         // Diğer tüm API adresleri giriş ister. 4 rol eşit yetkili olduğu için rol ayrımı yok.
                         .requestMatchers("/api/**").authenticated()
@@ -45,7 +54,11 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.spa().csrfTokenRepository(csrfTokenRepository))
                 .securityContext(context -> context.securityContextRepository(securityContextRepository))
                 // Giriş yapılmadan gelen API isteği: login sayfasına yönlendirme değil, düz 401 cevabı.
-                .exceptionHandling(e -> e.authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED)))
+                // Korumalı /api/** adreslerine girişsiz POST/PUT/DELETE isteklerinde CsrfFilter yetkilendirmeden
+                // önce çalışıp 403 üretmesin diye, girişsiz kullanıcıya 401 döndürülür (/api/auth/login hariç).
+                .exceptionHandling(e -> e
+                        .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
+                        .accessDeniedHandler(accessDeniedHandler()))
                 // Çıkış: Spring Security session'ı kapatır, cookie'leri siler, 204 döner.
                 .logout(logout -> logout
                         .logoutUrl("/api/auth/logout")
@@ -53,6 +66,30 @@ public class SecurityConfig {
                         .logoutSuccessHandler(new HttpStatusReturningLogoutSuccessHandler(HttpStatus.NO_CONTENT)));
         // formLogin / httpBasic yok: giriş JSON ile AuthController'dan yapılır.
         return http.build();
+    }
+
+    private static AccessDeniedHandler accessDeniedHandler() {
+        return (request, response, ex) -> {
+            Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+            if (isProtectedApiPath(request) && isUnauthenticated(auth)) {
+                response.sendError(HttpStatus.UNAUTHORIZED.value());
+                return;
+            }
+            response.sendError(HttpStatus.FORBIDDEN.value());
+        };
+    }
+
+    private static boolean isProtectedApiPath(HttpServletRequest request) {
+        String path = request.getRequestURI();
+        String contextPath = request.getContextPath();
+        if (contextPath != null && !contextPath.isEmpty() && path != null && path.startsWith(contextPath)) {
+            path = path.substring(contextPath.length());
+        }
+        return path != null && path.startsWith("/api/") && !PUBLIC_API_PATHS.contains(path);
+    }
+
+    private static boolean isUnauthenticated(Authentication auth) {
+        return auth == null || auth instanceof AnonymousAuthenticationToken || !auth.isAuthenticated();
     }
 
     // BCrypt: her hash farklı rastgele "salt" ile üretilir ve bilerek yavaştır (tahmin denemelerini zorlaştırır).

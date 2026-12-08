@@ -1,6 +1,13 @@
 // Öğrencinin not tablosu yardımcıları: gönderilecek satırlar ve tabloda olmayan harfler.
 import { describe, expect, it } from 'vitest'
-import { emptyScaleRow, lettersMissingFromScale, scaleToSend, toEditScale, yalovaScaleRows } from './gradeScale'
+import {
+  emptyScaleRow,
+  lettersMissingFromScale,
+  scaleToSend,
+  toEditScale,
+  validateGradeScale,
+  yalovaScaleRows,
+} from './gradeScale'
 
 describe('gradeScale', () => {
   it('PT1 puan aralıklarını Yalova harfleriyle aktarır, özel notu atlar', () => {
@@ -23,12 +30,32 @@ describe('gradeScale', () => {
     ])
   })
 
-  it('ders listesinde olup tabloda olmayan harfleri bulur', () => {
+  it('ders listesinde olup tabloda olmayan harfleri bulur (devamsiz dahil DEVAMSİZ yok sayılır)', () => {
     const rows = [toEditScale({ letter: 'BB', minScore: 73, maxScore: 80 })]
-    expect(lettersMissingFromScale(rows, ['bb', 'CB', '85', null, 'CB', 'AA'])).toEqual(['AA', 'CB'])
+    expect(lettersMissingFromScale(rows, ['bb', 'CB', '85', '89,95', null, 'CB', 'AA'])).toEqual(['AA', 'CB'])
     // Tablo boşsa uyarı yok: notlar doğrudan PT tablosunda aranır.
     expect(lettersMissingFromScale([emptyScaleRow()], ['CB'])).toEqual([])
-    // DZ ve BL puanı olan not değil: not tablosunda olmamaları uyarı değil.
-    expect(lettersMissingFromScale(rows, ['DZ', 'dz', 'BL', 'Devamsız', 'AA'])).toEqual(['AA'])
+    // DZ, DEVAMSIZ/DEVAMSİZ ve BL puanı olan not değil: not tablosunda olmamaları uyarı değil.
+    expect(lettersMissingFromScale(rows, ['DZ', 'dz', 'BL', 'Devamsız', 'devamsiz', 'DEVAMSİZ', 'AA'])).toEqual(['AA'])
+  })
+
+  it('2 ondalıklı puanı kabul eder; bilimsel gösterim, 3 ondalık ve 10 karakteri aşan harfi reddeder', () => {
+    const valid = [{ ...emptyScaleRow(), letter: 'BA', minScore: '3.75', maxScore: '89,95' }]
+    expect(validateGradeScale(valid).rowErrors.size).toBe(0)
+
+    const badScientific = [{ ...emptyScaleRow(), letter: 'AA', minScore: '1e1', maxScore: '1e2' }]
+    const sciErrors = validateGradeScale(badScientific).rowErrors.get(badScientific[0].key)
+    expect(sciErrors?.minScore).toBe('Geçerli bir sayı girin')
+    expect(sciErrors?.maxScore).toBe('Geçerli bir sayı girin')
+
+    const tooManyDecimals = [{ ...emptyScaleRow(), letter: 'BB', minScore: '70', maxScore: '89.995' }]
+    expect(validateGradeScale(tooManyDecimals).rowErrors.get(tooManyDecimals[0].key)?.maxScore).toBe(
+      'Geçerli bir sayı girin',
+    )
+
+    const longLetter = [{ ...emptyScaleRow(), letter: 'A'.repeat(11), minScore: '70', maxScore: '80' }]
+    expect(validateGradeScale(longLetter).rowErrors.get(longLetter[0].key)?.letter).toBe(
+      'En fazla 10 karakter olabilir',
+    )
   })
 })

@@ -22,10 +22,14 @@ export default function SameStudentRecords({ tcNo, excludeId }: { tcNo: string; 
 
   useEffect(() => {
     if (tc.length !== 11) return
+    let cancelled = false
     // Yazarken her harfte sorulmasın diye yarım saniye beklenir.
     const timer = setTimeout(() => {
-      const query = `/api/records/same-student?tc=${tc}${excludeId === null ? '' : `&excludeId=${excludeId}`}`
-      api<RecordListItem[]>(query)
+      // KVKK: TC Kimlik No URL query string'de taşınmaz; JSON gövdesinde POST ile gönderilir.
+      api<RecordListItem[]>('/api/records/same-student', {
+        method: 'POST',
+        body: { tcNo: tc, excludeId },
+      })
         .then((items) =>
           Promise.all(
             items.map((r) =>
@@ -35,10 +39,13 @@ export default function SameStudentRecords({ tcNo, excludeId }: { tcNo: string; 
             ),
           ),
         )
-        .then(setRelated)
-        .catch(() => setRelated([]))
+        .then((items) => { if (!cancelled) setRelated(items) })
+        .catch(() => { if (!cancelled) setRelated([]) })
     }, 500)
-    return () => clearTimeout(timer)
+    return () => {
+      cancelled = true
+      clearTimeout(timer)
+    }
   }, [tc, excludeId])
 
   // TC eksikken eski sonuç gösterilmez.

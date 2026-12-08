@@ -38,7 +38,12 @@ describe('SameStudentRecords', () => {
     // Yarım saniye dolmadan istek gitmez (yazarken her harfte sorulmasın).
     expect(fetch).not.toHaveBeenCalled()
     await act(() => vi.advanceTimersByTimeAsync(600))
-    expect(fetch.mock.calls[0][0]).toBe('/api/records/same-student?tc=10000000146&excludeId=5')
+    expect(fetch.mock.calls[0][0]).toBe('/api/records/same-student')
+    expect((fetch.mock.calls[0][1] as RequestInit).method).toBe('POST')
+    expect(JSON.parse((fetch.mock.calls[0][1] as RequestInit).body as string)).toEqual({
+      tcNo: '10000000146',
+      excludeId: 5,
+    })
     expect(screen.getByText(/Deneme Üniversitesi/)).toBeInTheDocument()
     expect(screen.getByRole('link', { name: 'Kaydı aç' })).toHaveAttribute('href', '/kayitlar/3')
     expect(screen.getByRole('link', { name: 'Transkripti aç' })).toHaveAttribute(

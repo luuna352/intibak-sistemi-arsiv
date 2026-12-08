@@ -58,7 +58,7 @@ export default function TransferTypesPage() {
   // dokunulmaz (sadece liste yenilenir).
   useAutoRefresh(() => void load())
 
-  // Alanlar Ekle / Kaydet'e basılınca kırmızı olur (boş formda baştan kırmızı olmasın); üstte özet çıkar (0.5).
+  // Alanlar Ekle / Güncelle'ye basılınca kırmızı olur (boş formda baştan kırmızı olmasın); üstte özet çıkar (0.5).
   const summary = useErrorSummary()
   // Üstteki kutuda kaydedilmemiş bir şey varsa sayfadan çıkmadan ya da başka türü düzenlemeye geçmeden sorulur (A9).
   const dirty = JSON.stringify(form) !== JSON.stringify(editing ? toTypeForm(editing) : EMPTY_TYPE)
@@ -211,7 +211,7 @@ export default function TransferTypesPage() {
         )}
         <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
           <Button type="submit" variant="contained" disabled={busy}>
-            {editing ? 'Kaydet' : 'Ekle'}
+            {editing ? 'Güncelle' : 'Ekle'}
           </Button>
           {editing && <Button onClick={reset}>Vazgeç</Button>}
         </Box>
@@ -241,12 +241,12 @@ export default function TransferTypesPage() {
                   <Button size="small" onClick={() => startEdit(t)}>
                     Düzenle
                   </Button>
-                  <Button size="small" onClick={() => void setActive(t, !t.active)}>
+                  <Button size="small" disabled={busy} onClick={() => void run(() => setActive(t, !t.active))}>
                     {t.active ? 'Pasif yap' : 'Aktif yap'}
                   </Button>
                   {/* Kayıtta kullanılan tür silinemez; pasif yapılır. */}
                   {t.recordCount === 0 && (
-                    <Button size="small" color="error" onClick={() => void remove(t)}>
+                    <Button size="small" color="error" disabled={busy} onClick={() => void run(() => remove(t))}>
                       Sil
                     </Button>
                   )}

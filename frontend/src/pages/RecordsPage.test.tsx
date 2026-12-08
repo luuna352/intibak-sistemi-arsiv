@@ -30,12 +30,14 @@ function renderPage(records = RECORDS) {
     return Promise.resolve(new Response(JSON.stringify(body)))
   })
   vi.stubGlobal('fetch', fetch)
-  renderWithRouter(
+  const view = renderWithRouter(
     <ActiveYearContext.Provider value={{ activeYear: null, setActiveYear: vi.fn() }}>
       <RecordsPage />
     </ActiveYearContext.Provider>,
+    '/',
+    [{ path: '/kayitlar/:id', element: <div>Kayıt detayı</div> }],
   )
-  return fetch
+  return Object.assign(fetch, { router: view.router })
 }
 
 // Tablodaki ad-soyad sütunu, ekrandaki sırasıyla.
@@ -97,5 +99,50 @@ describe('RecordsPage', () => {
     await waitFor(() =>
       expect(fetch.mock.calls.some(([path]) => String(path).includes('q=Ali'))).toBe(true))
     expect(screen.getByText('Aramaya/filtreye uyan kayıt yok.')).toBeInTheDocument()
+  })
+
+  it('FE-C-22: satıra çift tıklayınca kayıt detayına gider', async () => {
+    const fetch = renderPage()
+    await screen.findByText('Çağla Demir')
+    await userEvent.dblClick(screen.getByText('Çağla Demir').closest('tr') as HTMLElement)
+    await waitFor(() => expect(fetch.router.state.location.pathname).toBe('/kayitlar/2'))
+  })
+
+  it('FE-C-22: iptal edilen kayıtlar varsayılan gizlidir; kutu işaretlenince görünür ve geri alınabilir', async () => {
+    const cancelled = row(4, 'Ali İptal', 'IPTAL', 'İptal')
+    const fetch = vi.fn().mockImplementation((path: string, init?: RequestInit) => {
+      if (path.startsWith('/api/records/status-counts')) return Promise.resolve(new Response(JSON.stringify(COUNTS)))
+      if (path.startsWith('/api/records?')) {
+        const show = path.includes('includeCancelled=true')
+        return Promise.resolve(new Response(JSON.stringify(show ? [...RECORDS, cancelled] : RECORDS)))
+      }
+      if (path === '/api/records/4/restore' && init?.method === 'POST') {
+        return Promise.resolve(new Response(JSON.stringify({})))
+      }
+      return Promise.resolve(new Response(JSON.stringify({})))
+    })
+    vi.stubGlobal('fetch', fetch)
+    renderWithRouter(
+      <ActiveYearContext.Provider value={{ activeYear: null, setActiveYear: vi.fn() }}>
+        <RecordsPage />
+      </ActiveYearContext.Provider>,
+    )
+
+    await screen.findByText('Zeynep Kaya')
+    const toggle = screen.getByRole('checkbox', { name: 'İptal edilenleri göster' })
+    expect(toggle).not.toBeChecked()
+    expect(fetch.mock.calls.some(([p]) => String(p).includes('includeCancelled=false'))).toBe(true)
+    expect(screen.queryByText('Ali İptal')).not.toBeInTheDocument()
+
+    await userEvent.click(toggle)
+    expect(await screen.findByText('Ali İptal')).toBeInTheDocument()
+    expect(fetch.mock.calls.some(([p]) => String(p).includes('includeCancelled=true'))).toBe(true)
+
+    const aliRow = screen.getByText('Ali İptal').closest('tr') as HTMLElement
+    await userEvent.click(within(aliRow).getByRole('button', { name: 'İptali geri al' }))
+    await waitFor(() =>
+      expect(fetch.mock.calls.some(([p, init]) => p === '/api/records/4/restore' && (init as RequestInit)?.method === 'POST')).toBe(true),
+    )
+    expect(await screen.findByText('Ali İptal kaydının iptali geri alındı.')).toBeInTheDocument()
   })
 })

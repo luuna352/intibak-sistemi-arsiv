@@ -86,7 +86,7 @@ public class RecordWordService {
         }
         Instant now = Instant.now(clock);
         record.markExported(actorName, now);
-        String fileName = "Intibak - " + detail.fullName() + ".docx";
+        String fileName = exportFileName(detail.fullName());
         // Dosya arşive yeni sürüm olarak eklenir; önceki çıktılar silinmez.
         exports.save(new IntibakExport(id, exports.maxVersion(id) + 1, fileName, data, actorName, now));
         return new Export(fileName, data);
@@ -106,6 +106,26 @@ public class RecordWordService {
     public IntibakExport exportFile(long id, long exportId) {
         return exports.findByIdAndRecordId(exportId, id)
                 .orElseThrow(() -> new NotFoundException("Word çıktısı bulunamadı."));
+    }
+
+    /**
+     * Arşivdeki bir Word çıktısını siler. İptal edilmiş ya da Word kilidindeki kayıttan silinmez (önce "Düzenlemeyi
+     * Aç" ya da iptali geri alma gerekir). Çıktı bu kayda ait değilse bulunamadı denir.
+     */
+    @Transactional
+    public void deleteExport(long recordId, long exportId) {
+        // Satır kilitlenir: eşzamanlı export() ve deleteExport() çağrıları sırayla işlenir.
+        IntibakRecord record = repository.findByIdForUpdate(recordId)
+                .orElseThrow(() -> new NotFoundException("Kayıt bulunamadı."));
+        if (record.isCancelled()) {
+            throw new BadRequestException("İptal edilmiş kaydın Word çıktısı silinemez. Önce iptali geri alın.");
+        }
+        if (record.isLocked()) {
+            throw new BadRequestException(RecordService.LOCKED_MESSAGE);
+        }
+        IntibakExport export = exports.findByIdAndRecordId(exportId, recordId)
+                .orElseThrow(() -> new NotFoundException("Word çıktısı bulunamadı."));
+        exports.delete(export);
     }
 
     /** Üst bilgi, karşı kurum başlığı ve imza adları (etiket → değer). */
@@ -153,18 +173,21 @@ public class RecordWordService {
 
     /**
      * Ders tablosu: sadece komisyonun "sayıldı" dediği satırlar. Solda karşı kurumun dersleri (kendi notuyla), sağda
-     * Yalova dersleri (satırın Yalova notuyla). Yalova dersinin yarıyılı ve T / U+L saatleri kayıttaki plandan
-     * alınır (eşleştirmede sadece kod, ad, kredi ve AKTS saklanır).
+     * Yalova dersleri (satırın Yalova notuyla). Yalova dersinin yarıyılı ve T / U+L saatleri kaydetme anında kayda
+     * kopyalanır (V27); yalnızca üç alanın tamamı boş olan eski (V27 öncesi) satırlarda kayıttaki plandan tamamlanır.
      */
     List<WordFormExporter.Block> blocks(RecordService.Detail d) {
-        Map<String, PlanCourse> planByCode = new HashMap<>();
-        Map<String, PlanCourse> planByName = new HashMap<>();
-        Optional.ofNullable(d.planId()).flatMap(plans::findById).map(CurriculumPlan::getCourses)
-                .orElse(List.of())
-                .forEach(c -> {
-                    planByCode.putIfAbsent(key(c.getCode()), c);
-                    planByName.putIfAbsent(key(c.getName()), c);
-                });
+        boolean needsPlanFallback = d.evaluation().matches().stream()
+                .filter(RecordService.MatchView::counted)
+                .flatMap(m -> m.yalova().stream())
+                .anyMatch(RecordWordService::isLegacyUnsnapshotted);
+        PlanCourseIndex planIndex = PlanCourseIndex.empty();
+        if (needsPlanFallback && d.planId() != null) {
+            planIndex = PlanCourseIndex.of(Optional.ofNullable(d.planId())
+                    .flatMap(plans::findById)
+                    .map(CurriculumPlan::getCourses)
+                    .orElse(List.of()));
+        }
 
         List<WordFormExporter.Block> blocks = new ArrayList<>();
         for (RecordService.MatchView m : d.evaluation().matches()) {
@@ -173,12 +196,17 @@ public class RecordWordService {
             }
             List<Map<String, String>> left = m.incoming().stream().map(RecordWordService::incoming).toList();
             String grade = m.grade() == null ? "" : m.grade().name();
+            PlanCourseIndex index = planIndex;
             List<Map<String, String>> right = m.yalova().stream()
-                    .map(c -> yalova(c, grade, planCourse(c, planByCode, planByName)))
+                    .map(c -> yalova(c, grade, isLegacyUnsnapshotted(c) ? index.find(c.code(), c.name()) : null))
                     .toList();
             blocks.add(new WordFormExporter.Block(left, right));
         }
         return blocks;
+    }
+
+    private static boolean isLegacyUnsnapshotted(RecordService.CourseView c) {
+        return c.semester() == null && c.theoryHours() == null && c.practiceHours() == null;
     }
 
     private static Map<String, String> incoming(RecordService.CourseView c) {
@@ -193,27 +221,28 @@ public class RecordWordService {
     }
 
     private static Map<String, String> yalova(RecordService.CourseView c, String grade, PlanCourse plan) {
+        String semester = c.semester() != null ? c.semester()
+                : (plan == null || plan.getSemester() == null ? "" : String.valueOf(plan.getSemester()));
+        BigDecimal theoryHours = c.theoryHours() != null ? c.theoryHours()
+                : (plan == null ? null : plan.getTheoryHours());
+        BigDecimal practiceHours = c.practiceHours() != null ? c.practiceHours()
+                : (plan == null ? null : plan.getPracticeHours());
         Map<String, String> m = new HashMap<>();
         m.put("y_kod", orEmpty(c.code()));
-        m.put("y_yariyil", plan == null || plan.getSemester() == null ? "" : String.valueOf(plan.getSemester()));
+        m.put("y_yariyil", semester);
         m.put("y_ad", c.name());
-        m.put("y_t", plan == null ? "" : number(plan.getTheoryHours()));
-        m.put("y_u", plan == null ? "" : number(plan.getPracticeHours()));
+        m.put("y_t", number(theoryHours));
+        m.put("y_u", number(practiceHours));
         m.put("y_kredi", number(c.credit()));
         m.put("y_akts", number(c.ects()));
         m.put("y_not", grade);
         return m;
     }
 
-    // Yalova dersi plana önce koduyla, kodu yoksa adıyla bulunur.
-    private static PlanCourse planCourse(RecordService.CourseView c, Map<String, PlanCourse> byCode,
-            Map<String, PlanCourse> byName) {
-        PlanCourse byCodeMatch = c.code() == null ? null : byCode.get(key(c.code()));
-        return byCodeMatch != null ? byCodeMatch : byName.get(key(c.name()));
-    }
-
-    private static String key(String text) {
-        return text == null ? "" : text.trim().toUpperCase(TR);
+    /** Başlık enjeksiyonunu önlemek için öğrenci adındaki satır sonu ve kontrol karakterleri temizlenir. */
+    static String exportFileName(String fullName) {
+        String clean = fullName == null ? "" : fullName.replaceAll("[\\r\\n\\p{Cntrl}]+", " ").replaceAll(" {2,}", " ").trim();
+        return clean.isEmpty() ? "Intibak.docx" : "Intibak - " + clean + ".docx";
     }
 
     private static String orEmpty(String text) {

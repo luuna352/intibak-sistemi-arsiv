@@ -243,6 +243,7 @@ class RecordApiTest {
         byte[] back = getAs("/api/records/" + id + "/documents/TRANSCRIPT/file").andExpect(status().isOk())
                 .andExpect(content().contentType("application/pdf"))
                 .andExpect(header().string("Content-Disposition", Matchers.startsWith("inline")))
+                .andExpect(header().string("Content-Security-Policy", "sandbox"))
                 .andReturn().getResponse().getContentAsByteArray();
         assertThat(back).isEqualTo(pdf);
     }
@@ -259,5 +260,19 @@ class RecordApiTest {
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.detail", Matchers.containsString("Sadece PDF ya da DOCX")));
         getAs("/api/records/" + id + "/documents").andExpect(jsonPath("$.documents.length()").value(0));
+    }
+
+    @Test
+    void sameStudentEndpointAcceptsPostJsonBody() throws Exception {
+        long first = createRecord("Aynı Öğrenci Bir");
+        long second = createRecord("Aynı Öğrenci İki");
+
+        mockMvc.perform(post("/api/records/same-student")
+                        .with(user("UYE_1")).with(csrf())
+                        .contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                        .content("{\"tcNo\":\"10000000146\",\"excludeId\":" + second + "}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[?(@.id == " + first + ")].tcMasked").value("100•••••146"))
+                .andExpect(jsonPath("$[?(@.id == " + second + ")]").isEmpty());
     }
 }

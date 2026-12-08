@@ -21,7 +21,9 @@ import tr.edu.yalova.intibak.common.BadRequestException;
 import tr.edu.yalova.intibak.common.ConflictException;
 import tr.edu.yalova.intibak.common.NotFoundException;
 import tr.edu.yalova.intibak.curriculum.CourseLanguage;
+import tr.edu.yalova.intibak.curriculum.CurriculumPlan;
 import tr.edu.yalova.intibak.curriculum.CurriculumPlanRepository;
+import tr.edu.yalova.intibak.curriculum.PlanCourse;
 import tr.edu.yalova.intibak.grade.GradeTable;
 import tr.edu.yalova.intibak.grade.GradeTableRepository;
 import tr.edu.yalova.intibak.grade.GradeTableRow;
@@ -43,6 +45,7 @@ public class RecordService {
     // Kayıt tarihinin "bugün"ü Türkiye saatine göre.
     private static final ZoneId TURKEY = ZoneId.of("Europe/Istanbul");
     private static final BigDecimal MAX_NUMBER = new BigDecimal("999.9");
+    private static final BigDecimal MAX_SCALE_SCORE = new BigDecimal("100");
     // Bir dersin en fazla konu sayısı ve bir konunun en fazla uzunluğu (V10'daki VARCHAR(500)).
     private static final int MAX_TOPICS = 100;
     private static final int MAX_TOPIC_LENGTH = 500;
@@ -83,10 +86,17 @@ public class RecordService {
     /**
      * Eşleştirmedeki bir ders. convertedGrade: karşı kurum notunun Yalova karşılığı (Yalova dersinde boş). topics:
      * dersin içeriği, konu konu. source: karşı dersin öğrencinin ders listesindeki sırası (listeden seçilmediyse ya
-     * da Yalova dersinde boş); semester: karşı dersin yarıyılı.
+     * da Yalova dersinde boş); semester: karşı dersin ya da Yalova dersinin yarıyılı; theoryHours/practiceHours:
+     * Yalova dersinin kaydetme anındaki T ve U+L saatleri (V27).
      */
     public record CourseView(String code, String name, BigDecimal credit, BigDecimal ects, CourseLanguage language,
-            String grade, YalovaGrade convertedGrade, List<TopicView> topics, Integer source, String semester) {
+            String grade, YalovaGrade convertedGrade, List<TopicView> topics, Integer source, String semester,
+            BigDecimal theoryHours, BigDecimal practiceHours) {
+
+        public CourseView(String code, String name, BigDecimal credit, BigDecimal ects, CourseLanguage language,
+                String grade, YalovaGrade convertedGrade, List<TopicView> topics, Integer source, String semester) {
+            this(code, name, credit, ects, language, grade, convertedGrade, topics, source, semester, null, null);
+        }
     }
 
     /**
@@ -150,15 +160,23 @@ public class RecordService {
     /**
      * Formdan gelen ders. grade sadece karşı kurum dersinde dolu olur; topics: dersin içeriği, konu konu.
      * source: karşı ders öğrencinin ders listesinden seçildiyse listedeki sırası; o zaman kod, ad, yarıyıl, kredi,
-     * AKTS, dil ve not listeden alınır (bu alanlarda gelen değerler kullanılmaz).
+     * AKTS, dil ve not listeden alınır (bu alanlarda gelen değerler kullanılmaz). Yalova dersinde semester,
+     * theoryHours ve practiceHours dolu gelmezse kaydetme anında kaydın ders planından kopyalanır (V27).
      */
     public record CourseInput(String code, String name, BigDecimal credit, BigDecimal ects, CourseLanguage language,
-            String grade, List<TopicInput> topics, String semester, Integer source) {
+            String grade, List<TopicInput> topics, String semester, Integer source,
+            BigDecimal theoryHours, BigDecimal practiceHours) {
+
+        /** T ve U+L saatleri olmadan (karşı derslerde ve eski testlerde kısa yol). */
+        public CourseInput(String code, String name, BigDecimal credit, BigDecimal ects, CourseLanguage language,
+                String grade, List<TopicInput> topics, String semester, Integer source) {
+            this(code, name, credit, ects, language, grade, topics, semester, source, null, null);
+        }
 
         /** Listeye bağlı olmayan ders (yarıyılsız; testlerde ve Yalova derslerinde kısa yol). */
         public CourseInput(String code, String name, BigDecimal credit, BigDecimal ects, CourseLanguage language,
                 String grade, List<TopicInput> topics) {
-            this(code, name, credit, ects, language, grade, topics, null, null);
+            this(code, name, credit, ects, language, grade, topics, null, null, null, null);
         }
     }
 
@@ -307,7 +325,9 @@ public class RecordService {
         List<MatchInput> matches = input == null || input.matches() == null ? List.of() : input.matches();
         List<SourceCourseInput> sources = sourcesOf(input);
         List<Lenient> lenient = matches.stream().map(m -> lenient(m, sources)).toList();
-        return evaluation(lenient.stream().map(Lenient::in).toList(), lenient.stream().map(Lenient::links).toList(),
+        return evaluation(lenient.stream().map(Lenient::in).toList(),
+                lenient.stream().map(Lenient::incomingLinks).toList(),
+                lenient.stream().map(Lenient::yalovaLinks).toList(),
                 rowsOf(input == null ? null : input.gradeTableId()), lenientScale(input),
                 input == null || input.transferTypeId() == null ? null
                         : transferTypes.findById(input.transferTypeId()).orElse(null));
@@ -418,12 +438,15 @@ public class RecordService {
             List<IntibakSourceCourse> sources, List<IntibakGradeScale> scale, MatchCalculator.Placement placement) {
     }
 
-    // Karşı dersin listeye bağlantısı (ekranda hangi satırdan geldiği ve yarıyılı); hesaba girmez, sadece gösterilir.
-    private record Link(Integer source, String semester) {
+    // Dersin hesaba girmeyen ek bilgileri: karşı derste liste sırası ve yarıyıl, Yalova dersinde yarıyıl ve T/U+L.
+    private record Link(Integer source, String semester, BigDecimal theoryHours, BigDecimal practiceHours) {
+        Link(Integer source, String semester) {
+            this(source, semester, null, null);
+        }
     }
 
-    // Önizlemede bir satır: hesaba giren hali ve karşı derslerin bağlantıları (aynı sırayla).
-    private record Lenient(MatchCalculator.MatchIn in, List<Link> links) {
+    // Önizlemede bir satır: hesaba giren hali ve iki tarafın ek bilgileri (aynı sırayla).
+    private record Lenient(MatchCalculator.MatchIn in, List<Link> incomingLinks, List<Link> yalovaLinks) {
     }
 
     /**
@@ -444,9 +467,12 @@ public class RecordService {
         if (in.gradeTableId() != null && !gradeTables.existsById(in.gradeTableId())) {
             throw new BadRequestException("Seçilen not dönüşüm tablosu bulunamadı.");
         }
-        if (in.planId() != null && !plans.existsById(in.planId())) {
-            throw new BadRequestException("Seçilen ders planı bulunamadı.");
+        CurriculumPlan plan = null;
+        if (in.planId() != null) {
+            plan = plans.findById(in.planId())
+                    .orElseThrow(() -> new BadRequestException("Seçilen ders planı bulunamadı."));
         }
+        PlanCourseIndex planIndex = plan == null ? PlanCourseIndex.empty() : PlanCourseIndex.of(plan.getCourses());
         checkPlacement(in.placementClassLevel(), in.placementSemester());
         Integer year = in.academicStartYear();
         if (year != null && (year < ActiveYearService.MIN_YEAR || year > ActiveYearService.MAX_YEAR)) {
@@ -485,7 +511,24 @@ public class RecordService {
                 courses.add(course);
             }
             for (CourseInput c : yalova) {
-                courses.add(course(courses.size(), MatchSide.YALOVA, c, prefix));
+                IntibakMatchCourse course = course(courses.size(), MatchSide.YALOVA, c, prefix);
+                String semester = text(c.semester(), 20, prefix + course.getName() + " yarıyılı");
+                checkNumber(c.theoryHours(), prefix + course.getName() + " teorik saati");
+                checkNumber(c.practiceHours(), prefix + course.getName() + " uygulama saati");
+                BigDecimal theoryHours = c.theoryHours();
+                BigDecimal practiceHours = c.practiceHours();
+                if (semester == null && theoryHours == null && practiceHours == null) {
+                    PlanCourse pc = planIndex.find(course.getCode(), course.getName());
+                    if (pc != null) {
+                        if (pc.getSemester() != null) {
+                            semester = String.valueOf(pc.getSemester());
+                        }
+                        theoryHours = pc.getTheoryHours();
+                        practiceHours = pc.getPracticeHours();
+                    }
+                }
+                course.snapshotPlanDetails(semester, theoryHours, practiceHours);
+                courses.add(course);
             }
             boolean counted = Boolean.TRUE.equals(m.counted());
             matches.add(new IntibakMatch(i, counted, courses));
@@ -537,8 +580,9 @@ public class RecordService {
     private static final int MAX_SCALE_ROWS = 40;
 
     /**
-     * Öğrencinin not tablosu: her satırda harf ve üst puan zorunlu, puanlar 0-999.9, alt puan üst puandan büyük olamaz,
-     * aynı harf iki kez yazılamaz (hangi aralığın geçerli olduğu belli olmazdı).
+     * Öğrencinin not tablosu: her satırda harf ve üst puan zorunlu, puanlar 0-100 arası ve en fazla 2 ondalık
+     * (V16 NUMERIC(5,2) ile uyumlu), alt puan üst puandan büyük olamaz, aynı harf iki kez yazılamaz ve puan
+     * aralıkları üst üste binemez (iki harf aynı puanı paylaşamaz).
      */
     private static List<IntibakGradeScale> gradeScale(Input in) {
         List<ScaleInput> rows = in.gradeScale() == null ? List.of() : in.gradeScale();
@@ -553,8 +597,8 @@ public class RecordService {
             if (letter == null || row.maxScore() == null) {
                 throw new BadRequestException(prefix + "harf ve üst puan girilmeli.");
             }
-            checkNumber(row.minScore(), prefix + letter + " alt puanı");
-            checkNumber(row.maxScore(), prefix + letter + " üst puanı");
+            checkScaleScore(row.minScore(), prefix + letter + " alt puanı");
+            checkScaleScore(row.maxScore(), prefix + letter + " üst puanı");
             if (row.minScore() != null && row.minScore().compareTo(row.maxScore()) > 0) {
                 throw new BadRequestException(prefix + letter + " alt puanı üst puandan büyük olamaz.");
             }
@@ -808,13 +852,22 @@ public class RecordService {
         }
     }
 
+    private static void checkScaleScore(BigDecimal value, String field) {
+        if (value != null && (value.signum() < 0 || value.compareTo(MAX_SCALE_SCORE) > 0
+                || value.stripTrailingZeros().scale() > 2)) {
+            throw new BadRequestException(field + " 0 ile 100 arasında, virgülden sonra en fazla 2 haneli olmalı.");
+        }
+    }
+
     // Önizlemede yarım satırlar hata vermez: adı boş dersler ve listede bulunamayan karşı dersler yok sayılır.
     private static Lenient lenient(MatchInput m, List<SourceCourseInput> sources) {
         List<CourseInput> incoming = named((m.incoming() == null ? List.<CourseInput>of() : m.incoming()).stream()
                 .map(c -> resolve(c, sources)).toList());
+        List<CourseInput> yalova = named(m.yalova());
         return new Lenient(new MatchCalculator.MatchIn(Boolean.TRUE.equals(m.counted()),
-                toCalcInputs(incoming, MatchSide.INCOMING), toCalcInputs(named(m.yalova()), MatchSide.YALOVA)),
-                incoming.stream().map(c -> new Link(c.source(), c.semester())).toList());
+                toCalcInputs(incoming, MatchSide.INCOMING), toCalcInputs(yalova, MatchSide.YALOVA)),
+                incoming.stream().map(c -> new Link(c.source(), c.semester())).toList(),
+                yalova.stream().map(c -> new Link(null, c.semester(), c.theoryHours(), c.practiceHours())).toList());
     }
 
     private static List<CourseInput> named(List<CourseInput> courses) {
@@ -844,9 +897,10 @@ public class RecordService {
     }
 
     // Hesap sonucunu ekrana gidecek biçime çevirir (her karşı dersin yanına Yalova karşılığı eklenir).
-    // links: her satırın karşı derslerinin listeye bağlantısı (ins ile aynı sırada).
-    private static Evaluation evaluation(List<MatchCalculator.MatchIn> ins, List<List<Link>> links,
-            List<GradeTableRow> rows, List<MatchCalculator.ScaleRow> scale, TransferType transferType) {
+    // incomingLinks / yalovaLinks: her satırın iki tarafındaki ek bilgiler (ins ile aynı sırada).
+    private static Evaluation evaluation(List<MatchCalculator.MatchIn> ins, List<List<Link>> incomingLinks,
+            List<List<Link>> yalovaLinks, List<GradeTableRow> rows, List<MatchCalculator.ScaleRow> scale,
+            TransferType transferType) {
         MatchCalculator.Evaluation result = MatchCalculator.evaluate(ins, rows, scale, transferType);
         List<MatchView> views = new ArrayList<>();
         for (int i = 0; i < ins.size(); i++) {
@@ -854,9 +908,12 @@ public class RecordService {
             MatchCalculator.MatchResult r = result.matches().get(i);
             List<CourseView> incoming = new ArrayList<>();
             for (int j = 0; j < in.incoming().size(); j++) {
-                incoming.add(view(in.incoming().get(j), r.incomingGrades().get(j), links.get(i).get(j)));
+                incoming.add(view(in.incoming().get(j), r.incomingGrades().get(j), incomingLinks.get(i).get(j)));
             }
-            List<CourseView> yalova = in.yalova().stream().map(c -> view(c, null, new Link(null, null))).toList();
+            List<CourseView> yalova = new ArrayList<>();
+            for (int j = 0; j < in.yalova().size(); j++) {
+                yalova.add(view(in.yalova().get(j), null, yalovaLinks.get(i).get(j)));
+            }
             views.add(new MatchView(in.counted(), incoming, yalova, r.grade(), r.yalovaCredit(), r.problems(),
                     r.warnings(), r.suggestCounted(), r.basis(), r.basis() == null ? null : r.basis().label(),
                     r.contentPercent(), r.creditWarning()));
@@ -867,7 +924,7 @@ public class RecordService {
     private static CourseView view(MatchCalculator.CourseIn c, YalovaGrade converted, Link link) {
         return new CourseView(c.code(), c.name(), c.credit(), c.ects(), c.language(), c.grade(), converted,
                 c.topics().stream().map(t -> new TopicView(t.text(), t.covered())).toList(), link.source(),
-                link.semester());
+                link.semester(), link.theoryHours(), link.practiceHours());
     }
 
     private static String text(String value, int max, String field) {
@@ -900,14 +957,19 @@ public class RecordService {
 
     private Detail toDetail(IntibakRecord r) {
         List<MatchCalculator.MatchIn> ins = calcInputs(r);
-        List<List<Link>> links = r.getMatches().stream()
+        List<List<Link>> incomingLinks = r.getMatches().stream()
                 .map(m -> m.coursesOn(MatchSide.INCOMING).stream()
                         .map(c -> new Link(indexOf(r.getSourceCourses(), c.getSourceCourse()), c.getSemester()))
                         .toList())
                 .toList();
+        List<List<Link>> yalovaLinks = r.getMatches().stream()
+                .map(m -> m.coursesOn(MatchSide.YALOVA).stream()
+                        .map(c -> new Link(null, c.getSemester(), c.getTheoryHours(), c.getPracticeHours()))
+                        .toList())
+                .toList();
         // Şu anki tablo ve kurallarla hesap: uyarılar ve öneriler buradan gelir.
-        Evaluation live = evaluation(ins, links, rowsOf(r.getGradeTableId()), toCalcScale(r.getGradeScale()),
-                r.getTransferType());
+        Evaluation live = evaluation(ins, incomingLinks, yalovaLinks, rowsOf(r.getGradeTableId()),
+                toCalcScale(r.getGradeScale()), r.getTransferType());
         // Notlar, krediler ve yerleşim önerisi kaydetme anında saklanan değerlerdir (V17'den önceki kayıtta yoktur).
         Evaluation evaluation = stored(r, live);
         List<SourceCourseView> sources = r.getSourceCourses().stream()
