@@ -45,3 +45,28 @@ export function languageMismatches(rows: EditRow[]): { row: EditRow; looksLike: 
     return looksLike !== null && looksLike !== row.language ? [{ row, looksLike }] : []
   })
 }
+
+/**
+ * S9: aynı yarıyılda (ya da aynı seçmeli havuzunda) ve aynı grupta birden fazla kez yazılmış ders kodları. Boş kodlar
+ * ve XX içeren yer tutucular (BSM3XX, BSM4XX, ÜSDXXX) sayılmaz; farklı gruptaki aynı kod (8. yarıyılda "İME'ye
+ * gidenler" ve "gitmeyenler"deki BSM492) tekrar değildir. Kod büyük harfe çevrilip boşlukları silinerek karşılaştırılır
+ * ("bsm 101" = "BSM101"). Sadece uyarı içindir; plan yine kaydedilir.
+ */
+export function duplicateCodes(rows: EditRow[]): { code: string; semester: string; groupName: string; rows: EditRow[] }[] {
+  const groups = new Map<string, EditRow[]>()
+  for (const row of rows) {
+    const code = row.code.replace(/\s+/g, '').toLocaleUpperCase('tr')
+    if (code === '' || code.includes('XX')) continue
+    const group = row.groupName.trim().replace(/\s+/g, ' ').toLocaleLowerCase('tr')
+    const key = `${row.semester.trim()}|${group}|${code}`
+    groups.set(key, [...(groups.get(key) ?? []), row])
+  }
+  return [...groups.values()]
+    .filter((same) => same.length > 1)
+    .map((same) => ({
+      code: same[0].code.replace(/\s+/g, '').toLocaleUpperCase('tr'),
+      semester: same[0].semester.trim(),
+      groupName: same[0].groupName.trim(),
+      rows: same,
+    }))
+}

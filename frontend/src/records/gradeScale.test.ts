@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest'
 import {
   emptyScaleRow,
   lettersMissingFromScale,
+  scaleOverlapWarnings,
   scaleToSend,
   toEditScale,
   validateGradeScale,
@@ -57,5 +58,29 @@ describe('gradeScale', () => {
     expect(validateGradeScale(longLetter).rowErrors.get(longLetter[0].key)?.letter).toBe(
       'En fazla 10 karakter olabilir',
     )
+  })
+})
+
+describe('scaleOverlapWarnings (SC-15, sadece uyarı)', () => {
+  const r = (letter: string, minScore: string, maxScore: string) => ({ ...emptyScaleRow(), letter, minScore, maxScore })
+
+  it('iç içe geçen ve uçları değen aralıkları ayrı mesajla yazar, sıraya bakmaz', () => {
+    expect(scaleOverlapWarnings([r('CB', '78', '85'), r('BB', '73', '80')]))
+      .toEqual(['BB (73-80) ve CB (78-85) puan aralıkları üst üste biniyor.'])
+    expect(scaleOverlapWarnings([r('BA', '80', '89'), r('BB', '73', '80')]))
+      .toEqual(['BB (73-80) ve BA (80-89) aralıkları 80 puanda birleşiyor: 80 iki harfte de var.'])
+  })
+
+  it('ayrık aralıklarda, tek puanlık ayrı satırlarda ve hatalı satırlarda uyarı yok', () => {
+    expect(scaleOverlapWarnings([r('BB', '73', '79'), r('BA', '80', '89'), r('CB', '', '70'), r('CC', '', '71')]))
+      .toEqual([])
+    expect(scaleOverlapWarnings([r('BB', '73', '80'), r('CB', '78', 'abc')])).toEqual([])
+  })
+
+  it('alt puanı boş satır başka aralığın içine düşerse ya da iki satır aynı puandaysa uyarır', () => {
+    expect(scaleOverlapWarnings([r('BB', '73', '80'), r('CB', '', '78')]))
+      .toEqual(['BB (73-80) ve CB (78) puan aralıkları üst üste biniyor.'])
+    expect(scaleOverlapWarnings([r('BB', '', '80'), r('CB', '', '80')]))
+      .toEqual(['BB (80) ve CB (80) puan aralıkları üst üste biniyor.'])
   })
 })

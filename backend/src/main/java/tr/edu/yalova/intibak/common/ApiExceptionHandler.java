@@ -75,6 +75,12 @@ public class ApiExceptionHandler {
         return ProblemDetail.forStatusAndDetail(HttpStatus.UNAUTHORIZED, e.getMessage());
     }
 
+    // SEC-02: aynı bilgisayardan bir role çok fazla yanlış şifre (LoginRateLimiter).
+    @ExceptionHandler(TooManyRequestsException.class)
+    public ProblemDetail tooManyRequests(TooManyRequestsException e) {
+        return ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, e.getMessage());
+    }
+
     // Yüklenen dosya application.properties'teki sınırı (30 MB) aşarsa Spring bu exception'ı fırlatır.
     @ExceptionHandler(MaxUploadSizeExceededException.class)
     public ProblemDetail tooLarge(MaxUploadSizeExceededException e) {

@@ -24,7 +24,7 @@ import { useBusy } from '../api/busy'
 import { api, ApiError } from '../api/client'
 import ContentImportDialog, { type ContentProposal } from '../curriculum/ContentImportDialog'
 import PlanCourseRow from '../curriculum/PlanCourseRow'
-import { languageMismatches, NUMBER_FIELDS, NUMBER_NAMES, numberFieldId, type EditRow, type ElectiveType } from '../curriculum/planRow'
+import { duplicateCodes, languageMismatches, NUMBER_FIELDS, NUMBER_NAMES, numberFieldId, type EditRow, type ElectiveType } from '../curriculum/planRow'
 import ErrorSummary from '../components/ErrorSummary'
 import { useErrorSummary, type Problem } from '../components/problems'
 import { UNSAVED_WARNING, useUnsavedChanges } from '../components/unsaved'
@@ -501,6 +501,7 @@ export default function PlansPage() {
   const showGroup = visible.some((r) => r.groupName.trim() !== '')
   const totals = semesterTotals(rows, tab)
   const mismatches = useMemo(() => languageMismatches(rows), [rows])
+  const duplicates = useMemo(() => duplicateCodes(rows), [rows])
 
   return (
     <>
@@ -595,6 +596,21 @@ export default function PlansPage() {
                   <li key={row.key}>
                     {[row.code, row.name].filter(Boolean).join(' ')}: adı {looksLike === 'EN' ? 'İngilizce' : 'Türkçe'}{' '}
                     görünüyor, dili {row.language}.
+                  </li>
+                ))}
+              </Box>
+            </Alert>
+          )}
+          {/* S9: aynı yarıyıl ve grupta tekrar eden ders kodu. Yükleme ve kayıt engellenmez, yalnızca kontrol istenir. */}
+          {duplicates.length > 0 && (
+            <Alert severity="warning" sx={{ mb: 2 }}>
+              Aynı yarıyılda ve aynı grupta birden fazla kez yazılmış ders kodları var. Yanlış yazıldıysa düzeltin;
+              planda gerçekten böyleyse dokunmayın.
+              <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+                {duplicates.map((d) => (
+                  <li key={d.rows[0].key}>
+                    {d.code}: {d.semester ? `${d.semester}. yarıyıl` : 'seçmeli havuzu'}
+                    {d.groupName ? ` (${d.groupName})` : ''}, {d.rows.length} ders ({d.rows.map((r) => r.name || 'adsız').join(', ')}).
                   </li>
                 ))}
               </Box>

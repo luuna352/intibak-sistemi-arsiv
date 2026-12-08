@@ -201,7 +201,7 @@ class SecurityEndpointTest {
         when(appUser.getRole()).thenReturn(Role.UYE_1);
         when(appUser.getDisplayName()).thenReturn("Dr. Öğr. Üyesi Bir");
         when(appUser.hasPassword()).thenReturn(true);
-        when(loginService.login(Role.UYE_1, "dogru-sifre")).thenReturn(new LoginService.LoginResult(appUser, false));
+        when(loginService.login(eq(Role.UYE_1), eq("dogru-sifre"), anyString())).thenReturn(new LoginService.LoginResult(appUser, false));
         when(userService.get(Role.UYE_1))
                 .thenReturn(new UserResponse(Role.UYE_1, "Üye 1", "Dr. Öğr. Üyesi Bir", true));
         when(recordRepository.findByStatusNotOrderByCreatedAtDesc(any())).thenReturn(List.of());

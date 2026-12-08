@@ -76,8 +76,9 @@ public class AuthController {
     @PostMapping("/login")
     public LoginResponse login(@RequestBody LoginRequest body, HttpServletRequest request,
             HttpServletResponse response) {
-        // Şifre kontrolü / ilk şifrenin belirlenmesi. Hata varsa exception fırlar (400 ya da 401).
-        LoginService.LoginResult result = loginService.login(body.role(), body.password());
+        // Şifre kontrolü / ilk şifrenin belirlenmesi. Hata varsa exception fırlar (400, 401 ya da çok fazla yanlış
+        // denemede 429). Deneme sayacı isteği gönderen bilgisayarın adresiyle tutulur.
+        LoginService.LoginResult result = loginService.login(body.role(), body.password(), request.getRemoteAddr());
         AppUser user = result.user();
 
         // Spring Security'nin "giriş yapmış kullanıcı" nesnesi. name = rol adı (örn. "UYE_1"); şifre tutulmaz (null).

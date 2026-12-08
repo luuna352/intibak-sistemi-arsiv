@@ -71,6 +71,15 @@ describe('GradeScaleTable', () => {
     expect(scaleProblems(rows)).toHaveLength(2)
   })
 
+  it('SC-15: çakışan ve uçları değen aralıklarda uyarı gösterir, hata saymaz', () => {
+    const rows = [row('BB', '73', '80'), row('BA', '80', '89'), row('CB', '66', '75')]
+    render(<GradeScaleTable rows={rows} grades={[]} onChange={vi.fn()} />)
+    expect(screen.getByText(/Transkriptteki tabloyu kontrol edin; kayıt engellenmez/)).toBeInTheDocument()
+    expect(screen.getByText('BB (73-80) ve BA (80-89) aralıkları 80 puanda birleşiyor: 80 iki harfte de var.')).toBeInTheDocument()
+    expect(screen.getByText('CB (66-75) ve BB (73-80) puan aralıkları üst üste biniyor.')).toBeInTheDocument()
+    expect(scaleProblems(rows)).toEqual([])
+  })
+
   it('40 satırdan fazla girildiğinde hata gösterir', () => {
     const rows = Array.from({ length: MAX_SCALE_ROWS + 1 }, (_, i) =>
       row(`H${i}`, String(i * 2), String(i * 2 + 1)),

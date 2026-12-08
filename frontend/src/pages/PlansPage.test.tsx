@@ -1,6 +1,6 @@
 // PlansPage testleri: düğmeler ("Excel'den İçeri Aktar", dışarı aktarma yok), kaydırınca sabit kalan başlık, Enter ile
 // kaydetme, boşsa gizlenen Grup sütunu ve seçmelilerin Teknik / Sosyal sekmelere ayrılması.
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { renderWithRouter } from '../test/renderWithRouter'
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -91,6 +91,19 @@ describe('PlansPage', () => {
     await userEvent.clear(name)
     await userEvent.type(name, 'Bilgisayar Ağları')
     expect(screen.queryByText(/Dil sütunu uyuşmayan/)).not.toBeInTheDocument()
+  })
+
+  it('S9: aynı yarıyılda tekrar eden ders kodu için uyarı çıkar, plan yine kaydedilir', async () => {
+    const { puts } = renderPage({ ...plan, courses: [plan.courses[0], { ...plan.courses[0], code: 'BSM102', name: 'Algoritmalar' }] })
+    const secondCode = await screen.findByDisplayValue('BSM102')
+    expect(screen.queryByText(/birden fazla kez yazılmış ders kodları/)).not.toBeInTheDocument()
+    await userEvent.clear(secondCode)
+    await userEvent.type(secondCode, 'bsm101')
+    expect(screen.getByText(/birden fazla kez yazılmış ders kodları/)).toBeInTheDocument()
+    expect(screen.getByText(/BSM101: 1\. yarıyıl, 2 ders \(Programlama, Algoritmalar\)\./)).toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('button', { name: 'Güncelle' }))
+    await waitFor(() => expect(puts()).toHaveLength(1))
   })
 
   it('aynı yıllı Excel planını görünen listedeki sürümle değiştirir', async () => {

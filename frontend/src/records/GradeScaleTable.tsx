@@ -10,6 +10,7 @@ import {
   hasScaleInput,
   lettersMissingFromScale,
   scaleFieldId,
+  scaleOverlapWarnings,
   validateGradeScale,
   type EditScale,
 } from './gradeScale'
@@ -32,6 +33,7 @@ function GradeScaleTable({ rows, onChange, onFillYalova, grades, disabled }: Pro
   const missing = lettersMissingFromScale(rows, grades)
   const hasInput = rows.some(hasScaleInput)
   const validation = validateGradeScale(rows)
+  const overlaps = scaleOverlapWarnings(rows)
 
   const update = (key: string, field: 'letter' | 'minScore' | 'maxScore', value: string) =>
     onChange(rows.map((r) => (r.key === key ? { ...r, [field]: value } : r)))
@@ -78,6 +80,17 @@ function GradeScaleTable({ rows, onChange, onFillYalova, grades, disabled }: Pro
             Yalova ile aynı
           </Button>
         </span>
+      )}
+      {overlaps.length > 0 && (
+        <Alert severity="warning" sx={{ mt: 1 }}>
+          Transkriptteki tabloyu kontrol edin; kayıt engellenmez. Hesap her harfin üst puanını kullandığı için sonuç
+          değişmez.
+          <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+            {overlaps.map((w) => (
+              <li key={w}>{w}</li>
+            ))}
+          </Box>
+        </Alert>
       )}
       {validation.tooManyRows && (
         <Alert severity="error" sx={{ mt: 1 }}>

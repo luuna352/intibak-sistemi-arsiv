@@ -8,6 +8,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import tr.edu.yalova.intibak.common.BadRequestException;
+import tr.edu.yalova.intibak.security.LoginRateLimiter;
 
 /** Ayarlar > Kullanıcılar ekranının işleri: listeleme, görünen adı değiştirme, şifre sıfırlama. */
 @Service
@@ -17,9 +18,11 @@ public class UserService {
     private static final Locale TURKISH = Locale.forLanguageTag("tr");
 
     private final AppUserRepository repository;
+    private final LoginRateLimiter rateLimiter;
 
-    public UserService(AppUserRepository repository) {
+    public UserService(AppUserRepository repository, LoginRateLimiter rateLimiter) {
         this.repository = repository;
+        this.rateLimiter = rateLimiter;
     }
 
     @Transactional(readOnly = true)
@@ -74,6 +77,8 @@ public class UserService {
     @Transactional
     public void resetPassword(Role role) {
         find(role).setPasswordHash(null);
+        // Yeni şifreyi belirleyecek kişi önceki yanlış denemeler yüzünden bekletilmesin.
+        rateLimiter.clearRole(role);
     }
 
     // Karşılaştırma için: büyük-küçük harf (Türkçe kuralıyla: I/ı, İ/i) ve fazla boşluklar fark etmez.

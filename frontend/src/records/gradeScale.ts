@@ -110,6 +110,38 @@ export function validateGradeScale(rows: EditScale[]): ScaleValidation {
   return { rowErrors, tooManyRows }
 }
 
+/**
+ * SC-15: üst üste binen ya da uçları değen aralıklar (BB 73-80 ve CB 78-85; BB 73-80 ve BA 80-89). Hesap harften puana
+ * gider (harfin üst puanı), puandan harfe gitmez; bu yüzden sonuç bozulmaz. Yine de transkriptten yanlış aktarılmış
+ * olabileceği için uyarılır; kayıt engellenmez. Alt puanı boş satır tek puan (üst puan) sayılır. Hatalı satırlar
+ * (rowErrors) burada yok sayılır, onların hatası ayrıca gösterilir.
+ */
+export function scaleOverlapWarnings(rows: EditScale[]): string[] {
+  const { rowErrors } = validateGradeScale(rows)
+  const ranges = rows
+    .filter((r) => hasScaleInput(r) && !rowErrors.has(r.key))
+    .map((r) => {
+      const max = numberOf(r.maxScore) as number
+      return { letter: r.letter.trim(), min: numberOf(r.minScore) ?? max, max }
+    })
+    .sort((a, b) => a.min - b.min || a.max - b.max)
+  const label = (r: { letter: string; min: number; max: number }) =>
+    r.min === r.max ? `${r.letter} (${r.max})` : `${r.letter} (${r.min}-${r.max})`
+  const warnings: string[] = []
+  for (let i = 0; i < ranges.length; i++) {
+    for (let j = i + 1; j < ranges.length; j++) {
+      const [a, b] = [ranges[i], ranges[j]]
+      if (b.min > a.max) continue
+      if (b.min === a.max && a.min < a.max && b.min < b.max) {
+        warnings.push(`${label(a)} ve ${label(b)} aralıkları ${a.max} puanda birleşiyor: ${a.max} iki harfte de var.`)
+      } else {
+        warnings.push(`${label(a)} ve ${label(b)} puan aralıkları üst üste biniyor.`)
+      }
+    }
+  }
+  return warnings
+}
+
 /** Hata özeti (ErrorSummary) için not tablosu maddeleri. */
 export function scaleProblems(rows: EditScale[]): Problem[] {
   const { rowErrors, tooManyRows } = validateGradeScale(rows)

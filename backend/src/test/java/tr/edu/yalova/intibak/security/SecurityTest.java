@@ -1,5 +1,7 @@
 package tr.edu.yalova.intibak.security;
 
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
@@ -134,7 +136,7 @@ class SecurityTest {
         when(account.getRole()).thenReturn(Role.UYE_1);
         when(account.getDisplayName()).thenReturn("Deneme Üye");
         when(account.hasPassword()).thenReturn(true);
-        when(loginService.login(Role.UYE_1, "deneme-sifre")).thenReturn(new LoginService.LoginResult(account, false));
+        when(loginService.login(eq(Role.UYE_1), eq("deneme-sifre"), anyString())).thenReturn(new LoginService.LoginResult(account, false));
         when(users.get(Role.UYE_1)).thenReturn(new UserResponse(Role.UYE_1, "Üye 1", "Deneme Üye", true));
     }
 

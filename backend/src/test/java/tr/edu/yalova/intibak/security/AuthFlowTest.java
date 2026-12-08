@@ -1,5 +1,6 @@
 package tr.edu.yalova.intibak.security;
 
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
@@ -24,6 +25,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import tr.edu.yalova.intibak.common.LoginFailedException;
+import tr.edu.yalova.intibak.common.TooManyRequestsException;
 import tr.edu.yalova.intibak.user.AppUser;
 import tr.edu.yalova.intibak.user.Role;
 import tr.edu.yalova.intibak.user.UserController;
@@ -73,12 +75,27 @@ class AuthFlowTest {
 
     @Test
     void wrongPasswordReturns401WithMessage() throws Exception {
-        when(loginService.login(Role.UYE_1, "yanlis")).thenThrow(new LoginFailedException());
+        when(loginService.login(eq(Role.UYE_1), eq("yanlis"), anyString())).thenThrow(new LoginFailedException());
 
         mockMvc.perform(post("/api/auth/login").with(csrf()).contentType(MediaType.APPLICATION_JSON)
                         .content("{\"role\":\"UYE_1\",\"password\":\"yanlis\"}"))
                 .andExpect(status().isUnauthorized())
                 .andExpect(jsonPath("$.detail").value("Şifre hatalı."));
+    }
+
+    /** SEC-02: beklemedeki bilgisayara 429 ve Türkçe bekleme mesajı döner; deneme sayacı istek adresiyle tutulur. */
+    @Test
+    void rateLimitedLoginReturns429WithMessage() throws Exception {
+        String message = "Çok fazla başarısız giriş denemesi. Lütfen 5 dakika bekleyip tekrar deneyin.";
+        when(loginService.login(eq(Role.UYE_1), eq("yanlis"), eq("10.0.0.7")))
+                .thenThrow(new TooManyRequestsException(message));
+
+        mockMvc.perform(post("/api/auth/login").with(csrf()).with(r -> {
+                    r.setRemoteAddr("10.0.0.7");
+                    return r;
+                }).contentType(MediaType.APPLICATION_JSON).content("{\"role\":\"UYE_1\",\"password\":\"yanlis\"}"))
+                .andExpect(status().isTooManyRequests())
+                .andExpect(jsonPath("$.detail").value(message));
     }
 
     @Test
@@ -87,7 +104,7 @@ class AuthFlowTest {
         when(user.getRole()).thenReturn(Role.UYE_1);
         when(user.getDisplayName()).thenReturn("Dr. Öğr. Üyesi Deneme");
         when(user.hasPassword()).thenReturn(true);
-        when(loginService.login(Role.UYE_1, "dogru-sifre")).thenReturn(new LoginService.LoginResult(user, false));
+        when(loginService.login(eq(Role.UYE_1), eq("dogru-sifre"), anyString())).thenReturn(new LoginService.LoginResult(user, false));
         UserResponse me = new UserResponse(Role.UYE_1, "Üye 1", "Dr. Öğr. Üyesi Deneme", true);
         when(userService.get(Role.UYE_1)).thenReturn(me);
         when(userService.list()).thenReturn(List.of(me));
