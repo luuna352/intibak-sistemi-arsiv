@@ -137,6 +137,26 @@ class RecordWordServiceTest {
                 .containsEntry("y_t", "3").containsEntry("y_u", "2").containsEntry("y_kredi", "4");
     }
 
+    /** Satırlar Yalova yarıyılına göre; yarıyılı olmayan (havuz dersi) sonda, aynı yarıyıldakiler kayıttaki sırayla. */
+    @Test
+    void rowsAreOrderedByYalovaSemesterWithBlankSemestersLast() {
+        List<WordFormExporter.Block> blocks = service.blocks(detail(null, List.of(
+                match(true, List.of(course(null, "Mobile", "3", "AA", "6")),
+                        List.of(yalovaSnapshot("BSM000", "Mobil Uygulama Geliştirme", "3", null, "3", "0")),
+                        YalovaGrade.AA),
+                match(true, List.of(course(null, "Data Structures", "4", "BA", "3")),
+                        List.of(yalovaSnapshot("BSM201", "Veri Yapıları", "4", "3", "3", "0")), YalovaGrade.BA),
+                match(true, List.of(course(null, "Physics", "4", "BB", "1")),
+                        List.of(yalovaSnapshot("FZK151", "Fizik 1", "4", "1", "3", "2")), YalovaGrade.BB),
+                match(true, List.of(course(null, "Calculus", "4", "CB", "1")),
+                        List.of(yalovaSnapshot("MAT151", "Calculus 1", "4", "1", "4", "0")), YalovaGrade.CB),
+                match(true, List.of(course(null, "Linear Algebra", "3", "CC", "2")),
+                        List.of(yalovaSnapshot("MAT154", "Lineer Cebir", "3", "2", "3", "0")), YalovaGrade.CC))));
+
+        assertThat(blocks).extracting(b -> b.right().get(0).get("y_ad")).containsExactly(
+                "Fizik 1", "Calculus 1", "Lineer Cebir", "Veri Yapıları", "Mobil Uygulama Geliştirme");
+    }
+
     /**
      * Ders plandan silinmiş ya da kodu/adı değişmişse: kod, ad, kredi, AKTS ve not kayıttan gelir; plandan okunan yarıyıl
      * ve T / U+L boş kalır (çıktı hata vermez). Kodu aynı kalıp adı değişen ders koduyla bulunur, kayıttaki ad yazılır.

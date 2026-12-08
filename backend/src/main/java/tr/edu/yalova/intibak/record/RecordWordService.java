@@ -8,11 +8,14 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -40,6 +43,7 @@ public class RecordWordService {
 
     static final String TEMPLATE = "templates/intibak-sablon.docx";
     private static final Locale TR = Locale.forLanguageTag("tr");
+    private static final Pattern LEADING_NUMBER = Pattern.compile("^\\s*(\\d{1,2})");
     // Şablondaki örnek tarih biçimi: 11/08/2017.
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
 
@@ -175,6 +179,8 @@ public class RecordWordService {
      * Ders tablosu: sadece komisyonun "sayıldı" dediği satırlar. Solda karşı kurumun dersleri (kendi notuyla), sağda
      * Yalova dersleri (satırın Yalova notuyla). Yalova dersinin yarıyılı ve T / U+L saatleri kaydetme anında kayda
      * kopyalanır (V27); yalnızca üç alanın tamamı boş olan eski (V27 öncesi) satırlarda kayıttaki plandan tamamlanır.
+     * Satırlar komisyonun okuyacağı sırada, Yalova yarıyılına göre (1, 2, 3 …) yazılır; yarıyılı olmayan satırlar
+     * (ör. yarıyılsız seçmeli havuz dersi) sona gelir. Aynı yarıyıldakiler kayıttaki sırayı korur.
      */
     List<WordFormExporter.Block> blocks(RecordService.Detail d) {
         boolean needsPlanFallback = d.evaluation().matches().stream()
@@ -202,7 +208,20 @@ public class RecordWordService {
                     .toList();
             blocks.add(new WordFormExporter.Block(left, right));
         }
+        blocks.sort(Comparator.comparingInt(RecordWordService::semesterOrder));
         return blocks;
+    }
+
+    /** Satırın Yalova derslerindeki en küçük yarıyıl; yarıyıl yoksa en sona. "5-6" gibi yazılarda ilk sayı alınır. */
+    private static int semesterOrder(WordFormExporter.Block block) {
+        int min = Integer.MAX_VALUE;
+        for (Map<String, String> course : block.right()) {
+            Matcher m = LEADING_NUMBER.matcher(course.getOrDefault("y_yariyil", ""));
+            if (m.find()) {
+                min = Math.min(min, Integer.parseInt(m.group(1)));
+            }
+        }
+        return min;
     }
 
     private static boolean isLegacyUnsnapshotted(RecordService.CourseView c) {
