@@ -812,7 +812,7 @@ MockMvc ile, Spring Security açık. Her uç nokta için en az şu 4 kontrol:
 | API-18 | `GET /api/health` | Girişsiz 200; DB kapalıyken ne döner? | ✅ Girişsiz 200; veritabanı hatasında 500 ve Türkçe genel mesaj, iç ayrıntı yok (HealthControllerTest.returnsUpWithDatabaseVersion, HealthControllerTest.databaseFailureReturns500WithoutInternalDetails) |
 | API-19 | Bilinmeyen hata (ör. DB kapalı) | ❗ Genel `@ExceptionHandler(Exception.class)` yok; Spring'in varsayılan hata gövdesi döner. Stack trace dönmediğini test et | ✅ `733ec30` 500, Türkçe genel mesaj; iç ayrıntı ve yığın izi dönmez, sunucu günlüğüne yazılır · `ApiErrorsTest.unexpectedErrorHidesInternalDetails` |
 
-**Bölüm 7–8 çalıştırma notu (8 Aralık 2026):** bütün backend testleri Docker açıkken çalıştırıldı: 345 test, 0 hata, 2 test `@Disabled` (aşağıdaki iki bulgu, karar bekliyor). Aynı gün kesik PDF bulgusu düzeltildi: 346 test, 1 `@Disabled` (girişsiz çıkış). Word'de ad-soyad büyük harfe çevrildiği için SEC-08 / SEC-09 testi metni büyük harfle arar; metin bozulmadan kalır.
+**Bölüm 7–8 çalıştırma notu (8 Aralık 2026):** bütün backend testleri Docker açıkken çalıştırıldı: 345 test, 0 hata, 2 test `@Disabled` (aşağıdaki iki bulgu, karar bekliyor). Aynı gün kesik PDF bulgusu düzeltildi; girişsiz çıkışın 204 dönmesi kabul edildi, testi silindi. Word'de ad-soyad büyük harfe çevrildiği için SEC-08 / SEC-09 testi metni büyük harfle arar; metin bozulmadan kalır.
 
 ---
 
@@ -822,7 +822,7 @@ OWASP Web Security Testing Guide başlıklarına göre.
 
 | ID | Konu | Test | Beklenen | Durum |
 |---|---|---|---|---|
-| SEC-01 | Authentication | Bütün `/api/**` uç noktalarını girişsiz çağıran tek bir parameterized test | 401 (açık 4 uç nokta hariç) | ❗ Bulgu: girişsiz logout 401 yerine 204 (@Disabled test: SecurityTest.anonymousLogoutAlsoRequiresLogin). Controller kapsamı: SecurityTest.anonymousControllerEndpointsRequireLoginExceptFourPublicRoutes; envanter: SecurityTest.endpointInventoryMatchesAllControllerMappings |
+| SEC-01 | Authentication | Bütün `/api/**` uç noktalarını girişsiz çağıran tek bir parameterized test | 401 (açık 4 uç nokta hariç) | ✅ SecurityTest.anonymousControllerEndpointsRequireLoginExceptFourPublicRoutes, SecurityTest.endpointInventoryMatchesAllControllerMappings. Girişsiz `POST /api/auth/logout` 204 döner: kabul edildi (8 Aralık; Spring Security'nin standart davranışı, oturumu düşmüş sayfadan "Çıkış" sorunsuz çalışsın diye) |
 | SEC-02 | Brute force | Aynı role 100 yanlış şifre | ❗ Rate limiting / hesap kilidi yok; 100'ü de denenir | ❗ (README roadmap'te "rate limiting" var) |
 | SEC-03 | Şifre sıfırlama akışı | Sıfırlanan hesaba ilk giren kişi şifreyi belirler | Tasarım gereği; ama sıfırlandıktan sonra hesap sahibi değil başka biri girerse? | ❓ Riski raporda yaz |
 | SEC-04 | Session fixation | Giriş öncesi ve sonrası JSESSIONID farklı | ✅ (kontrol et) |

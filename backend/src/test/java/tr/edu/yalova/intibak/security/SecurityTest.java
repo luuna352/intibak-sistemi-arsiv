@@ -19,7 +19,6 @@ import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import org.apache.catalina.core.StandardContext;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.MethodSource;
@@ -180,13 +179,6 @@ class SecurityTest {
                 .collect(Collectors.toSet());
         assertThat(endpoints().toList()).doesNotHaveDuplicates();
         assertThat(actual).containsExactlyInAnyOrderElementsOf(endpoints().toList());
-    }
-
-    /** SEC-01: logout controller değildir; güvenlik filtresinin ek adresi ayrıca denetlenir. */
-    @Test
-    @Disabled("Bulgu: SecurityConfig logout filtresi girişsiz POST /api/auth/logout isteğine 401 yerine 204 dönüyor.")
-    void anonymousLogoutAlsoRequiresLogin() throws Exception {
-        mockMvc.perform(post("/api/auth/logout").with(csrf())).andExpect(status().isUnauthorized());
     }
 
     /** API-02: gerçek girişin session'ından rol ve görünen ad okunur. */
