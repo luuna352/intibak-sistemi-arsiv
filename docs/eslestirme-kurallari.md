@@ -55,6 +55,9 @@ Kararlar:
   kaydı engellemez; komisyon dili her zaman değiştirebilir.
 - **Kural 1 ile boş kalan kutu:** Türkçe derste İngilizce karşılık öneriden çıkarıldıysa kutu boş kalır, altında
   "FZK151 Physics 1 İngilizce olduğu için önerilmedi." gibi kısa bir neden yazar (8 Aralık).
+- **Plandaki dil işareti:** kural 1 Yalova dersinin Dil sütununa bakar. Ders planı ekranında adı bir dilde görünüp
+  Dil sütunu öbür dilde olan dersler (ör. adı İngilizce, dili TR) tablonun üstünde uyarı olarak listelenir; yükleme
+  ve kayıt engellenmez. 8 Aralık'ta test sitesindeki üç planda (465 ders) böyle ders yoktu.
 - **"Ad aynı" nasıl anlaşılır:** büyük/küçük harf, baştaki ve sondaki boşluklar, birden fazla boşluk ve noktalama
   farkı yok sayılır (Türkçe harf kuralıyla: "İ" ile "i" aynı); sondaki I, II, III, IV ile 1, 2, 3, 4 aynı sayılır.
   Örnek: "Veri Yapıları" = "veri  yapıları", "Fizik I" = "Fizik 1". Kelime farkı aynı sayılmaz.

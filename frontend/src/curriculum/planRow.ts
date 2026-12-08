@@ -1,4 +1,5 @@
 // Plan ekranındaki ders satırının tipi ve konu yardımcıları (PlansPage ve PlanCourseRow birlikte kullanır).
+import { guessLanguage } from '../records/courseLanguage'
 
 // Ekranda düzenlenen ders: kutular metin tutar, kaydederken sayıya çevrilir. key: React'in satırları ayırt etmesi
 // için sabit numara (satır silinince/eklenince kutuların karışmaması için dizideki sıra kullanılmaz).
@@ -33,3 +34,14 @@ export const NUMBER_NAMES: Record<NumberField, string> = {
   theory: 'T (teorik saat)', practice: 'U (uygulama saati)', credit: 'Kredi', ects: 'AKTS',
 }
 export const numberFieldId = (key: number, field: NumberField) => `plan-${key}-${field}`
+
+/**
+ * Adı bir dilde görünüp Dil sütunu öbür dilde olan dersler (ör. adı İngilizce, dili TR). Kural 1 dile bakar: dil
+ * yanlışsa Türkçe derse yanlış "sayılmaz" uyarısı çıkar. Sadece uyarı içindir; ad belirsizse ders listelenmez.
+ */
+export function languageMismatches(rows: EditRow[]): { row: EditRow; looksLike: 'TR' | 'EN' }[] {
+  return rows.flatMap((row) => {
+    const looksLike = guessLanguage(row.name)
+    return looksLike !== null && looksLike !== row.language ? [{ row, looksLike }] : []
+  })
+}

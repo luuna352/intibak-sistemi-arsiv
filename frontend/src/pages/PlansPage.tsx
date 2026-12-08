@@ -24,7 +24,7 @@ import { useBusy } from '../api/busy'
 import { api, ApiError } from '../api/client'
 import ContentImportDialog, { type ContentProposal } from '../curriculum/ContentImportDialog'
 import PlanCourseRow from '../curriculum/PlanCourseRow'
-import { NUMBER_FIELDS, NUMBER_NAMES, numberFieldId, type EditRow, type ElectiveType } from '../curriculum/planRow'
+import { languageMismatches, NUMBER_FIELDS, NUMBER_NAMES, numberFieldId, type EditRow, type ElectiveType } from '../curriculum/planRow'
 import ErrorSummary from '../components/ErrorSummary'
 import { useErrorSummary, type Problem } from '../components/problems'
 import { UNSAVED_WARNING, useUnsavedChanges } from '../components/unsaved'
@@ -485,6 +485,7 @@ export default function PlansPage() {
   // Sadece ekranda gizlenir; grup verisi olduğu gibi kalır ve kaydedilir.
   const showGroup = visible.some((r) => r.groupName.trim() !== '')
   const totals = semesterTotals(rows, tab)
+  const mismatches = useMemo(() => languageMismatches(rows), [rows])
 
   return (
     <>
@@ -568,6 +569,21 @@ export default function PlansPage() {
             void save()
           }}
         >
+          {/* Adı ile dili uyuşmayan dersler: yükleme ve kayıt engellenmez, yalnızca kontrol edilmesi istenir. */}
+          {mismatches.length > 0 && (
+            <Alert severity="warning" sx={{ mb: 2 }}>
+              Adı ile Dil sütunu uyuşmayan görünen dersler var. Dil yanlışsa eşleştirmede Türkçe derse yanlış "sayılmaz"
+              uyarısı çıkar (kural 1); doğruysa dokunmayın.
+              <Box component="ul" sx={{ m: 0, pl: 2.5 }}>
+                {mismatches.map(({ row, looksLike }) => (
+                  <li key={row.key}>
+                    {[row.code, row.name].filter(Boolean).join(' ')}: adı {looksLike === 'EN' ? 'İngilizce' : 'Türkçe'}{' '}
+                    görünüyor, dili {row.language}.
+                  </li>
+                ))}
+              </Box>
+            </Alert>
+          )}
           {/* Sekmeler solda, Güncelle aynı satırın sağ ucunda (tablonun hemen üstünde). */}
           <Box sx={{ display: 'flex', alignItems: 'center', gap: 2, mb: 1 }}>
             <Tabs value={tab} onChange={(_, v: TabKey) => setTab(v)} variant="scrollable" sx={{ flex: 1, minWidth: 0 }}>

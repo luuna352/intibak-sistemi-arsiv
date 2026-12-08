@@ -80,6 +80,19 @@ describe('PlansPage', () => {
     expect(screen.getByDisplayValue('Yeni ders adı')).toBeInTheDocument()
   })
 
+  it('adı İngilizce görünen ama dili TR olan ders için uyarı çıkar; dil düzelince kalkar', async () => {
+    renderPage()
+    const name = await screen.findByDisplayValue('Programlama')
+    expect(screen.queryByText(/Dil sütunu uyuşmayan/)).not.toBeInTheDocument()
+    await userEvent.clear(name)
+    await userEvent.type(name, 'Computer Networks')
+    expect(screen.getByText(/Dil sütunu uyuşmayan/)).toBeInTheDocument()
+    expect(screen.getByText(/Computer Networks: adı İngilizce görünüyor, dili TR\./)).toBeInTheDocument()
+    await userEvent.clear(name)
+    await userEvent.type(name, 'Bilgisayar Ağları')
+    expect(screen.queryByText(/Dil sütunu uyuşmayan/)).not.toBeInTheDocument()
+  })
+
   it('aynı yıllı Excel planını görünen listedeki sürümle değiştirir', async () => {
     const { fetch } = renderPage()
     await screen.findByDisplayValue('Programlama')
