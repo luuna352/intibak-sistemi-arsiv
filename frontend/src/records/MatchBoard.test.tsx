@@ -454,6 +454,18 @@ describe('MatchBoard', () => {
     expect(ects).toHaveAttribute('aria-invalid', 'true')
   })
 
+  it('biçimi yanlış not anında kırmızı olur ve nedeni yazar; düzelince kalkar', async () => {
+    render(<Board initial={[source('Fizik I', '')]} courses={[]} />)
+    const grade = screen.getByLabelText('Not')
+    await userEvent.type(grade, '101')
+    expect(grade).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByText(/0-100 arası sayı olmalı/)).toBeInTheDocument()
+    await userEvent.clear(grade)
+    await userEvent.type(grade, 'BA')
+    expect(grade).toHaveAttribute('aria-invalid', 'false')
+    expect(screen.queryByText(/0-100 arası sayı olmalı/)).not.toBeInTheDocument()
+  })
+
   it('ders silinince bulunduğu satırdan da çıkar', async () => {
     render(<Board initial={[source('Fizik I')]} courses={[plan('FIZ101', 'Fizik I')]} />)
     expect(lastMatches).toHaveLength(1)

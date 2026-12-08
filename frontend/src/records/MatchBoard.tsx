@@ -20,7 +20,7 @@ import LinkOff from '@mui/icons-material/LinkOff'
 import RadioButtonUnchecked from '@mui/icons-material/RadioButtonUnchecked'
 import ContentComparison from './ContentComparison'
 import NoContentMark from './NoContentMark'
-import { courseNumberError } from './courseNumber'
+import { courseNumberError, gradeError } from './courseNumber'
 import { guessLanguage } from './courseLanguage'
 import { englishOnlyCounterpart, LIST_THRESHOLD, suggestCourses, suggestedMatches } from './matchSuggest'
 import {
@@ -596,6 +596,7 @@ function SourceLine({ s, match, sections, canDetach, disabled, onField, onDelete
   })
   const creditError = courseNumberError(s.credit)
   const ectsError = courseNumberError(s.ects)
+  const gradeProblem = gradeError(s.grade)
   const suggestedLanguage = guessLanguage(s.name)
   // Dersin içeriği: eşleştirmede yazılmışsa o, yoksa öğrencinin içerik belgesinde dersin adıyla bulunan bölüm.
   const content = open
@@ -613,7 +614,9 @@ function SourceLine({ s, match, sections, canDetach, disabled, onField, onDelete
           slotProps={{ htmlInput: { 'aria-label': 'Kredi', title: creditError ?? undefined } }} />
         <TextField {...field('ects')} id={sourceFieldId(s.key, 'ects')} error={!!ectsError}
           slotProps={{ htmlInput: { 'aria-label': 'AKTS', title: ectsError ?? undefined } }} />
-        <TextField {...field('grade')} error={isBL(s.grade)} slotProps={{ htmlInput: { 'aria-label': 'Not' } }} />
+        {/* Biçimi yanlış not (ör. 101, A1) ve BL anında kırmızı; notun tabloda olup olmadığını sunucu söyler. */}
+        <TextField {...field('grade')} error={isBL(s.grade) || !!gradeProblem}
+          slotProps={{ htmlInput: { 'aria-label': 'Not', title: gradeProblem ?? undefined } }} />
         <TextField {...field('language')} select slotProps={{ htmlInput: { 'aria-label': 'Dil' } }}>
           <MenuItem value="TR">TR</MenuItem>
           <MenuItem value="EN">EN</MenuItem>
@@ -637,6 +640,11 @@ function SourceLine({ s, match, sections, canDetach, disabled, onField, onDelete
       {s.languageTouched && suggestedLanguage !== null && suggestedLanguage !== s.language && (
         <Typography variant="caption" color="warning.main" sx={{ display: 'block' }}>
           Ders adı {suggestedLanguage === 'EN' ? 'İngilizce' : 'Türkçe'} görünüyor; dil {suggestedLanguage} olmalı mı?
+        </Typography>
+      )}
+      {gradeProblem && (
+        <Typography variant="caption" color="error" sx={{ display: 'block' }}>
+          {gradeProblem}
         </Typography>
       )}
       {/* BL: önceki üniversitede notsuz geçirilmiş ders; gerçek harf önceki kaydın transkriptinden yazılır. */}
