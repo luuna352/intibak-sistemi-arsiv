@@ -471,5 +471,6 @@ describe('RecordFormPage', () => {
     expect(screen.getByDisplayValue('Kaynak Ders 200')).toBeInTheDocument()
     // c4ddaf8 regression: SAME_NAME satırlarında içerik karşılaştırması kapalıdır ve unmountOnExit ile DOM'a çizilmez.
     expect(screen.queryByPlaceholderText(/Her satıra bir konu yazın/)).not.toBeInTheDocument()
-  }, 15_000)
+    // 200 satır GitHub makinesinde 11-16 sn sürüyor (yerelde ~7 sn); 15 sn sınırı yetmedi.
+  }, 30_000)
 })
