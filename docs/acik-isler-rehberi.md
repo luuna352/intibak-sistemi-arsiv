@@ -81,7 +81,7 @@ kullanıcınındır.
 | ✅ B-01 (ecafca4) | Word satırları yarıyıl sırasında değil | Düzeltme | Şart |
 | ✅ B-02 (4e4bc77) | Not sütunu bir değişiklikten sonra ~1 sn eski sonucu gösteriyor | Düzeltme | İyi olur |
 | ✅ B-03 (d5714f8) | "+ Ders ekle"de imleç yeni satıra geçmiyor | Düzeltme | İyi olur |
-| ✅ B-04 (0de6a03; ekranda 1440 px kontrolü bekliyor) | Kayıt listesi 1440 px'te sığmıyor | Düzeltme | İyi olur |
+| ✅ B-04 (0de6a03) | Kayıt listesi 1440 px'te sığmıyor | Düzeltme | İyi olur |
 | ✅ B-05 (d5714f8) | 8 karakterlik kod (TBMAT112) Kod sütununa sığmıyor | Düzeltme | İyi olur |
 | B-06 | Ekli Türkçe kelime ve eksik eş anlamlı yüzünden öneri gelmiyor ("İstatistiğe", "Electronic") | Düzeltme (A-10'a bağlı) | İyi olur |
 | B-07 | Seçmeli havuzdaki dersin (Mobil Uygulama Geliştirme) Word'de Yalova yarıyılı boş | Düzeltme | Şart |
@@ -272,7 +272,7 @@ Bu gruptaki hiçbir madde için kod yazılmaz; karar gelince "Kod işi" doğar.
 ### A-14  Word'de yarıyıl boş: kaydın planı eşleşmelerin geldiği plandan farklı (kayıt 11)
 - **Ne bu?** Word çıktısında her Yalova dersinin yarıyılı ve saatleri kaydın ders planından okunurdu.
 - **Senaryo:** Kayıt 11'de sınıf sonradan 3'e çevrildi; eşleşmeler 2025-2026 planından, kaydın planı ise 2022-2023. BSM227, KRY102 ve BSM228 satırlarında Word'de yarıyıl boş çıktı.
-- **Şu an ne oluyor?** 8 Aralık'ta V27 ile T / U+L saatleri kayıt anında saklanmaya başladı; yarıyıl için eski `semester` sütunu kullanılıyor. Word önce satırda saklanan yarıyılı yazar, boşsa kaydın planına bakar (`RecordWordService`, `yalova(...)`). Test veritabanında kayıt 11'in Yalova satırlarının hepsinde yarıyıl ve saat boş (V27'den önce kaydedildi); bu yüzden BSM227 hâlâ kaydın 2022-2023 planında aranıyor ve bulunamıyor, hücre boş kalıyor. Yeni kaydedilen bir kayıtta yarıyılın dolduğu ve kayıt 11 yeniden kaydedilince düzelip düzelmediği henüz denenmedi.
+- **Şu an ne oluyor?** 8 Aralık'ta V27 ile T / U+L saatleri kayıt anında saklanmaya başladı; yarıyıl için eski `semester` sütunu kullanılıyor. Word önce satırda saklanan yarıyılı yazar, boşsa kaydın planına bakar (`RecordWordService`, `yalova(...)`). Test veritabanında kayıt 11'in Yalova satırlarının hepsinde yarıyıl ve saat boş (V27'den önce kaydedildi); bu yüzden BSM227 hâlâ kaydın 2022-2023 planında aranıyor ve bulunamıyor, hücre boş kalıyor. 9 Aralık kontrolü (kod ve test veritabanı): ekranda Yalova dersi seçilince yarıyıl ve saatler seçilen plan dersinden gelir ve kaydedilir, yeni kayıtlarda sorun yok. Test veritabanındaki 6 kaydın hiçbirinde bu alanlar dolu değil, çünkü hepsi V27'den (8 Aralık 22:13) önce kaydedildi. Bu eski kayıtlar olduğu gibi yeniden kaydedilirse sunucu boş alanları yine kaydın kendi planından arar; kayıt 11'de BSM227 2022-2023 planında olmadığı için yarıyıl boş kalır. Eski kayıtta düzeltmek için o Yalova dersi ekranda kaldırılıp yeniden seçilmeli ya da (c) seçeneği yapılmalı.
 - **Karar / seçenekler:** (a) V27 yeterli sayılır, madde kapatılır; (b) eşleşmenin geldiği plan ayrıca saklanır / bulunur; (c) sınıf değişince eşleşmeler kaydın yeni planına göre yeniden doğrulanır. Sonuç: (b) ve (c) şema ya da ekran değişikliği demektir.
 - **Kimin işi:** Test / deneme (yeniden çalıştırma), sonra kullanıcının kararı.
 - **Kaynak:** calisma-sureci "Karar bekleyenler" ve 2–5 Aralık kayıt 11 notu; test-plan W-12.
