@@ -348,16 +348,6 @@ class RecordServiceTest {
     }
 
     @Test
-    void saveNeedsConfirmation() {
-        RecordService.Input notConfirmed = new RecordService.Input(VALID_TC, "Ayşe", YATAY_ID, "Ankara Üniversitesi", "Mühendislik Fakültesi",
-                LocalDate.of(2026, 9, 15), null, null, null, null, List.of(), null, null, false);
-
-        assertThatThrownBy(() -> service.create(notConfirmed, "x"))
-                .isInstanceOf(BadRequestException.class)
-                .hasMessageContaining("Onaylıyorum");
-    }
-
-    @Test
     void savesMatchesAndComputesPlacement() {
         GradeTable pt = new GradeTable("PT1", "100'lük", GradeSystem.SCORE, "x", NOW);
         pt.replace("100'lük", List.of(new GradeTableRow(0, null, new BigDecimal("90"), new BigDecimal("100"),

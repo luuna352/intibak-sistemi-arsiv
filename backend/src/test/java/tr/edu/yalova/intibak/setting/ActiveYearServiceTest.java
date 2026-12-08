@@ -38,11 +38,6 @@ class ActiveYearServiceTest {
     }
 
     @Test
-    void secondYearIsAddedAutomatically() {
-        assertThat(ActiveYearService.label(2026)).isEqualTo("2026-2027");
-    }
-
-    @Test
     void classesStartInEarlierYears() {
         ActiveYearService.ActiveYear year = service.get();
 

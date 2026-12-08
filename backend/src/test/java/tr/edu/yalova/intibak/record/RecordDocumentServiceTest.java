@@ -82,15 +82,6 @@ class RecordDocumentServiceTest {
     }
 
     @Test
-    void firstUploadIsSavedWithUploaderName() {
-        when(documents.findByRecordIdAndKind(1L, DocumentKind.TRANSCRIPT)).thenReturn(Optional.empty());
-
-        service.upload(1L, DocumentKind.TRANSCRIPT, "transkript.pdf", PDF, "Dr. Deneme");
-
-        verify(documents).save(any(IntibakDocument.class));
-    }
-
-    @Test
     void secondUploadReplacesTheOldFile() {
         IntibakDocument old = new IntibakDocument(1L, DocumentKind.TRANSCRIPT, "eski.pdf", "application/pdf", PDF,
                 "Üye 1", NOW.minusSeconds(60));

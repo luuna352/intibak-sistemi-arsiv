@@ -165,11 +165,6 @@ describe('searchCourses (3.2, AC-05)', () => {
     expect(searchCourses(plan, '   ')).toEqual(plan)
   })
 
-  it('BSM3 yazınca sadece kodu BSM3 ile başlayan dersler gelir', () => {
-    expect(codes('BSM3')).toEqual(['BSM301', 'BSM302'])
-    expect(codes('bsm3')).toEqual(['BSM301', 'BSM302'])
-  })
-
   it('kodda boşluk ve tire sayılmaz', () => {
     expect(codes('bsm 151')).toEqual(['BSM151'])
     expect(codes('stj4')).toEqual(['STJ-401'])

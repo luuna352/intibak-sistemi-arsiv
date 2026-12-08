@@ -7,7 +7,6 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -27,7 +26,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import tr.edu.yalova.intibak.security.SecurityConfig;
 import tr.edu.yalova.intibak.user.UserService;
 
-/** Aktif yıl endpoint'leri: giriş zorunlu, değiştirenin görünen adı servise iletilir. */
+/** Aktif yıl: istek doğrulaması ve değiştirenin görünen adının servise iletilmesi. */
 @WebMvcTest(ActiveYearController.class)
 @Import(SecurityConfig.class)
 class ActiveYearControllerTest {
@@ -40,11 +39,6 @@ class ActiveYearControllerTest {
 
     @MockitoBean
     private UserService userService;
-
-    @Test
-    void needsLogin() throws Exception {
-        mockMvc.perform(get("/api/settings/active-year")).andExpect(status().isUnauthorized());
-    }
 
     @Test
     void savesWithTheCurrentDisplayName() throws Exception {

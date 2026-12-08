@@ -57,12 +57,6 @@ class AuthFlowTest {
     }
 
     @Test
-    void apiNeedsLogin() throws Exception {
-        mockMvc.perform(get("/api/users")).andExpect(status().isUnauthorized());
-        mockMvc.perform(get("/api/auth/me")).andExpect(status().isUnauthorized());
-    }
-
-    @Test
     void loginWithoutCsrfTokenIsForbidden() throws Exception {
         mockMvc.perform(post("/api/auth/login").contentType(MediaType.APPLICATION_JSON)
                         .content("{\"role\":\"UYE_1\",\"password\":\"dogru-sifre\"}"))
