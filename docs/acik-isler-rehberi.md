@@ -78,11 +78,11 @@ kullanıcınındır.
 | A-24 | S5 (test planındaki kitap atıflarının sayfa numaraları) | Doğrulama | İyi olur |
 | A-25 | Lisans (MIT önerildi) | Karar | İyi olur |
 | A-26 | GitHub'daki PR #1'in kapatılması | Karar | Şart |
-| B-01 | Word satırları yarıyıl sırasında değil | Düzeltme | Şart |
-| B-02 | Not sütunu bir değişiklikten sonra ~1 sn eski sonucu gösteriyor | Düzeltme | İyi olur |
-| B-03 | "+ Ders ekle"de imleç yeni satıra geçmiyor | Düzeltme | İyi olur |
-| B-04 | Kayıt listesi 1440 px'te sığmıyor | Düzeltme | İyi olur |
-| B-05 | 8 karakterlik kod (TBMAT112) Kod sütununa sığmıyor | Düzeltme | İyi olur |
+| ✅ B-01 (ecafca4) | Word satırları yarıyıl sırasında değil | Düzeltme | Şart |
+| ✅ B-02 (4e4bc77) | Not sütunu bir değişiklikten sonra ~1 sn eski sonucu gösteriyor | Düzeltme | İyi olur |
+| ✅ B-03 (d5714f8) | "+ Ders ekle"de imleç yeni satıra geçmiyor | Düzeltme | İyi olur |
+| ✅ B-04 (0de6a03; ekranda 1440 px kontrolü bekliyor) | Kayıt listesi 1440 px'te sığmıyor | Düzeltme | İyi olur |
+| ✅ B-05 (d5714f8) | 8 karakterlik kod (TBMAT112) Kod sütununa sığmıyor | Düzeltme | İyi olur |
 | B-06 | Ekli Türkçe kelime ve eksik eş anlamlı yüzünden öneri gelmiyor ("İstatistiğe", "Electronic") | Düzeltme (A-10'a bağlı) | İyi olur |
 | B-07 | Seçmeli havuzdaki dersin (Mobil Uygulama Geliştirme) Word'de Yalova yarıyılı boş | Düzeltme | Şart |
 | B-08 | Bilinen sınır: planın Excel'i yeniden yüklenince ekranda değiştirilen seçmeli türü sıfırlanır | Düzeltme / karar | İyi olur |
@@ -96,7 +96,7 @@ kullanıcınındır.
 | C-08 | W-07 / W-08 (Word'e gözle bakma) ve Word "golden file" testi | Test / deneme | Şart |
 | C-09 | Elle denenmeyenler: "Yükle" düğmesi, "Düzenlemeyi Aç", A14, A16 | Test / deneme | İyi olur |
 | C-10 | Hiç yapılmamış test türleri (erişilebilirlik, klavye, property-based, kalıcı JaCoCo, kullanılabilirlik, kabul testleri) | Eksik test | Tez dönemi |
-| C-11 | Test planındaki ve diğer belgelerdeki eskimiş satırların güncellenmesi (PR testleri dahil) | Belge | Şart |
+| ✅ C-11 (45813f2) | Test planındaki ve diğer belgelerdeki eskimiş satırların güncellenmesi (PR testleri dahil) | Belge | Şart |
 | D-01 | İçerik arşivi (üniversite / bölüm / yıl bazında 4–5 yıl) | İstek listesi | Şart (onayla) |
 | D-02 | Satır başına otomatik neden ve elle not alanı | İstek listesi | İyi olur |
 | D-03 | Birden çok transkript / iki kaydın kredilerini toplayıp sınıf bulma | İstek listesi | İyi olur |
