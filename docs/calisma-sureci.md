@@ -86,6 +86,8 @@ Bu bölüm her adımda baştan yazılır; geçmiş "Günlük"te (bölüm 8) ve "
 - Bu dönem yapay zekâ olacaksa sadece yerel model (Ollama/Qwen; KVKK); önce elle giriş kusursuz olmalı.
 - Çok fakülte desteği en son iş. Tezde "yapay zekâ nerede kullanıldı" bölümü (5.3) yok. Üniversite listesi sadece
   YÖK'ten gelir, elle ekleme ekranı yok.
+- Tez dönemi (Ocak–Nisan 2027) için aday fikirler `docs/roadmap.md` bölüm 7'de: emsal hafızası, yerel modelle okuma,
+  anlam benzerliğiyle eşleştirme, güven skoru. Hiçbiri karar değil, teslimden önce başlanmaz.
 - Bitti: 0.1–0.5, 1.1, 1.2, 1.5, 1.6, 1.7, 2.1–2.6, 3.1–3.6, 4.1–4.3, 5.1, 5.2, 5.4. Yarım: 1.3 (S8 bekliyor), 1.4
   (S9 bekliyor), 5.5 (Word testleri ve E2E bitti; W-08 elle bakılacak). Kaldırıldı: 5.3.
 

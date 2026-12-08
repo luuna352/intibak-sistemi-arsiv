@@ -115,6 +115,32 @@ Durum: ⬜ başlanmadı · 🔶 sürüyor · ✅ bitti ve doğrulandı
 - Test planında "sonra" olarak ayrılan işler: mutation testi, property-based test, erişilebilirlik taraması.
 - Listede olmayan ama bilinen hata: Word arşivinden silme yok.
 
+### 7. Tez dönemi (Ocak–Nisan 2027, aday fikirler)
+
+28–30 Aralık teslimine kadar bunların hiçbirine başlanmaz. Önce elle giriş ve eşleştirme kusursuz olmalı. Buradakiler henüz karar değil; danışmanla netleştirilecek adaylar. Hepsinde KVKK geçerli: sadece yerel model kullanılır, öğrenci verisi dışarı gitmez.
+
+**Genel yapı (üç aşama).** Yapay zekâ sadece okur ve önerir. Hesabı mevcut kurallar yapar, kararı komisyon verir.
+
+1. **Okuma:** Yerel görsel dil modeli ya da OCR ile yerel LLM, transkriptten ders satırlarını çıkarır: kod, ad, yarıyıl, kredi, AKTS, dil, not. Öğrencinin üniversite bilgilerini ve o üniversitenin not tablosunu da çıkarır. Satırlar doğrudan kaydedilmez; mevcut forma taslak olarak dolar. Emin olunmayan alanlar işaretlenir.
+2. **Anlam benzerliğiyle eşleştirme:** Ders adları ve varsa içerikleri, çok dilli yerel bir gömme modeliyle vektöre çevrilir ve Yalova planıyla karşılaştırılır. Mevcut ad/kod benzerliğine ek olarak ilk birkaç aday önerilir. Konu karşılaştırmasında konular önceden işaretlenir ve her öneri için gerekçe cümlesi yazılır.
+3. **Kurallar ve onay:** Not dönüşümü, kredi toplamı, kredi uyumu, sınıf önerisi ve Word çıktısı yine mevcut hesap katmanından geçer. Bu katmanın mutation skoru 2 Aralık ölçümünde %98.
+
+| # | Aday | Ne yapılır | Tezdeki yeri | Notlar |
+|---|---|---|---|---|
+| T1 | Emsal hafızası (en güçlü aday) | Komisyonun onayladığı her eşleşme emsal olarak saklanır: "X üniversitesinin Y dersi → Yalova'nın Z dersi, sayıldı / sayılmadı". Aynı üniversiteden yeni öğrenci gelince öneri, benzerlik ile geçmiş emsallerin birleşimidir, örneğin "bu ders daha önce 4 kez Z dersine sayıldı" | Sistem kullanıldıkça önerinin nasıl iyileştiği | Üniversite/bölüm bazında, yıllara göre 4–5 yıl saklanan içerik arşivi zaten zorunlu (mevzuat). Emsal hafızası bunun üstüne kurulur. Gerçek emsal azsa ölçüm için örnek veri gerekir |
+| T2 | Yerel modelle transkript okuma | Yukarıdaki 1. aşama. Okunan satırlar elle girişle aynı forma dolar; Ollama kapalıyken elle giriş çalışmaya devam eder | Uygulamanın bir parçası. Tek başına tezin katkısı sayılmaz | Makinedeki modeller: qwen2.5vl:7b, deepseek-ocr, bge-m3 (8 GB VRAM) |
+| T3 | Anlam benzerliğiyle eşleştirme | Yukarıdaki 2. aşama | Kural tabanlı öneriyle karşılaştırma yapılabilir | Veritabanında şu an vektör kolonu yok. pgvector ve yeni bir migration (V27 ya da sonrası) gerekir. Eş anlamlı sözlüğün (S19) yerini kısmen alabilir |
+| T4 | Güven skoru ve seçici inceleme | Okunan alanlar (özellikle not ve kredi) ve eşleşme önerileri için güven skoru. Düşük güvenli satırlar ekranda vurgulanır | İncelemenin hangi satıra yoğunlaşacağı | Yüksek güvenli satır da kendiliğinden onaylanmaz; eşleşme tiki hiçbir zaman otomatik konmaz. Skor sadece sırayı ve vurguyu belirler. İnceleme süresi ya da kaçırılan hata ölçümü gerçek kullanıcıyla deneme ister |
+
+**Olası araştırma sorusu:** Okuma aşamasındaki hatalar eşleştirme önerilerini ne kadar bozuyor, ve aradaki insan onayı bu hatayı ne kadar düzeltiyor?
+
+**Dikkat:** Tez çalışan uygulamayı anlatır; "%70 doğruluk" gibi bir iddia beklenmiyor. Doğruluk ölçümü isteğe bağlı bir ek. Bu soru seçilecekse önce danışmana sorulmalı.
+
+**Danışmana sorulacaklar:**
+- Ana katkı T1 olabilir mi?
+- Doğruluk veya süre ölçümü teze eklensin mi?
+- Ölçüm için gerçek geçmiş komisyon kararlarına erişilebilir mi?
+
 ## Açık kalanlar
 
 Bir adım biterken yapılmadan bırakılan ya da başka adıma taşınan işler. Taşındığı adım bitince buradan silinir.
