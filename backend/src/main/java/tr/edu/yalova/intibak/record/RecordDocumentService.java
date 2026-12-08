@@ -1,10 +1,13 @@
 package tr.edu.yalova.intibak.record;
 
+import java.io.IOException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
 import java.util.Locale;
 
+import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.pdmodel.PDDocument;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -147,6 +150,7 @@ public class RecordDocumentService {
         }
         String lower = name.toLowerCase(TR);
         if (lower.endsWith(".pdf") && startsWith(data, "%PDF")) {
+            checkPdfOpens(data);
             return "application/pdf";
         }
         if (lower.endsWith(".docx") && startsWith(data, "PK")) {
@@ -157,6 +161,22 @@ public class RecordDocumentService {
                     + " da PDF olarak kaydedip tekrar yükleyin.");
         }
         throw new BadRequestException("Sadece PDF ya da DOCX dosyası yüklenebilir (dosyanın içi uzantısıyla uyuşmalı).");
+    }
+
+    /**
+     * PDF yüklenirken açılabiliyor mu bakılır (UP-14, UP-16): indirmesi yarıda kalmış, bozuk ya da açılış şifreli bir
+     * dosya saklanmaz; hata "Belgede bul"a basılınca değil, yüklerken görülür. Taranmış (resim) PDF açılabildiği için
+     * kabul edilir; içinde yazı olmadığı "Belgede bul"da söylenir.
+     */
+    private static void checkPdfOpens(byte[] data) {
+        try (PDDocument pdf = Loader.loadPDF(data)) {
+            if (pdf.getNumberOfPages() == 0) {
+                throw new IOException("Sayfa yok");
+            }
+        } catch (IOException | RuntimeException e) {
+            throw new BadRequestException("Dosya okunamadı: PDF bozuk, yarım inmiş ya da şifreli olabilir. Dosyayı"
+                    + " yeniden indirip yükleyin.");
+        }
     }
 
     private static boolean startsWith(byte[] data, String prefix) {

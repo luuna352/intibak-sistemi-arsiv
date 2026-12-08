@@ -579,9 +579,9 @@ Test sitesinde (8081, test veritabanı) API ile ve ekranda denendi; denemeden so
 | UP-11 | Dosya adı `C:\Users\x\transkript.pdf` | Ad `transkript.pdf` olarak saklanır | EG | ✅ (kontrol et) |
 | UP-12 | 300 karakterlik ad | Sondan 255 karakter, uzantı korunur | BVA | ⬜ |
 | UP-13 | Türkçe ad `İçerik Belgesi Ğ.pdf` | İndirmede ad bozulmaz (UTF-8) | EG | ⬜ |
-| UP-14 | Şifreli PDF | 400 "bozuk ya da şifreli" | EG | ⬜ |
+| UP-14 | Şifreli PDF | 400 "bozuk ya da şifreli" | EG | ✅ ApiContractTest.pdfThatCannotBeOpenedIsRejected (açılış şifreli PDF yüklenirken reddedilir) |
 | UP-15 | Taranmış (resim) PDF | 400 "Belgede yazı bulunamadı" | EP | ⬜ |
-| UP-16 | Bozuk PDF (`%PDF` ile başlayıp sonu kesik) | 400, sunucu 500 vermez | EG | ⬜ |
+| UP-16 | Bozuk PDF (`%PDF` ile başlayıp sonu kesik) | 400, sunucu 500 vermez | EG | ✅ ApiContractTest.pdfThatCannotBeOpenedIsRejected (8 Aralık: PDF yüklenirken açılıp sayfası olduğu kontrol edilir) |
 | UP-17 | İptal edilmiş kayda yükleme | 400 | ST | ✅ (kontrol et) |
 | UP-18 | Aynı türden ikinci belge | Eskisinin yerine geçer (UNIQUE record_id, kind) | EP | ⬜ |
 | UP-19 | "Zip bomb" DOCX (çok küçük, açılınca GB'larca) | Sunucu belleği dolmamalı | EG (güvenlik) | ⬜ ❓ POI'nin `ZipSecureFile` sınırları varsayılan açık mı, test et |
@@ -808,11 +808,11 @@ MockMvc ile, Spring Security açık. Her uç nokta için en az şu 4 kontrol:
 | API-14 | `POST /api/plans/import` | Dosya yok → 400 | ✅ ApiContractTest.planImportWithoutFileIsBadRequest |
 | API-15 | `GET /api/plans/resolve` | Aktif yıla göre doğru plan | ✅ ApiContractTest.resolveUsesRequestedActiveYearAndNearestOlderPlan |
 | API-16 | `PUT /api/users/{role}/display-name` | `role=ADMIN` (enum'da yok) → 400 | ✅ SecurityTest.unknownRoleIsBadRequestWithoutInternalDetails |
-| API-17 | `POST /api/users/{role}/reset-password` | Kendi şifresini sıfırlayabiliyor mu? | ❓ | ⬜ |
+| API-17 | `POST /api/users/{role}/reset-password` | Kendi şifresini sıfırlayabiliyor mu? | ✅ Karar (8 Aralık): evet, kullanıcı kendi rolünün şifresini sıfırlayabilir; açık oturumu kapanmaz |
 | API-18 | `GET /api/health` | Girişsiz 200; DB kapalıyken ne döner? | ✅ Girişsiz 200; veritabanı hatasında 500 ve Türkçe genel mesaj, iç ayrıntı yok (HealthControllerTest.returnsUpWithDatabaseVersion, HealthControllerTest.databaseFailureReturns500WithoutInternalDetails) |
 | API-19 | Bilinmeyen hata (ör. DB kapalı) | ❗ Genel `@ExceptionHandler(Exception.class)` yok; Spring'in varsayılan hata gövdesi döner. Stack trace dönmediğini test et | ✅ `733ec30` 500, Türkçe genel mesaj; iç ayrıntı ve yığın izi dönmez, sunucu günlüğüne yazılır · `ApiErrorsTest.unexpectedErrorHidesInternalDetails` |
 
-**Bölüm 7–8 çalıştırma notu (8 Aralık 2026):** bütün backend testleri Docker açıkken çalıştırıldı: 345 test, 0 hata, 2 test `@Disabled` (aşağıdaki iki bulgu, karar bekliyor). Word'de ad-soyad büyük harfe çevrildiği için SEC-08 / SEC-09 testi metni büyük harfle arar; metin bozulmadan kalır.
+**Bölüm 7–8 çalıştırma notu (8 Aralık 2026):** bütün backend testleri Docker açıkken çalıştırıldı: 345 test, 0 hata, 2 test `@Disabled` (aşağıdaki iki bulgu, karar bekliyor). Aynı gün kesik PDF bulgusu düzeltildi: 346 test, 1 `@Disabled` (girişsiz çıkış). Word'de ad-soyad büyük harfe çevrildiği için SEC-08 / SEC-09 testi metni büyük harfle arar; metin bozulmadan kalır.
 
 ---
 
@@ -831,7 +831,7 @@ OWASP Web Security Testing Guide başlıklarına göre.
 | SEC-07 | SQL injection | Arama kutusuna `' OR 1=1 --` | Normal metin olarak aranır (JPA parametreleri) | ✅ ApiContractTest.sqlInjectionTextDoesNotMatchOtherRecords |
 | SEC-08 | XSS | Ad-soyad `<img src=x onerror=alert(1)>` | Ekranda düz metin (React kaçırır); Word'de düz metin | ✅ ApiContractTest.studentNameRemainsLiteralInApiAndWord (API ve Word; tarayıcı davranışı bu backend testinin kapsamında değil) |
 | SEC-09 | Word şablon etiketi enjeksiyonu | Ad-soyad `{{tcNo}}` | Word'de `{{tcNo}}` yazısı aynen çıkar, TC ile değişmez | ✅ ApiContractTest.studentNameRemainsLiteralInApiAndWord |
-| SEC-10 | Dosya yükleme | UP-03, UP-04, UP-16, UP-19 | | ❗ Bulgu: UP-16 kesik PDF 400 yerine 200 ile saklanıyor (@Disabled test: ApiContractTest.truncatedPdfUploadIsRejected). UP-03/04: ApiContractTest.mismatchedZipAndPdfUploadsAreRejected; düz metin: RecordApiTest.uploadWhoseContentDoesNotMatchItsExtensionIsRejected. UP-19 kapsam dışı, açık |
+| SEC-10 | Dosya yükleme | UP-03, UP-04, UP-16, UP-19 | | ✅ UP-14/16: ApiContractTest.pdfThatCannotBeOpenedIsRejected (8 Aralık, bulgu düzeltildi). UP-03/04: ApiContractTest.mismatchedZipAndPdfUploadsAreRejected; düz metin: RecordApiTest.uploadWhoseContentDoesNotMatchItsExtensionIsRejected. UP-19 kapsam dışı, açık |
 | SEC-11 | Path traversal | Dosya adı `../../etc/passwd.pdf` | Sadece `passwd.pdf` saklanır (dosya DB'de, diske yazılmıyor) | ✅ ApiContractTest.uploadedFileNameCannotContainDirectoryTraversal |
 | SEC-12 | Hata mesajı | 500 cevabında stack trace, SQL, sınıf adı yok | ✅ SecurityTest.unknownRoleIsBadRequestWithoutInternalDetails (400), ApiContractTest.missingResourceReturnsTurkish404 (404), HealthControllerTest.databaseFailureReturns500WithoutInternalDetails (500) |
 | SEC-13 | Bağımlılıklar | `mvnw dependency-check` (OWASP) ve `npm audit` | Kritik açık yok | ✅ 8 Aralık: `npm audit --omit=dev` 0 açık (sitenin paketleri). Geliştirme araçlarında (ESLint altında `cross-spawn`, `minimatch`) 1 kritik + 1 düşük açık; siteye girmez, `npm audit fix` ile düzelir. Backend için OWASP dependency-check çalıştırılmadı (NVD indirmesi gerekir) |

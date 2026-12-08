@@ -30,12 +30,9 @@ Son güncelleme: 8 Aralık 2026.
   planı bölüm 7'de 18/19, bölüm 8'de 14/18 satır kapandı. Elle: KVKK-03/04/05 ve `npm audit` (sitenin paketlerinde
   açık yok). Backend 345 test, 0 hata, 2 test `@Disabled` (aşağıdaki bulgular).
 - **Karar bekleyenler (hepsi kullanıcıyla birlikte verilecek):**
-  - Yeni bulgular: (1) yarım kalmış / bozuk PDF yüklenirken kabul ediliyor, hata ancak "Belgede bul"da çıkıyor
-    (öneri: yüklerken açıp kontrol etmek; test hazır: `ApiContractTest.truncatedPdfUploadIsRejected`); (2) girişsiz
-    "çıkış" isteği 401 yerine 204 dönüyor (zararsız; öneri: kabul edip testi silmek,
-    `SecurityTest.anonymousLogoutAlsoRequiresLogin`); (3) API-17: kullanıcı kendi rolünün şifresini sıfırlayabiliyor,
-    açık oturumu kapanmıyor; (4) geliştirme araçlarında `npm audit fix` (cross-spawn kritik, minimatch düşük; siteye
-    girmez) yapılsın mı.
+  - Yeni bulgular: (1) girişsiz "çıkış" isteği 401 yerine 204 dönüyor (zararsız; öneri: kabul edip testi silmek,
+    `SecurityTest.anonymousLogoutAlsoRequiresLogin`); (2) geliştirme araçlarında `npm audit fix` (cross-spawn kritik,
+    minimatch düşük; siteye girmez) yapılsın mı.
   - Hesap kuralları: S15 (sınıf hesabı), S1 (kredi oranı), öğrencinin not tablosu boşken harf notları (kayıt 12'de
     kredi 0), S8 (YT, M, YZ, BZ), CB-06/07 (birleştirilen derslerde FF / DZ), PT1-05 (küsuratlı puan), tekrarlanan
     ders (Calculus I).
@@ -44,6 +41,9 @@ Son güncelleme: 8 Aralık 2026.
     başlık tekrarı).
   - Diğer: ST-12 (iptal edilen kayıt), SEC-02 (yanlış şifre denemesi sınırsız), SEC-03 (sıfırlanan hesaba ilk giren
     şifreyi belirler), SC-15 (not tablosunda çakışan aralıklar), küçük işler A5, A7, A12, A15.
+- **8 Aralık kararları:** PDF yüklenirken açılıp en az bir sayfası olduğu kontrol edilir; yarım inmiş, bozuk ya da
+  açılış şifreli PDF kaydedilmez ("Dosya okunamadı…"). Taranmış (resim) PDF kabul edilir. Kullanıcı kendi rolünün
+  şifresini sıfırlayabilir (API-17), değişiklik yok.
 - **Kullanıcının yapacakları:** Word çıktısına gözle bakmak (W-08; bu bilgisayarda Word / LibreOffice yok).
 - **Asıl siteye geçişte (birleştirmeden sonra) elle yapılacaklar:** 2025-2026 planından BSM800'ü silmek; kodsuz
   "Mobil Uygulama Geliştirme"ye BSM332'nin içeriğini kopyalamak.

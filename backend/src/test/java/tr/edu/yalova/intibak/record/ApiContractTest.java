@@ -25,7 +25,6 @@ import java.util.zip.ZipOutputStream;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
-import org.junit.jupiter.api.Disabled;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -259,12 +258,14 @@ class ApiContractTest {
         getAs("/api/records/" + id + "/documents").andExpect(jsonPath("$.documents").isEmpty());
     }
 
-    /** SEC-10 / UP-16: yalnız PDF imzası taşıyan kesik dosya kaydedilmemeli. */
-    @Test
-    @Disabled("Bulgu: RecordDocumentService.contentTypeOf yalnız %PDF imzasını denetliyor; kesik PDF 200 ile saklanıyor.")
-    void truncatedPdfUploadIsRejected() throws Exception {
-        long id = createRecord("Kesik PDF");
-        upload(id, "TRANSCRIPT", "kesik.pdf", "%PDF-1.4\n1 0 obj\n<<".getBytes(StandardCharsets.US_ASCII))
+    /** SEC-10 / UP-14, UP-16: açılamayan PDF (yarım inmiş ya da açılış şifreli) saklanmaz, yüklerken 400 döner. */
+    @ParameterizedTest
+    @ValueSource(strings = {"kesik", "sifreli"})
+    void pdfThatCannotBeOpenedIsRejected(String which) throws Exception {
+        byte[] bytes = which.equals("kesik") ? "%PDF-1.4\n1 0 obj\n<<".getBytes(StandardCharsets.US_ASCII)
+                : TestPdfs.passwordProtected();
+        long id = createRecord("Açılmayan PDF");
+        upload(id, "TRANSCRIPT", which + ".pdf", bytes)
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.detail", containsString("Dosya okunamadı")));
         getAs("/api/records/" + id + "/documents").andExpect(jsonPath("$.documents").isEmpty());
     }

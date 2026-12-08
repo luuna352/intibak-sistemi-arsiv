@@ -36,7 +36,7 @@ class RecordDocumentServiceTest {
     private static final Instant NOW = Instant.parse("2026-11-23T10:00:00Z");
     // Resmi algoritmayı geçen örnek numara (gerçek bir kişiye ait değil).
     private static final String VALID_TC = "10000000146";
-    private static final byte[] PDF = "%PDF-1.7 deneme".getBytes(StandardCharsets.US_ASCII);
+    private static final byte[] PDF = TestPdfs.onePage("deneme");
 
     private IntibakRecordRepository records;
     private IntibakDocumentRepository documents;
@@ -95,7 +95,7 @@ class RecordDocumentServiceTest {
         IntibakDocument old = new IntibakDocument(1L, DocumentKind.TRANSCRIPT, "eski.pdf", "application/pdf", PDF,
                 "Üye 1", NOW.minusSeconds(60));
         when(documents.findByRecordIdAndKind(1L, DocumentKind.TRANSCRIPT)).thenReturn(Optional.of(old));
-        byte[] newer = "%PDF-1.7 yeni dosya".getBytes(StandardCharsets.US_ASCII);
+        byte[] newer = TestPdfs.onePage("yeni dosya");
 
         service.upload(1L, DocumentKind.TRANSCRIPT, "yeni.pdf", newer, "Üye 2");
 

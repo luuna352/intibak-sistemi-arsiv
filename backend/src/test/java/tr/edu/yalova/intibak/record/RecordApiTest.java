@@ -227,7 +227,7 @@ class RecordApiTest {
     @Test
     void transcriptIsUploadedAndDownloadedBackTheSame() throws Exception {
         long id = createRecord("Belge Öğrenci");
-        byte[] pdf = "%PDF-1.4\n% deneme\n".getBytes(StandardCharsets.ISO_8859_1);
+        byte[] pdf = TestPdfs.onePage("deneme");
 
         mockMvc.perform(multipart(HttpMethod.PUT, "/api/records/" + id + "/documents/TRANSCRIPT")
                         .file(new MockMultipartFile("file", "Transkript Ömer.pdf", "application/pdf", pdf))
