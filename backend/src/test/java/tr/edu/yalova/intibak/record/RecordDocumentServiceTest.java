@@ -21,6 +21,7 @@ import java.util.Optional;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
 
 import tr.edu.yalova.intibak.common.BadRequestException;
 import tr.edu.yalova.intibak.common.NotFoundException;
@@ -237,6 +238,29 @@ class RecordDocumentServiceTest {
                 .containsExactly("Birinci Üniversite", "İkinci Üniversite");
         // Geçersiz TC (yazılırken yarım numara): sorgu yapılmaz.
         assertThat(recordService.sameStudent("12345", null)).isEmpty();
+    }
+
+    /** UP-13: Türkçe harfli dosya adı bozulmadan saklanır. */
+    @Test
+    void preservesTurkishCharactersInUploadedFileName() {
+        when(documents.findByRecordIdAndKind(1L, DocumentKind.CONTENT)).thenReturn(Optional.empty());
+        ArgumentCaptor<IntibakDocument> saved = ArgumentCaptor.forClass(IntibakDocument.class);
+        service.upload(1L, DocumentKind.CONTENT, "İçerik Belgesi ĞÜŞÖÇ.pdf", PDF, "Üye 1");
+        verify(documents).save(saved.capture());
+        assertThat(saved.getValue().getFileName()).isEqualTo("İçerik Belgesi ĞÜŞÖÇ.pdf");
+    }
+
+    /** UP-18: aynı türden ikinci belge yüklendiğinde öncekinin üzerine yazılır, yeni kayıt açılmaz. */
+    @Test
+    void uploadingSameKindReplacesExistingDocument() {
+        IntibakDocument existing = new IntibakDocument(1L, DocumentKind.TRANSCRIPT, "eski.pdf", "application/pdf", PDF,
+                "Üye 1", NOW);
+        when(documents.findByRecordIdAndKind(1L, DocumentKind.TRANSCRIPT)).thenReturn(Optional.of(existing));
+
+        service.upload(1L, DocumentKind.TRANSCRIPT, "yeni.pdf", PDF, "Üye 2");
+
+        assertThat(existing.getFileName()).isEqualTo("yeni.pdf");
+        assertThat(existing.getUploadedByName()).isEqualTo("Üye 2");
     }
 
     // Testte kullanılacak küçük bir DOCX (her satır bir paragraf).

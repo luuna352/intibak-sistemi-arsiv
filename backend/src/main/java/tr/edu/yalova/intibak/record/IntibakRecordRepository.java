@@ -29,4 +29,14 @@ public interface IntibakRecordRepository extends JpaRepository<IntibakRecord, Lo
 
     /** Aynı öğrencinin (aynı TC) bütün kayıtları, en eskisi üstte (1., 2. üniversite sırası). */
     List<IntibakRecord> findByTcNoOrderByCreatedAtAsc(String tcNo);
+
+    /** B12 / NF-05: kayıtları belleğe çekmeden veritabanında durum başına sayım yapar. */
+    interface StatusProjection {
+        RecordStatus getStatus();
+
+        long getCount();
+    }
+
+    @Query("select r.status as status, count(r) as count from IntibakRecord r group by r.status")
+    List<StatusProjection> countByStatus();
 }

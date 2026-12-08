@@ -7,12 +7,12 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
-import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -430,11 +430,15 @@ public class RecordService {
         return toDetail(record);
     }
 
-    /** Her durumdan kaç kayıt var (sayısı 0 olan durumlar da listelenir). */
+    /** Her durumdan kaç kayıt var (sayısı 0 olan durumlar da listelenir; B12 SQL GROUP BY ile). */
     @Transactional(readOnly = true)
     public List<StatusCount> statusCounts() {
-        Map<RecordStatus, Long> counts = repository.findAll().stream()
-                .collect(Collectors.groupingBy(IntibakRecord::getStatus, Collectors.counting()));
+        Map<RecordStatus, Long> counts = new HashMap<>();
+        for (IntibakRecordRepository.StatusProjection row : repository.countByStatus()) {
+            if (row.getStatus() != null) {
+                counts.put(row.getStatus(), row.getCount());
+            }
+        }
         return Arrays.stream(RecordStatus.values())
                 .map(s -> new StatusCount(s, s.label(), counts.getOrDefault(s, 0L)))
                 .toList();
