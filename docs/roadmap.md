@@ -1,4 +1,7 @@
-# Yol haritası
+# Yol haritası (eski)
+
+**8 Aralık 2026'dan itibaren kalan işler ve yol haritası [acik-isler-rehberi.md](acik-isler-rehberi.md)'dedir.**
+Bu belge biten adımların ve cevaplanan soruların kaydı olarak durur; yeni iş buraya eklenmez.
 
 - **İstekler:** [change-requests-2026-11-28.md](change-requests-2026-11-28.md)
 - **Test durumları:** [testing/test-plan.md](testing/test-plan.md)

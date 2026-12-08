@@ -5,8 +5,8 @@ Bu belge iki iş görür:
 2. Yeni bir sohbete (ya da projeye yeni katılan birine) devir notu: okuyan, işin tam ortasından devam edebilmeli.
 
 Bir adım (yol haritası adımı ya da düzeltme) bitince güncellenir: "Şu anki durum" yenilenir, "Günlük"e kısa bir
-kayıt eklenir; mümkünse kodla aynı commit'te. Ayrıntılı test sonuçları `docs/testing/test-plan.md`'de, adımlar
-`docs/roadmap.md`'de. `docs/durum-raporu.md` ve `docs/testing/test-raporu.md` sadece bir aşama bitince (haftada bir)
+kayıt eklenir; mümkünse kodla aynı commit'te. Ayrıntılı test sonuçları `docs/testing/test-plan.md`'de, kalan işler
+`docs/acik-isler-rehberi.md`'de (yol haritası). `docs/durum-raporu.md` ve `docs/testing/test-raporu.md` sadece bir aşama bitince (haftada bir)
 güncellenir. Belgede yazan sayılar ve durumlar hafızadan değil, dosyadan ya da komut çıktısından okunarak yazılır.
 
 Son güncelleme: 8 Aralık 2026 (akşam).
@@ -17,7 +17,8 @@ Son güncelleme: 8 Aralık 2026 (akşam).
 
 ### Okuma sırası
 1. Bu belge (özellikle "Şu anki durum" ve "Çalışma kuralları").
-2. `docs/roadmap.md`: adımlar, açık sorular (S…), açık kalanlar (A…).
+2. `docs/acik-isler-rehberi.md`: **yol haritası** (8 Aralık'tan beri). Kalan her iş burada; biten madde özet tabloda ✅ alır.
+   `docs/roadmap.md` eski adımların ve cevaplanan soruların (S…) kaydı olarak durur.
 3. `docs/durum-raporu.md`: biten / kalan özet.
 4. `docs/change-requests-2026-11-28.md`: isteklerin kendisi.
 5. `docs/eslestirme-kurallari.md`: eşleştirme kuralları (kural 1–7).
