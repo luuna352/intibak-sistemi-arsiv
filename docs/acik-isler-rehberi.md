@@ -65,7 +65,7 @@ kullanıcınındır.
 | A-11 | S16 (Yabancı Dil dersleri kredisine bakılmadan eşdeğer mi) | Karar | İyi olur |
 | A-12 | S17 (DC / DD "şartlı" mı) | Karar | İyi olur |
 | A-13 | S18 (Af ile gelenin ders planı) | Karar | İyi olur |
-| A-14 | Word'de yarıyıl boş: kaydın planı eşleşmelerin planından farklı (kayıt 11) | Karar | Şart |
+| ✅ A-14 (80ba6cd, 92145bf) | Word'de yarıyıl boş: kaydın planı eşleşmelerin planından farklı (kayıt 11) | Karar | Şart |
 | A-15 | roadmap A17 (Word'de sayfa taşınca sütun başlığı tekrarı) | Karar | İyi olur |
 | A-16 | ST-12 (iptal edilmiş kayıtta "içerikler transkriptte" kutusu) | Karar | İyi olur |
 | A-17 | SEC-03 (şifresi sıfırlanan hesaba ilk giren şifreyi belirler) | Karar | İyi olur |
