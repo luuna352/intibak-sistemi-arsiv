@@ -9,7 +9,7 @@ kayıt eklenir; mümkünse kodla aynı commit'te. Ayrıntılı test sonuçları 
 `docs/roadmap.md`'de. `docs/durum-raporu.md` ve `docs/testing/test-raporu.md` sadece bir aşama bitince (haftada bir)
 güncellenir. Belgede yazan sayılar ve durumlar hafızadan değil, dosyadan ya da komut çıktısından okunarak yazılır.
 
-Son güncelleme: 8 Aralık 2026.
+Son güncelleme: 8 Aralık 2026 (akşam).
 
 ---
 
@@ -23,61 +23,71 @@ Son güncelleme: 8 Aralık 2026.
 5. `docs/eslestirme-kurallari.md`: eşleştirme kuralları (kural 1–7).
 6. `git log --oneline -20` (dal: `feature/requirements-update`).
 
-### Şu anki durum (8 Aralık 2026)
-- **Dal:** `feature/requirements-update`; origin'e gönderilmemiş commit'ler var (`c7c7984`'ten `9573593`'e kadar 6
-  commit, push kullanıcı isteyince). Asıl site ile birleştirilmedi.
-- **8 Aralık: API ve güvenlik testleri** (`9573593`): `ApiContractTest` (gerçek veritabanı) ve `SecurityTest`; test
-  planı bölüm 7'de 18/19, bölüm 8'de 14/18 satır kapandı. Elle: KVKK-03/04/05 ve `npm audit` (sitenin paketlerinde
-  açık yok). Backend 345 test, 0 hata, 2 test `@Disabled` (aşağıdaki bulgular).
-- **Karar bekleyenler (hepsi kullanıcıyla birlikte verilecek):**
-  - Hesap kuralları: S15 (sınıf hesabı), S1 (kredi oranı), öğrencinin not tablosu boşken harf notları (kayıt 12'de
-    kredi 0), S8 (YT, M, YZ, BZ), CB-06/07 (birleştirilen derslerde FF / DZ), PT1-05 (küsuratlı puan), tekrarlanan
-    ders (Calculus I).
-  - Eşleştirme: NM-06, NM-08…10 (ad karşılaştırma örnekleri), S9 / DP-09 (planda aynı kod iki kez).
-  - Word: kaydın planı eşleşmelerin geldiği plandan farklıysa yarıyıl boş kalıyor (kayıt 11), A17 (sayfa taşınca
-    başlık tekrarı).
-  - Diğer: ST-12 (iptal edilen kayıt), SEC-02 (yanlış şifre denemesi sınırsız), SEC-03 (sıfırlanan hesaba ilk giren
-    şifreyi belirler), SC-15 (not tablosunda çakışan aralıklar), küçük işler A5, A7, A12, A15.
-- **8 Aralık kararları:** PDF yüklenirken açılıp en az bir sayfası olduğu kontrol edilir; yarım inmiş, bozuk ya da
-  açılış şifreli PDF kaydedilmez ("Dosya okunamadı…"). Taranmış (resim) PDF kabul edilir. Kullanıcı kendi rolünün
-  şifresini sıfırlayabilir (API-17), değişiklik yok. Girişsiz "çıkış" isteğinin 204 dönmesi kabul edildi (standart
-  davranış; oturumu düşmüş sayfadan çıkış sorunsuz). Geliştirme araçlarında `npm audit fix` yapıldı. TC kutusu 11 hanede durur. Gereksiz 6 test silindi
-  (backend 340). Formda plan sorgusu kayıt yüklenince yeniden yapılır (yanlış "plan yok" yazısı düzeldi), başarısız
-  olursa "Ders planı alınamadı" yazar. Kural 1 ile boş kalan kutunun altında neden yazar. Dar ekranda (lg altı) eşleştirme satırı iki satıra iner: üstte öğrencinin dersi, altta Yalova dersi, not ve tik. Öğrenci notu kutusunda biçimi yanlış not (101, A1, -5) anında kırmızı olur; notun tabloda olup olmadığını yine sunucu söyler. Ders planı ekranında adı ile Dil sütunu uyuşmayan dersler uyarı olarak listelenir (test sitesindeki üç planda yok).
-- **Kullanıcının yapacakları:** Word çıktısına gözle bakmak (W-08; bu bilgisayarda Word / LibreOffice yok).
-- **Asıl siteye geçişte (birleştirmeden sonra) elle yapılacaklar:** 2025-2026 planından BSM800'ü silmek; kodsuz
-  "Mobil Uygulama Geliştirme"ye BSM332'nin içeriğini kopyalamak.
-- **Test planında kalan büyük gruplar:** dosya yükleme sınırları (UP-*), kayıt durum geçişleri (ST-*), ekran testleri
-  (FE-C-*), E2E-01/02/04/06/09, performans (NF-01…06). Sayım 5 Aralık: 398 satırdan 294 ✅; 8 Aralık'ta API /
-  güvenlik satırları eklendi.
-- **5 Aralık eşleştirme kararları:** "Eşleşme" tiki her zaman hocanın, sistem hiçbir zaman tik koymaz (sadece
-  kaldırabilir); sadece tikli satırlar sayılır ve Word'e girer. Kural 3/4 kutuyu doldurur; adı farklı derste isme göre
-  öneri kesik çerçeveyle kutuya yazılır (kural 1 öneride de geçerli). Liste öğrencinin dersinin yarıyılından başlar.
-  İçerik karşılaştırma paneli kapalı başlar. DZ ve BL not tablosunda aranmaz. Ayrıntı: "4–5 Aralık" bölümü.
-- **Bitti:** 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.6, 1.7, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1, 5.2, 5.4. Kaldırıldı: 5.3 (tezde AI bölümü olmayacak). Yarım: 1.3 (S8 bekliyor), 1.4 (S9 bekliyor), 5.5 (Word çıktısı testleri ve Playwright ana akış bitti; W-08 elle bakılacak).
-- **Teslim:** 28–30 Aralık 2026 civarı. 1 Aralık itibarıyla yaklaşık 4 hafta var; kalan işin haftalık planı onay bekliyor.
-- **Testler:** backend 265 (gerçek PostgreSQL testleri Docker ister), frontend 211 test geçiyor; lint ve tip kontrolü temiz.
-  Uçtan uca (Playwright) ana akış ayrıca: test sitesi açıkken `npm run e2e` (parola `E2E_PASSWORD` ile).
-  GitHub Actions (CI) her push'ta hepsini çalıştırıyor; son çalışma yeşil.
-- **Veritabanı:** Flyway V1–V26 (V26: ders planı ve not tablosuna sürüm alanı). Test veritabanında V25'e kadar
-  uygulandı; V26 test backend'i yeniden başlatılınca uygulanır. Asıl veritabanı V19'da duruyor; V20–V26 dal
-  birleştirilince eklenir.
-- **Test kalite analizi:** `docs/testing/test-kalite-analizi.md` (1 Aralık). Önerilerin (bölüm 10) hepsi yapıldı
-  (bölüm 11). Mutation testi: `cd backend; .\mvnw.cmd -P pit test-compile org.pitest:pitest-maven:mutationCoverage`.
-- **Sıradaki iş (4 Aralık, kalan işler taramasına göre):** eski cevap ve ayar ekranlarında eşzamanlı düzenleme
-  riskleri kapandı (`636061f`, `ed318ef`). Sırada: ders planından silinen/değişen dersin Word'e etkisi (yarıyıl ve T/U
-  güncel plandan okunuyor), iki transkriptle tam kayıt denemesi (belge yükleme dahil), Word'ün gözle kontrolü, bütün
-  sayfaların görünüm kontrolü, belgelerin eşitlenmesi, asıl siteye geçiş hazırlığı. Karar bekleyen hesap kuralları:
-  S15 (sınıf hesabı), S1 (kredi oranı), AA–FF notlarının tablosuz kullanılması, S8 (özel notlar), S9 (tekrarlanan ders
-  kodları), küsuratlı puan, birleştirilen derslerde başarısız not. Test raporu `docs/testing/test-raporu.md`'de,
-  veritabanı belgesi `docs/veritabani-baglanti.md`'de, sunum rehberi `docs/sunum-rehberi.md`'de. Kullanıcı 1 Aralık'ta "sorun çıkmadığı sürece tüm adımları devam ettir" dedi:
-  adımlar onay beklemeden sırayla yapılır; karar gerektiren bir şey çıkarsa atlanıp not edilir ve sorulur.
-- **Test veritabanının ders planları:** 1 Aralık'ta asıl sitedeki üç plan (2021, 2022, 2025; içerikleri ve BSM800
-  dahil) test veritabanına kopyalandı, asıl siteyle birebir aynı (plan numaraları da aynı: 4, 5, 6). Kopyadan önceki
-  test veritabanının yedeği alındı.
-- **En büyük açık soru:** S15 (sınıf hesabı Senato Esasları 6/b'ye uyuyor mu). Cevap gelene kadar sistem 30/60 kredi
-  kuralıyla önerir. 3.4'teki panel sınırları koddan yazmaz, sunucunun verdiği sayıları gösterir; böylece S15'in cevabı
-  sadece sunucudaki hesabı değiştirir.
+### Şu anki durum (8 Aralık 2026, akşam)
+Bu bölüm her adımda baştan yazılır; geçmiş "Günlük"te (bölüm 8) ve "Zaman çizelgesi"nde (bölüm 4) durur.
+
+**Ortam**
+- **Dal:** `feature/requirements-update` (test sitesi klasörü). Origin'e gönderilmemiş 17 commit var (`c7c7984`'ten
+  8 Aralık belge güncellemesine kadar); push ve asıl siteyle birleştirme kullanıcı isteyince.
+- **Test sitesi:** ekran 5176, sunucu 8081, veritabanı `intibak_sistemi_test` (Flyway V26). Sunucu bir terminal
+  sekmesinde `& .\.claude\test-backend.cmd` ile başlatılır; Docker Desktop açık olmalı.
+- **Asıl site:** 5173 / 8080 / `intibak_sistemi` (Flyway V19). Dokunulmaz; V20–V26 birleştirmeden sonra eklenir.
+- **Testler (8 Aralık):** backend 340 (gerçek PostgreSQL testleri Docker ister), frontend 333; lint ve tip kontrolü
+  temiz. Playwright ana akış (E2E) 1/1 geçti: test sitesi açıkken `npm run e2e` (`E2E_PASSWORD` ile). GitHub Actions
+  her push'ta hepsini çalıştırır; gönderilmemiş commit'ler henüz CI'dan geçmedi.
+- **Test planı** (`docs/testing/test-plan.md`, 8 Aralık sayımı): 421 satır; 326 ✅, 38 ⬜ yapılmadı, 14 ❓ karar
+  bekliyor, 5 ⚠️/🟡 kısmen.
+
+**Son yapılanlar (8 Aralık)**
+- API ve güvenlik testleri (`ApiContractTest`, `SecurityTest`), KVKK ve `npm audit` kontrolleri; gereksiz 6 test silindi.
+- PDF yüklenirken açılıp en az bir sayfası olduğu kontrol edilir; yarım inmiş, bozuk ya da açılış şifreli PDF
+  kaydedilmez. Taranmış (resim) PDF kabul edilir.
+- Girişsiz "çıkış" isteği 204 döner (standart davranış, kabul edildi). Kullanıcı kendi rolünün şifresini
+  sıfırlayabilir (API-17, değişiklik yok). TC kutusu 11 hanede durur.
+- Eşleştirme ekranı: kayıt yüklenince plan sorgusu yeniden yapılır (yanlış "plan yok" yazısı düzeldi), sorgu
+  başarısızsa "Ders planı alınamadı … Tekrar dene" çıkar. Kural 1 ile boş kalan kutunun altında neden yazar ("FZK151
+  Physics 1 İngilizce olduğu için önerilmedi."). Dar ekranda (lg altı) her satır ikiye iner: üstte öğrencinin dersi,
+  altta Yalova dersi, not ve tik. Biçimi yanlış öğrenci notu (101, A1, -5) anında kırmızı olur ve nedeni yazar.
+- Ders planı ekranı: adı ile Dil sütunu uyuşmayan dersler tablonun üstünde uyarı olarak listelenir (kayıt engellenmez).
+  Test sitesindeki üç planda (465 ders) böyle ders yok.
+- 2025-2026 planı resmi müfredatla karşılaştırıldı: BSM800 test veritabanından silinince bütün yarıyıl toplamları tuttu.
+  Kodsuz "Mobil Uygulama Geliştirme"ye BSM332'nin içeriği kopyalandı (test veritabanı).
+
+**Sıradaki işler (öncelik sırasıyla, 8 Aralık taramasına göre)**
+1. İki transkriptle uçtan uca deneme: çoğa-bir, İngilizce adlı dersler, belge yükleme, Word; ardından bütün
+   sayfaların görünüm kontrolü.
+2. Eşleştirme ekranının eksik testleri: FE-C-10, FE-C-23, E2E-04, E2E-06; sonra ST-*, UP-*, NF-01…06.
+3. Asıl siteye geçiş için tek kontrol listesi: önce yedek, sonra birleştirme (V20–V26), BSM800'ü silmek, "Mobil
+   Uygulama Geliştirme"ye BSM332 içeriğini kopyalamak.
+
+**Karar bekleyenler (kullanıcıyla birlikte verilir; kod yazılmaz)**
+- Hesap: S15 (sınıf hesabı; şimdilik 30/60 kredi), S1 (kredi oranı; şimdilik "yarısından az" uyarısı), öğrencinin not
+  tablosu boşken harf notları (kayıt 12'de kredi 0), S8 (YT, M, YZ, BZ), CB-06/07 (birleştirilen derslerde FF / DZ),
+  PT1-05 (küsuratlı puan), tekrarlanan ders (Calculus I).
+- Eşleştirme: NM-06, NM-08…10 (ad karşılaştırma örnekleri), S9 / DP-09 (planda aynı kod iki kez).
+- Word: kaydın planı eşleşmelerin geldiği plandan farklıysa yarıyıl boş kalıyor (kayıt 11); A17 (sayfa taşınca başlık
+  tekrarı).
+- Diğer: ST-12 (iptal edilen kayıt), SEC-02 (yanlış şifre denemesi sınırsız), SEC-03 (sıfırlanan hesaba ilk giren
+  şifreyi belirler), SC-15 (not tablosunda çakışan aralıklar), küçük işler A5, A7, A12, A15.
+- Mevzuattan gelen, henüz konuşulmamış konular (8 Aralık taraması):
+  - S16 Yabancı Dil dersleri: Senato Esasları 5/b'ye göre Türk Dili ve Atatürk İlkeleri gibi kredisine bakılmadan eşdeğer;
+    kodda doğrudan kabul sadece "türk dili / atatürk / inkılap" adlarında.
+  - S17 DC/DD "şartlı" mı: konuşuldu ama mevzuat özetinde şart yok; sistem şartsız sayıyor.
+  - S18 Af ile gelenlerin planı: Af esasları "güncel müfredat" diyor; sistem plan yılını kayıt yılından hesaplıyor.
+  - S19 Eş anlamlı sözlükte eksik çiftler (tasarım–design, devre–circuits, mobil–mobile).
+
+**Kullanıcının yapacakları**
+- Word çıktısına gözle bakmak (W-08; bu bilgisayarda Word / LibreOffice yok).
+- Karar listesini danışmana götürmek; push ve birleştirme onayı.
+- Lisans: MIT önerildi, danışman onayından sonra karar verilecek; dosya henüz yok.
+
+**Kapsam notları**
+- Teslim 28–30 Aralık 2026 civarı. Ürün işi, ek test ve belge çoğaltmanın önünde.
+- Bu dönem yapay zekâ olacaksa sadece yerel model (Ollama/Qwen; KVKK); önce elle giriş kusursuz olmalı.
+- Çok fakülte desteği en son iş. Tezde "yapay zekâ nerede kullanıldı" bölümü (5.3) yok. Üniversite listesi sadece
+  YÖK'ten gelir, elle ekleme ekranı yok.
+- Bitti: 0.1–0.5, 1.1, 1.2, 1.5, 1.6, 1.7, 2.1–2.6, 3.1–3.6, 4.1–4.3, 5.1, 5.2, 5.4. Yarım: 1.3 (S8 bekliyor), 1.4
+  (S9 bekliyor), 5.5 (Word testleri ve E2E bitti; W-08 elle bakılacak). Kaldırıldı: 5.3.
 
 ### 3.x için önceden onaylanmış kararlar
 - **3.1 çoğa-bir:** Aynı Yalova dersi ikinci bir derse seçilince satırlar birleşir; birleşik satırdaki bütün Yalova
@@ -396,12 +406,11 @@ Kararların tam listesi `docs/roadmap.md` "Cevaplanan sorular"dadır. Burada ger
 
 ## 7. Açık kalanlar ve sonraki işler
 
-- **Sıradaki adımlar:** 5.5'in kalanı (W-08 Word'e elle bakma).
-- **Karar bekleyenlerin tam listesi:** bu belgenin başındaki "Şu anki durum" (8 Aralık).
+- **Sıradaki işler ve karar bekleyenlerin tam listesi:** bu belgenin başındaki "Şu anki durum" (8 Aralık akşam).
 - **Karar bekleyen testler:** `docs/testing/test-raporu.md` bölüm 5 (PT1-05, CB-06/07, NM-08…10, DP-09, ST-12, SEC-03).
 - **Cevap bekleyen sorular:** S1 (kredi oranı), S8 (BL, YT, M, YZ, BZ notları), S9 (aynı planda aynı kod), S15 (sınıf
   hesabı), S5 (kitap atıfları).
-- **Küçük işler:** `docs/roadmap.md` "Açık kalanlar" (A1–A16).
+- **Küçük işler:** `docs/roadmap.md` "Açık kalanlar" (A1–A17).
 - **Bilinen sınır:** Ekranda değiştirilen seçmeli türü, aynı planın Excel'i yeniden yüklenince grup adından yeniden
   hesaplanır.
 
@@ -613,3 +622,11 @@ Her iş bitince en alta bir kayıt eklenir: tarih, ne yapıldı, commit'ler, nas
   ne amaçla kullanıldı" bölümü) kullanıcının kararıyla kaldırıldı.
 - **8 Aralık 2026 (API ve güvenlik testleri):** Test planı bölüm 7 ve 8 için testler yazıldı (`9573593`); 2 bulgu
   ve API-17 karar bekliyor ("Şu anki durum"). Bütün bekleyen kararlar ve yapılacaklar "Şu anki durum"da tek listede.
+- **8 Aralık 2026 (düzeltmeler ve eşleştirme ekranı):** Açılamayan PDF reddi (`2b952e0`), girişsiz çıkışta 204 ve
+  `npm audit fix` (`8cd1d5d`), TC kutusu 11 hane (`6c6c926`), tekrar eden 6 test silindi (`0c1fbb5`), yanlış "plan yok"
+  yazısı ve kural 1 neden yazısı (`d52cad3`), dar ekranda alt alta satırlar (`9cc4673`), yanlış not anında kırmızı
+  (`aa77c11`), planda ad/dil uyuşmazlığı uyarısı (`f4b6d1e`). Hepsi test sitesinde denendi, deneme sırasında hiçbir şey
+  kaydedilmedi. Backend 340, frontend 333 test geçiyor.
+- **8 Aralık 2026 (eksikler taraması ve belgeler):** Sohbetler, bütün belgeler ve mevzuat özeti kodla karşılaştırıldı;
+  sonuç "Şu anki durum"da (sıradaki işler, mevzuattan gelen yeni konular). Eskimiş belgeler (README, roadmap,
+  durum raporu, eşleştirme kuralları, sunum rehberi, test raporu) bugünkü hale getirildi.

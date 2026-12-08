@@ -38,7 +38,7 @@ Sunumda değişiklik **test sitesinde** yapılır, asıl site bozulmaz. Değişi
 
 | İstek | Dosya | Ne değişir |
 |---|---|---|
-| Uygulamanın ana rengi (üst çubuk, dolu düğmeler, seçili sekme) | [theme.ts:21](../frontend/src/theme.ts#L21) | `primary: { main: '#3a8abf' }` başka bir renk, ör. `'#2e7d32'` |
+| Uygulamanın ana rengi (üst çubuk, dolu düğmeler, seçili sekme) | [theme.ts:26](../frontend/src/theme.ts#L26) | `primary: { main: '#3a8abf' }` başka bir renk, ör. `'#2e7d32'` |
 | Arka plan rengi | [theme.ts](../frontend/src/theme.ts) | `background: { default: '#eef1f5' }` |
 | Köşe yuvarlaklığı | [theme.ts](../frontend/src/theme.ts) | `shape: { borderRadius: 8 }` |
 | Tek bir düğmenin rengi, ör. "+ Yeni kayıt" | [RecordsPage.tsx:123](../frontend/src/pages/RecordsPage.tsx#L123) | `<Button variant="contained" color="success" …>` (MUI renkleri: primary, secondary, success, error, warning, info) ya da `sx={{ bgcolor: '#2e7d32' }}` |
@@ -80,7 +80,7 @@ Metot adı nasıl okunur: `findBy` + `StatusNot` (`where status <> ?`) + `OrderB
 | Ad karşılaştırmada ortak ders sayılan kelimeler | MatchCalculator.java, `COMMON_COURSE_WORDS` | türk dili, atatürk, inkılap |
 | Öğrencinin en fazla ders sayısı | [RecordService.java:50](../backend/src/main/java/tr/edu/yalova/intibak/record/RecordService.java#L50) | `MAX_SOURCE_COURSES = 200` |
 | Kredi / AKTS üst sınırı | RecordService.java, `MAX_NUMBER` | `999.9` |
-| Yüklenen belge boyutu | [application.properties:26](../backend/src/main/resources/application.properties#L26) ve [RecordDocumentService.java:26](../backend/src/main/java/tr/edu/yalova/intibak/record/RecordDocumentService.java#L26) | 30 MB (ikisi birlikte değişir) |
+| Yüklenen belge boyutu | [application.properties:26](../backend/src/main/resources/application.properties#L26) ve [RecordDocumentService.java:29](../backend/src/main/java/tr/edu/yalova/intibak/record/RecordDocumentService.java#L29) | 30 MB (ikisi birlikte değişir) |
 | Not dönüşüm tabloları, kayıt türleri, aktif yıl, kullanıcı adları | Kod değil: uygulamada **Ayarlar** menüsünden | |
 | Eşleştirme kurallarının yazılı hali | [eslestirme-kurallari.md](eslestirme-kurallari.md) | Kod bu belgeye uyar; testleri `MatchRulesTest` |
 
@@ -88,13 +88,13 @@ Bir kural değişince ilgili testler kırmızıya döner; bu beklenir, test de y
 
 ## 6. Veritabanına yeni sütun
 
-1. `backend/src/main/resources/db/migration` altında sıradaki numarayla yeni dosya, ör. `V25__add_note_to_record.sql`:
+1. `backend/src/main/resources/db/migration` altında sıradaki numarayla yeni dosya, ör. `V27__add_note_to_record.sql`:
    `ALTER TABLE intibak_record ADD COLUMN note VARCHAR(500);`
 2. Entity'ye alan: [IntibakRecord.java](../backend/src/main/java/tr/edu/yalova/intibak/record/IntibakRecord.java)'ya
    `private String note;` ve getter / setter.
-3. Backend yeniden başlatılır; Flyway V25'i uygular. Hibernate tabloyla entity'nin uyumunu kontrol eder
+3. Backend yeniden başlatılır; Flyway V27'yi uygular. Hibernate tabloyla entity'nin uyumunu kontrol eder
    (`ddl-auto=validate`): biri unutulursa backend açılmaz ve hangi sütunun eksik olduğunu yazar.
-4. Uygulanmış bir migration dosyası (V1–V24) **değiştirilmez**; her değişiklik yeni dosyadır.
+4. Uygulanmış bir migration dosyası (V1–V26) **değiştirilmez**; her değişiklik yeni dosyadır.
 
 ## 7. Kütüphaneler
 
@@ -119,7 +119,7 @@ Bir kural değişince ilgili testler kırmızıya döner; bu beklenir, test de y
 | Spring Data JPA (Hibernate) | Tablo ↔ Java sınıfı eşlemesi ve metot adından sorgu |
 | Spring Security | Giriş, oturum, rol kontrolü; şifreler BCrypt ile saklanır |
 | Spring Validation | Girdi kontrolleri |
-| Flyway | Veritabanı şemasını sürüm sürüm kurar (V1–V24) |
+| Flyway | Veritabanı şemasını sürüm sürüm kurar (V1–V26) |
 | PostgreSQL JDBC | Veritabanı sürücüsü |
 | Apache POI | Word şablonunu doldurma, Excel ders planını okuma, DOCX ders içeriğini okuma |
 | PDFBox | PDF ders içeriğini okuma |

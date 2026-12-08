@@ -127,7 +127,7 @@ Taslak (`IntibakWordExporter.java`, bu klasörde, geçmiş için duruyor) backen
   - `yerlesilenSinif`: komisyonun kararı, yoksa sistemin önerisi ("2. SINIF").
   - `oncekiKayitTarihi`: gg/aa/yyyy.
   - `gelinenKurum`: üniversite + fakülte/bölüm, büyük harfle, sonuna " BÖLÜMÜ" (zaten öyle bitiyorsa eklenmez).
-  - Ders satırları: sadece "Sayıldı" işaretli eşleştirmeler; solda karşı dersin kendi notu, sağda satırın Yalova
+  - Ders satırları: sadece "Eşleşme" tiki konmuş (komisyonun onayladığı) eşleştirmeler; solda karşı dersin kendi notu, sağda satırın Yalova
     notu. Yalova dersinin yarıyılı ve T / U+L saatleri kayıttaki plandan (önce koduyla, yoksa adıyla) alınır.
   - Ondalık sayılar virgülle yazılır (2,5).
   - İmzalar: aktarma anındaki görünen adlar (karar 1).

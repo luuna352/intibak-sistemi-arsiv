@@ -23,7 +23,7 @@ is recorded on an official form.
 Done by hand, this means comparing transcripts line by line against the curriculum, converting grades from other
 grading systems and adding up credits. This application turns that work into a guided, auditable workflow:
 
-- the student's full course list is entered once and compared side by side with the Yalova curriculum,
+- the student's full course list is entered once and matched row by row against the Yalova curriculum,
 - obvious matches are suggested automatically, the rest are compared by course content,
 - grades are converted and the class/semester placement is calculated live,
 - **every result is a suggestion** — the commission can override any of them, and nothing is saved until a member
@@ -33,14 +33,20 @@ grading systems and adding up credits. This application turns that work into a g
 
 **Course matching**
 
-- Two-column comparison screen: the student's courses (matched and unmatched) on the left, the selected Yalova
-  curriculum grouped by semester on the right; clicking a course shows its content.
-- One-click auto-match for courses with the same name (case, punctuation and `I/II` ↔ `1/2` differences ignored) and
-  for the national common courses (Turkish Language, Atatürk's Principles and History of Revolution).
-- Manual matching for everything else, including many-to-one and one-to-many matches.
+- One matching table: each row holds a student course (editable in place) and its Yalova counterpart box, the
+  converted grade, the commission's "match" tick and a content-comparison button. On narrow screens a row stacks
+  into two lines.
+- Courses with the same name (case, punctuation and `I/II` ↔ `1/2` differences ignored) and the national common
+  courses (Turkish Language, Atatürk's Principles and History of Revolution) are filled in automatically.
+- For the remaining courses the closest Yalova course by name is suggested (synonyms, code, credit, ECTS); the
+  suggestion is shown with a dashed border and is never counted until the commission ticks the row. Clicking the box
+  lists the top suggestions and the full plan starting from the student's semester; many-to-one and one-to-many
+  matches are supported.
+- Only ticked rows are counted and exported to Word; the system never sets the tick itself.
 - Topic-by-topic content comparison with a coverage percentage (no fixed threshold — the commission decides).
-- Rule-based warnings that never block the commission: language mismatch, English-preparation requirement, failing
-  grades, and Yalova courses that have neither content nor a same-name counterpart.
+- Rule-based warnings that never block the commission: language mismatch (a Turkish course is not suggested for an
+  English Yalova course, and the reason is shown), failing grades, low credit ratio, and Yalova courses that have
+  neither content nor a same-name counterpart. Malformed credits, ECTS and grades turn red as they are typed.
 
 **Grades and placement**
 
@@ -59,7 +65,9 @@ grading systems and adding up credits. This application turns that work into a g
 
 **Administration**
 
-- Curriculum plans imported from Excel, with course contents imported from PDF/DOCX catalogues.
+- Curriculum plans imported from Excel, with course contents imported from PDF/DOCX catalogues; courses whose name
+  and language column disagree are flagged.
+- Uploaded PDFs are opened before they are stored; truncated, corrupt or password-protected files are rejected.
 - Active academic year that decides which curriculum applies to each class.
 - Four fixed role accounts (chair, two members, secretary) with editable display names (title and full name).
 
@@ -71,7 +79,7 @@ grading systems and adding up credits. This application turns that work into a g
 | Database | PostgreSQL 17 (Docker Compose), schema migrations with Flyway |
 | Documents | Apache POI (Excel/Word), Apache PDFBox (PDF text) |
 | Frontend | React 19, TypeScript, Vite, Material UI, React Router |
-| Testing | JUnit 5, Mockito, Spring MVC tests · Vitest, Testing Library, jsdom |
+| Testing | JUnit 5, Mockito, Spring MVC tests, Testcontainers · Vitest, Testing Library, jsdom · Playwright (E2E) · GitHub Actions |
 
 ## Architecture
 
@@ -80,7 +88,7 @@ flowchart LR
     UI["React SPA<br/>(Vite dev server :5173)"] -- "/api (JSON, session + CSRF)" --> API["Spring Boot REST API<br/>(:8080)"]
     API --> CALC["MatchCalculator<br/>rules, grades, placement"]
     API --> DOCS["Document readers<br/>POI / PDFBox"]
-    API -- "JPA" --> DB[("PostgreSQL 17<br/>Flyway V1–V19")]
+    API -- "JPA" --> DB[("PostgreSQL 17<br/>Flyway V1–V26")]
 ```
 
 - **Single source of truth for rules.** All matching, grade and placement rules live in the backend
@@ -162,11 +170,11 @@ backend/
     setting/      active academic year
     user/ security/ common/ system/
   src/main/resources/
-    db/migration/ Flyway migrations (V1–V19)
+    db/migration/ Flyway migrations (V1–V26)
     templates/    Word template of the official form
 frontend/
   src/pages/      screens (records, form, settings)
-  src/records/    matching table, comparison board, helpers and tests
+  src/records/    matching table, suggestions, grade and language checks, helpers and tests
 docs/
   eslestirme-kurallari.md   matching rules agreed with the commission (source of truth)
   veritabani-baglanti.md    connecting with DBeaver / pgAdmin, demo queries, backup and restore
@@ -187,7 +195,7 @@ The rules were agreed with the commission and are documented in Turkish in
 | # | Situation | System suggestion |
 |---|---|---|
 | 1 | Yalova course is English, incoming course is Turkish | Not counted |
-| 2 / 2b | Incoming course is English | Evaluated further; requires passed English preparation or a ≥30% English department |
+| 2 | Incoming course is English | Evaluated further (the English-preparation condition, 2b, was removed on 28 Nov) |
 | 3 | Turkish Language / Atatürk's Principles courses | Accepted directly |
 | 4 | Same course name | Accepted directly |
 | 5 | Different names | Content comparison; the commission decides |
@@ -205,8 +213,9 @@ and no student data is sent to external services. Planned AI features will use l
 
 - [x] Users, active year, grade tables, curriculum plans and course contents
 - [x] Intibak records, matching rules, content comparison and placement
-- [x] Student course list and two-column comparison screen with auto-matching
+- [x] Student course list and matching table with automatic and name-based suggestions
 - [x] Word export of the official intibak form
 - [ ] Transcript reading with a locally hosted vision-language model
 - [ ] Semantic content similarity (local embeddings + pgvector)
-- [ ] Deployment hardening (rate limiting, production configuration, CI)
+- [x] CI (GitHub Actions: backend, frontend, lint, type check)
+- [ ] Deployment hardening (login rate limiting, production configuration)

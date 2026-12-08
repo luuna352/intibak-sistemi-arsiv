@@ -90,11 +90,12 @@ Kararlar:
   en fazla 30 MB; aynı türden yenisi eskisinin yerine geçer). İçerikler transkriptin içindeyse "Ders içerikleri
   transkriptin içinde" işaretlenir, ayrı içerik belgesi istenmez ve "Belgede bul" transkriptte arar. Yeni kayıtta
   seçilen dosyalar "Kaydet" ile kayıt oluşunca yüklenir.
-- **A5 (yapıldı): öğrencinin ders listesi ve iki sütunlu karşılaştırma ekranı.** Kayıtta öğrencinin transkriptindeki
-  bütün dersler saklanır, eşleşmeyenler de (V14, `intibak_source_course`: kod, ad, yarıyıl, kredi, AKTS, dil, not).
-  Formdaki "Karşılaştırma" bölümünde solda bu liste (elle düzenlenir), sağda seçilen planın Yalova dersleri
-  (yarıyıla göre); dersin ▾ düğmesine / adına basınca içeriği açılır. Her dersin yanında hangi eşleştirme satırında
-  olduğu ya da "Eşleşmedi" yazar.
+- **A5 (yapıldı): öğrencinin ders listesi ve eşleştirme tablosu.** Kayıtta öğrencinin transkriptindeki bütün dersler
+  saklanır, eşleşmeyenler de (V14, `intibak_source_course`: kod, ad, yarıyıl, kredi, AKTS, dil, not). Formdaki
+  "Dersler" bölümü tek bir tablodur (5 Aralık'tan beri; eski iki sütunlu ekran ve "Seçilenleri eşleştir" düğmesi
+  kaldırıldı). Her satırda solda öğrencinin dersi (kutular doğrudan düzenlenir, ▾ ile içeriği açılır), sağında
+  "Yalova Üniversitesi'ndeki karşılığı" kutusu, dönüşen not, "Eşleşme" tiki ve içerik karşılaştırma simgesi vardır.
+  Dar ekranda (lg altı) satır ikiye iner: üstte öğrencinin dersi, altta Yalova kutusu, not ve tik.
   - **Kendiliğinden doldurma (düğme yok):** plan seçili ve form düzenlenebilirken önce adı aynı dersler (kural 4),
     ardından Türk Dili / Atatürk İlkeleri (kural 3; öğrencide "Türkçe" de olabilir, tür ve numara tutmalı) eşleşir.
     Kilitli veya Word'e aktarılmış kayıtta çalışmaz. Yalnızca hiçbir satırda olmayan öğrenci ve Yalova dersleri
@@ -126,10 +127,15 @@ Kararlar:
     korunur; biri tiksizse sonuç tiksiz olur ve yeniden onay gerekir. Komisyonun tik kararı ve kayıttan açılan
     satırın saklanmış kararı sistem önerisiyle değişmez. `applySuggestions` tahmin satırlarına dokunmaz.
     Elle boşaltma işareti yalnızca formdadır, backend veri biçimi değişmez.
-  - **Elle eşleştirme:** komisyon iki taraftan dersleri işaretleyip "Seçilenleri eşleştir" der (birden çok = çoğa-bir
-    ya da bire-çok); satırda içerik karşılaştırması yapılır (kural 5). Karşı dersin içeriği belgede adıyla aranır.
-  - **Kural 5b sağ listede de görünür:** içeriği olmayan ve öğrencinin listesinde aynı adlı dersi olmayan Yalova
-    dersinin yanında kırmızı ünlem ve "içeriği yok, isim benzerliği yok" yazar.
+  - **Elle eşleştirme:** komisyon satırın Yalova kutusundan ders seçer. Kutuya birden çok Yalova dersi seçilebilir
+    (bire-çok). Aynı Yalova dersi birden çok öğrenci dersine seçilince bu dersler tek satırda birleşir (çoğa-bir);
+    "Satırdan ayır" ile ayrılır. Satırdaki simgeyle içerik karşılaştırması açılır (kural 5); karşı dersin içeriği
+    belgede adıyla aranır.
+  - **Kural 5b açılır listede de görünür:** içeriği olmayan ve öğrencinin listesinde aynı adlı dersi olmayan Yalova
+    dersinin yanında kırmızı ünlem ve "İçeriği yok, isim benzerliği yok" yazar.
+  - **Anında uyarılar:** negatif ya da hatalı kredi / AKTS ve biçimi yanlış not (101, A1, -5) kutuyu anında kırmızı
+    yapar; notun öğrencinin tablosunda olup olmadığını sunucu söyler (satırın altındaki uyarı). BL notunda gerçek
+    harfin önceki transkriptten yazılması hatırlatılır.
   - Eşleştirme satırındaki karşı ders listedeki derse bağlıdır: not, kredi gibi bilgiler listede düzeltilir, satıra
     kendiliğinden yansır. Ders listeden silinirse satırlardan da çıkar. V14'ten önce açılmış kayıtların karşı dersleri
     açılınca listeye eklenir.

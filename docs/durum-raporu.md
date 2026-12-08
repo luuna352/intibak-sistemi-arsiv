@@ -1,6 +1,6 @@
 # Durum raporu: 28 Kasım istekleri
 
-Son güncelleme: 1 Aralık 2026. Dal: `feature/requirements-update`.
+Son güncelleme: 8 Aralık 2026. Dal: `feature/requirements-update`.
 
 Bu dosya tek yerde özetler: ne yapıldı, ne kaldı, hangi sorular cevap bekliyor ve hangi küçük işler sonraya
 bırakıldı. Ayrıntılar başka belgelerde:
@@ -14,9 +14,9 @@ Yol haritasında 32 adım var.
 
 | Durum | Sayı | Adımlar |
 |---|---|---|
-| ✅ Bitti ve test sitesinde denendi | 25 | 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.7, 2.1, 2.2, 2.3, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1, 5.4 |
-| 🔶 Yarım | 4 | 1.3 (kalanı S8, sonraya), 1.4 (kalanı S9, sonraya), 5.2 (araç kurulunca ekranda deneme), 5.5 (kalanı W-08 elle) |
-| ⬜ Başlanmadı | 3 | 1.6, 2.4, 5.3 |
+| ✅ Bitti ve test sitesinde denendi | 28 | 0.1, 0.2, 0.3, 0.4, 0.5, 1.1, 1.2, 1.5, 1.6, 1.7, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 3.1–3.6, 4.1–4.3, 5.1, 5.2, 5.4 |
+| 🔶 Yarım | 3 | 1.3 (kalanı S8), 1.4 (kalanı S9), 5.5 (kalanı W-08 Word'e elle bakma) |
+| ✖ Kaldırıldı | 1 | 5.3 (tezde "AI nerede kullanıldı" bölümü olmayacak; 2 Aralık kararı) |
 
 Çalışma şekli:
 - Her ekran test sitesinde (frontend 5176, backend 8081, test veritabanı `intibak_sistemi_test`) baştan sona denenir.
@@ -163,8 +163,9 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 ### 3.3 "Sayılır" onay tiki ✅
 - "Sayıldı" kutusunun yerinde "Sayılır" sütununda küçük bir tik var: işaretliyse yeşil tik, değilse boş daire.
   Üzerine gelince ne olduğu yazar.
-- Yeni satırda tik işaretli gelir. Komisyon dokunana kadar sistemin önerisini izler: kurala göre "sayılmaz" ise
-  boşalır, uyarı kalkınca yeniden işaretlenir.
+- 5 Aralık'tan beri: tik hiçbir zaman kendiliğinden işaretlenmez, hoca koyar. Sistem sadece komisyonun dokunmadığı
+  tikli satırın tikini olumsuz öneriyle kaldırabilir. Sadece tikli satırlar sayılır ve Word'e girer. Sütunun adı
+  "Eşleşme".
 - Komisyon tike tıkladıktan sonra sistem onu değiştirmez. Kaydedilmiş kayıt açıldığında da kayıttaki karar kalır.
 
 ### 3.4 Kredi ve sınıf paneli ✅
@@ -254,13 +255,25 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
   Word şablonu.
 - Test sitesinde denendi: ana renk değişince düğme sayfa yenilenmeden yeşile döndü; geri alındı.
 
-### 5.2 Veritabanına bağlanma 🔶
+### 5.2 Veritabanına bağlanma ✅
 - `docs/veritabani-baglanti.md`: DBeaver ve pgAdmin ile bağlanma adımları, sunumda yanlışlıkla değişiklik
   yapılmasın diye salt okunur bağlantı, sunumda gösterilecek hazır sorgular (öğrenci adı ve TC olmadan), yedek alma
   ve geri yükleme.
 - Test veritabanında denendi: bilgisayarın 5433 portundan bağlanıldı, salt okunurken değişiklik reddedildi; yedek
   geçici bir veritabanına yüklendi ve satır sayıları birebir tuttu.
-- Kalan: DBeaver ya da pgAdmin bu bilgisayarda kurulu değil; kurulunca ekranda bir kez denenecek.
+- 2 Aralık: DBeaver kuruldu ve veritabanına ekrandan bağlanıldı; adım bitti.
+
+### 1.6 ve 2.4 Üniversite / fakülte / bölüm listesi ✅
+- Liste sadece YÖK'ten gelir (V25); elle ekleme ya da düzenleme ekranı yok. Formdaki "Geldiği üniversite" ve
+  "Fakülte / Bölüm" kutuları yazarken öneriyor; listede olmayan ad yazıldığı gibi kabul ediliyor.
+
+### 2–8 Aralık: eşleştirme ekranı ve düzeltmeler ✅
+- İsme göre öneri (eş anlamlılar, kod, kredi/AKTS) kesik çerçeveyle kutuya yazılır; açılır listede en iyi üç aday ve
+  öğrencinin yarıyılından başlayan tam plan. Kural 1 öneride de geçerli; boş kalan kutunun altında nedeni yazar.
+- Tek tablo düzeni; dar ekranda satır ikiye iner. Biçimi yanlış kredi, AKTS ve not anında kırmızı.
+- Ders planı ekranında adı ile dili uyuşmayan dersler uyarıyla listelenir.
+- Açılamayan (yarım inmiş, bozuk, şifreli) PDF yüklenmez. TC kutusu 11 hanede durur.
+- Eşzamanlı düzenleme koruması (sürüm alanı, V26), API ve güvenlik testleri, Playwright ana akış testi.
 
 ### Testler
 - API ile ve ekranda denendi:
@@ -271,15 +284,15 @@ Zorunlu alan yıldızları ve "ileride transkript okuma" yazısı kalktı.
 - Yeni birim testleri:
   - Excel'de kredi hücresine yazı (UP-21),
   - 1000 satır sınırı (LEN-15).
-- Backend testlerinin ve frontend testlerinin hepsi geçiyor.
+- 8 Aralık: backend 340, frontend 333 test geçiyor; Playwright ana akış 1/1. Test planı 421 satırın 326'sı ✅.
 
 ## Yapılmayanlar
 
 | Adım | İş | Neden |
 |---|---|---|
-| 1.6 | Üniversite / fakülte / bölüm listesi | Sırası gelmedi; kaynak: açık kaynak, ör. YÖK Atlas (S4) |
-| 2.4 | Üniversite / fakülte / bölüm yazarak aranır | 1.6'ya bağlı |
-| 5.3 | Tez için "AI nerede, ne amaçla kullanıldı" bölümü | İçeriği kullanıcının kendi kullanımına dayanıyor; soruldu |
+| 5.5 (kalanı) | W-08: Word çıktısına gözle bakmak | Bu bilgisayarda Word / LibreOffice yok; kullanıcı bakacak |
+| — | İki transkriptle uçtan uca deneme ve bütün sayfaların görünüm kontrolü | Sıradaki iş |
+| — | Test planında 38 ⬜ satır (FE-C-10, FE-C-23, E2E-04, E2E-06, ST-*, UP-*, NF-*) | Sırayla |
 
 ## Cevap bekleyen sorular
 
@@ -292,6 +305,9 @@ Sonraya bırakılanlar (küçük işlerle birlikte bakılacak):
 - **S5:** test planındaki kitap atıflarının sayfa numaraları kitaplardan doğrulanacak.
 - **S8:** BL, YT, M, YZ, BZ notlarının hesapta nasıl davranacağı.
 - **S9:** aynı planda aynı ders kodunun tekrarı (yer tutucu kodlar, İME grupları).
+- **S16–S19 (8 Aralık taraması, mevzuattan):** Yabancı Dil dersleri kredisine bakılmadan eşdeğer mi (Senato 5/b),
+  DC/DD şartlı mı, Af ile gelenin planı, eş anlamlı sözlüğe eklenecek çiftler. Ayrıntı `roadmap.md`.
+- Diğer karar bekleyenlerin tam listesi: `calisma-sureci.md` "Şu anki durum".
 
 Cevaplananlar:
 - **S10:** "Grup" sütunu sadece dolu olduğu sekmede görünür; İME grupları yerinde kalır. Seçmeliler Teknik / Sosyal
@@ -320,17 +336,17 @@ Cevaplananlar:
 | A10 | 100'lük tabloda aynı kutu hem aralık hem özel not (DEVAMSIZ) için; rakamsız yazı özel not sayılıyor | Ayrı kutu istenirse yapılır |
 | A11 | Ders planı için "Excel ve PDF tek düğmeden" yapılmadı: PDF plan okuyucu yok | PDF plan örneği gelince |
 | A12 | "Excel'e aktar" düğmesi kalktı ama sunucudaki adresi duruyor | Sonra silinir |
-| A14 | UP-21, LEN-15 test sitesinde dosya yüklenerek denenmedi (birim testleri var) | 0.3 |
+| A14 | UP-21, LEN-15 test sitesinde dosya yüklenerek denenmedi | Birim testleriyle ✅; elle deneme isteğe bağlı |
 | A15 | Hazırlık ve bölüm dili formdan ve hesaptan kalktı ama veritabanı kolonları ve API alanları duruyor | Sonra migration ile silinir |
-| A16 | Ad-soyad, üniversite, fakülte / bölüm karakter sınırları (LEN-01…03) test sitesinde denenmedi | 0.3 |
+| A16 | Ad-soyad, üniversite, fakülte / bölüm karakter sınırları (LEN-01…03) test sitesinde denenmedi | Birim testleriyle ✅; elle deneme isteğe bağlı |
 | A17 | Word'de sayfa taşınca sütun başlıkları tekrar etmiyor (tekrar ettirilirse öğrenci bilgileri de tekrar eder) | Karar verilir |
 
 ## Sıradaki işler
 
 Sırayla:
-1. 5.3 (tez bölümü), 5.5'in kalanı (W-08 Word'e elle bakma); 5.2'nin ekranlı denemesi araç kurulunca.
-2. 1.6 ve 2.4 (üniversite listesi; kaynağı S4 bekliyor).
-3. Karar bekleyen testler (test raporu bölüm 5).
-4. Sonraya bırakılan sorular (S5, S8, S9) ve açık kalanlar (A1–A16).
+1. İki transkriptle uçtan uca deneme (çoğa-bir, İngilizce adlı dersler, belge yükleme, Word) ve sayfaların görünümü.
+2. Eşleştirme ekranının eksik testleri (FE-C-10, FE-C-23, E2E-04, E2E-06), sonra ST-*, UP-*, NF-*.
+3. Asıl siteye geçiş kontrol listesi: yedek, birleştirme (V20–V26), BSM800'ü silmek, Mobil Uygulama içeriği.
+4. Karar bekleyen sorular (S1, S8, S9, S15–S19) ve testler (test raporu bölüm 5); W-08 kullanıcıda.
 
 Sorular cevaplandıkça bekleyen adımlar araya alınır.
