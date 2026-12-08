@@ -703,11 +703,11 @@ export default function RecordFormPage() {
         </Typography>
         {/* İki sütunlu düzen; dar ekranda tek sütun. */}
         <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
-          {/* Boşluklar silinir (yapıştırılan "100 000 001 46" da olur); 11 haneden uzun yazılırsa kesilmez, uyarı çıkar. */}
+          {/* Boşluklar silinir (yapıştırılan "100 000 001 46" da olur); 11 haneden fazlası kutuya girmez (8 Aralık kararı). */}
           <TextField id={infoFieldId('tcNo')} label="TC Kimlik No" value={form.tcNo} disabled={readOnly}
             onChange={(e) => {
               setEdited(true)
-              setForm({ ...form, tcNo: e.target.value.replace(/\s/g, '') })
+              setForm({ ...form, tcNo: e.target.value.replace(/\s/g, '').slice(0, 11) })
             }} onBlur={touch('tcNo')}
             error={!!shownError('tcNo')} helperText={shownError('tcNo')}
             slotProps={{ htmlInput: { inputMode: 'numeric' } }} />

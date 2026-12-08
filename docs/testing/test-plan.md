@@ -205,7 +205,7 @@ Kural: 11 hane, ilk hane 0 değil, 10. ve 11. hane resmi algoritmayla tutmalı. 
 | TC-06 | `10000000156` | Geçersiz (sadece 10. hane yanlış) | EP | ✅ ekranda anında (`studentInfo.test.ts`, `7348395`); sunucu da reddediyor |
 | TC-07 | `01234567890` | Geçersiz (ilk hane 0) | EP | ✅ ekranda anında (`studentInfo.test.ts`, `7348395`); sunucu da reddediyor |
 | TC-08 | 10 hane `1000000014` | Geçersiz | BVA (uzunluk 10) | ✅ ekranda anında (`studentInfo.test.ts`, `7348395`); sunucu da reddediyor |
-| TC-09 | 12 hane `100000001460` | Geçersiz | BVA (uzunluk 12) | ✅ ekranda anında (`studentInfo.test.ts`, `7348395`); sunucu da reddediyor |
+| TC-09 | 12 hane `100000001460` | Geçersiz | BVA (uzunluk 12) | ✅ 8 Aralık: ekranda 12. hane kutuya girmez (`RecordFormPage.test.tsx`); sunucu da reddediyor |
 | TC-10 | `100 000 001 46` | Geçerli (boşluklar silinir) | EG | ✅ ekranda anında (`studentInfo.test.ts`, `7348395`); sunucu da reddediyor |
 | TC-11 | `1000000014a` | Geçersiz | EP (harf) | ✅ ekranda anında (`studentInfo.test.ts`, `7348395`); sunucu da reddediyor |
 | TC-12 | `null`, `""` | Geçersiz, mesaj "TC Kimlik No geçersiz" | EP | ✅ ekranda anında (`studentInfo.test.ts`, `7348395`); sunucu da reddediyor |

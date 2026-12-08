@@ -188,6 +188,18 @@ describe('RecordFormPage', () => {
     expect(calls('/api/records', 'POST')).toHaveLength(0)
   })
 
+  it('TC kutusuna 11 haneden fazlası girmez; boşluklu yapıştırma 11 haneye iner', async () => {
+    renderForm('/yeni-form')
+    await screen.findByText('YENİ İNTİBAK FORMU')
+    const tc = screen.getByRole('textbox', { name: 'TC Kimlik No' })
+    await userEvent.type(tc, '1000000014699')
+    expect(tc).toHaveValue('10000000146')
+    await userEvent.clear(tc)
+    await userEvent.click(tc)
+    await userEvent.paste('100 000 001 46')
+    expect(tc).toHaveValue('10000000146')
+  })
+
   it('doldurulan form sunucuya gider; kayıt açılınca adres kaydın adresine geçer', async () => {
     const { calls, router } = renderForm('/yeni-form')
     await screen.findByText('YENİ İNTİBAK FORMU')
