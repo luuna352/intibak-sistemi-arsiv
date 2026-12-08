@@ -22,7 +22,7 @@ Bu rapor test planındaki sonuçların özetidir: ne sınandı, ne geçti, ne bu
 | Katman | Sayı | Araç | Ne sınar |
 |---|---|---|---|
 | Backend birim testleri | 211 (1 Aralık) | JUnit 5, Mockito, AssertJ | Eşleştirme ve not hesabı, TC algoritması, sınır değerleri, Word çıktısı, belge okuma, Türkçe hata mesajları |
-| Backend veritabanı testleri | 14 (1 Aralık) | Testcontainers (postgres:17) | Bütün migration'lar (8 Aralık: V1–V26) boş veritabanında, başlangıç verisi, kısıtlar, aynı anda kaydetme, aynı anda iki Word çıktısı, kaydın dersleri ve eşleştirmeleriyle yazılıp okunması ve değiştirilmesi, dolu kayıttan Word |
+| Backend veritabanı testleri | 14 (1 Aralık) | Testcontainers (postgres:17) | Bütün migration'lar (8 Aralık: V1–V28) boş veritabanında, başlangıç verisi, kısıtlar, aynı anda kaydetme, aynı anda iki Word çıktısı, kaydın dersleri ve eşleştirmeleriyle yazılıp okunması ve değiştirilmesi, dolu kayıttan Word |
 | Frontend testleri | 175 (1 Aralık; 8 Aralık: 333) | Vitest, Testing Library | Ekranlardaki anında uyarılar, hata özeti, Enter ile kaydetme, kaydedilmemiş değişiklik uyarısı, otomatik yenileme, çift tıklama koruması |
 | Static testing | – | ESLint, TypeScript | Kullanılmayan kod, React hook kuralları, tip hataları |
 | E2E | 1 | Playwright | Giriş, yeni kayıt, eşleştirme, Word indirme, iptal (`frontend/e2e/main-flow.spec.ts`, test sitesine karşı `npm run e2e`) |

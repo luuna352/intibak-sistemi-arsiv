@@ -27,18 +27,26 @@ Son güncelleme: 8 Aralık 2026 (akşam).
 Bu bölüm her adımda baştan yazılır; geçmiş "Günlük"te (bölüm 8) ve "Zaman çizelgesi"nde (bölüm 4) durur.
 
 **Ortam**
-- **Dal:** `feature/requirements-update` (test sitesi klasörü). Origin'e gönderilmemiş 17 commit var (`c7c7984`'ten
-  8 Aralık belge güncellemesine kadar); push ve asıl siteyle birleştirme kullanıcı isteyince.
-- **Test sitesi:** ekran 5176, sunucu 8081, veritabanı `intibak_sistemi_test` (Flyway V26). Sunucu bir terminal
+- **Dal:** `feature/requirements-update` (test sitesi klasörü). Origin'e gönderilmemiş 4 commit var (`d731d56`'dan
+  bu belge güncellemesine kadar); push ve asıl siteyle birleştirme kullanıcı isteyince.
+- **Test sitesi:** ekran 5176, sunucu 8081, veritabanı `intibak_sistemi_test` (Flyway V28). Sunucu bir terminal
   sekmesinde `& .\.claude\test-backend.cmd` ile başlatılır; Docker Desktop açık olmalı.
-- **Asıl site:** 5173 / 8080 / `intibak_sistemi` (Flyway V19). Dokunulmaz; V20–V26 birleştirmeden sonra eklenir.
-- **Testler (8 Aralık):** backend 340 (gerçek PostgreSQL testleri Docker ister), frontend 333; lint ve tip kontrolü
+- **Asıl site:** 5173 / 8080 / `intibak_sistemi` (Flyway V19). Dokunulmaz; V20–V28 birleştirmeden sonra eklenir.
+- **Testler (8 Aralık, akşam):** backend 418 (gerçek PostgreSQL testleri Docker ister), frontend 386; lint ve tip kontrolü
   temiz. Playwright ana akış (E2E) 1/1 geçti: test sitesi açıkken `npm run e2e` (`E2E_PASSWORD` ile). GitHub Actions
   her push'ta hepsini çalıştırır; gönderilmemiş commit'ler henüz CI'dan geçmedi.
 - **Test planı** (`docs/testing/test-plan.md`, 8 Aralık sayımı): 421 satır; 326 ✅, 38 ⬜ yapılmadı, 14 ❓ karar
   bekliyor, 5 ⚠️/🟡 kısmen.
 
 **Son yapılanlar (8 Aralık)**
+- Açık PR'ın (inceleme PR'ı) kararı verilmiş kısımları dala alındı (`659b2aa`): V27 (Yalova dersinin yarıyılı ve T/U+L
+  saatleri kayıt anında saklanır), Word çıktısını silme, aynı öğrenci sorgusu POST gövdesiyle (TC adreste değil),
+  PDF'lerin korumalı açılması, girişsiz istekte 401 (A5), görünen ad boşlukları ve 200 sınırı (A7'nin çoğu), Excel'e
+  aktarma adresinin silinmesi (A12), I–X Roma rakamları, DEVAMSIZ = DZ, çift tıklama korumaları. Dışarıda kalanlar
+  karar bekliyor: SEC-02 (giriş kilidi), SC-15 (çakışan not aralıklarını engelleme), S9 (aynı kod engeli) ve kayıt
+  açılınca önerileri kapatma (S20 ile reddedildi). PR'ın belge değişiklikleri alınmadı.
+- S20 ve S21 yazıldı (`1ca6583`): kendiliğinden yazılan öneriler formu "değişti" yapmaz; "elle boşaltıldı / elle
+  seçildi" işareti V28 ile kaydedilir ve kayıt açılınca geri okunur.
 - API ve güvenlik testleri (`ApiContractTest`, `SecurityTest`), KVKK ve `npm audit` kontrolleri; gereksiz 6 test silindi.
 - PDF yüklenirken açılıp en az bir sayfası olduğu kontrol edilir; yarım inmiş, bozuk ya da açılış şifreli PDF
   kaydedilmez. Taranmış (resim) PDF kabul edilir.
@@ -80,7 +88,7 @@ Bu bölüm her adımda baştan yazılır; geçmiş "Günlük"te (bölüm 8) ve "
 1. Uçtan uca denemede bulunanlar: Word satır sırası, Not sütunundaki gecikme, yeni satıra imleç, kayıt listesi
    genişliği, uzun kodlar. Düzeltmek için kullanıcı onayı gerekiyor.
 2. Eşleştirme ekranının eksik testleri: FE-C-10, FE-C-23, E2E-04, E2E-06; sonra ST-*, UP-*, NF-01…06.
-3. Asıl siteye geçiş için tek kontrol listesi: önce yedek, sonra birleştirme (V20–V26), BSM800'ü silmek, "Mobil
+3. Asıl siteye geçiş için tek kontrol listesi: önce yedek, sonra birleştirme (V20–V28), BSM800'ü silmek, "Mobil
    Uygulama Geliştirme"ye BSM332 içeriğini kopyalamak.
 
 **Karar bekleyenler (kullanıcıyla birlikte verilir; kod yazılmaz)**
@@ -91,7 +99,8 @@ Bu bölüm her adımda baştan yazılır; geçmiş "Günlük"te (bölüm 8) ve "
 - Word: kaydın planı eşleşmelerin geldiği plandan farklıysa yarıyıl boş kalıyor (kayıt 11); A17 (sayfa taşınca başlık
   tekrarı).
 - Diğer: ST-12 (iptal edilen kayıt), SEC-02 (yanlış şifre denemesi sınırsız), SEC-03 (sıfırlanan hesaba ilk giren
-  şifreyi belirler), SC-15 (not tablosunda çakışan aralıklar), küçük işler A5, A7, A12, A15.
+  şifreyi belirler), SC-15 (not tablosunda çakışan aralıklar), küçük işler A7 (kalan kısmı), A15. Açık PR'ın
+  kapatılması da kullanıcının kararı (kararlı kısımları dala alındı).
 - Mevzuattan gelen, henüz konuşulmamış konular (8 Aralık taraması):
   - S16 Yabancı Dil dersleri: Senato Esasları 5/b'ye göre Türk Dili ve Atatürk İlkeleri gibi kredisine bakılmadan eşdeğer;
     kodda doğrudan kabul sadece "türk dili / atatürk / inkılap" adlarında.

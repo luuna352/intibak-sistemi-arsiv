@@ -727,7 +727,7 @@ Hedef: `MatchCalculator` ve `TcNo` için mutation score ≥ %85. `pitest-maven` 
 - `pom.xml`'e `spring-boot-testcontainers` ve `org.testcontainers:postgresql` (test scope) eklenir.
 - Test sınıfında `@SpringBootTest` + `@Testcontainers` + `@ServiceConnection PostgreSQLContainer("postgres:17")`.
 - Docker Desktop açık olmalı. Testcontainers her test çalıştırmasında boş bir PostgreSQL container'ı açar, Flyway
-  bütün migration'ları (8 Aralık: V1–V26) çalıştırır, test bitince container'ı siler. Böylece geliştirme veritabanındaki (5433) gerçek verine
+  bütün migration'ları (8 Aralık: V1–V28) çalıştırır, test bitince container'ı siler. Böylece geliştirme veritabanındaki (5433) gerçek verine
   dokunulmaz.
 - Uygulandı (`ed732d5`): `PostgresTestConfig` (`@ServiceConnection` ile postgres:17). Bu ayarı kullanan test sınıfları
   aynı container'ı paylaşır. `mvnw test` artık Docker açıkken çalışır. CC-01 ve CC-03 de gerçek veritabanıyla

@@ -88,13 +88,13 @@ Bir kural değişince ilgili testler kırmızıya döner; bu beklenir, test de y
 
 ## 6. Veritabanına yeni sütun
 
-1. `backend/src/main/resources/db/migration` altında sıradaki numarayla yeni dosya, ör. `V27__add_note_to_record.sql`:
+1. `backend/src/main/resources/db/migration` altında sıradaki numarayla yeni dosya, ör. `V29__add_note_to_record.sql`:
    `ALTER TABLE intibak_record ADD COLUMN note VARCHAR(500);`
 2. Entity'ye alan: [IntibakRecord.java](../backend/src/main/java/tr/edu/yalova/intibak/record/IntibakRecord.java)'ya
    `private String note;` ve getter / setter.
-3. Backend yeniden başlatılır; Flyway V27'yi uygular. Hibernate tabloyla entity'nin uyumunu kontrol eder
+3. Backend yeniden başlatılır; Flyway V29'u uygular. Hibernate tabloyla entity'nin uyumunu kontrol eder
    (`ddl-auto=validate`): biri unutulursa backend açılmaz ve hangi sütunun eksik olduğunu yazar.
-4. Uygulanmış bir migration dosyası (V1–V26) **değiştirilmez**; her değişiklik yeni dosyadır.
+4. Uygulanmış bir migration dosyası (V1–V28) **değiştirilmez**; her değişiklik yeni dosyadır.
 
 ## 7. Kütüphaneler
 
@@ -119,7 +119,7 @@ Bir kural değişince ilgili testler kırmızıya döner; bu beklenir, test de y
 | Spring Data JPA (Hibernate) | Tablo ↔ Java sınıfı eşlemesi ve metot adından sorgu |
 | Spring Security | Giriş, oturum, rol kontrolü; şifreler BCrypt ile saklanır |
 | Spring Validation | Girdi kontrolleri |
-| Flyway | Veritabanı şemasını sürüm sürüm kurar (V1–V26) |
+| Flyway | Veritabanı şemasını sürüm sürüm kurar (V1–V28) |
 | PostgreSQL JDBC | Veritabanı sürücüsü |
 | Apache POI | Word şablonunu doldurma, Excel ders planını okuma, DOCX ders içeriğini okuma |
 | PDFBox | PDF ders içeriğini okuma |
