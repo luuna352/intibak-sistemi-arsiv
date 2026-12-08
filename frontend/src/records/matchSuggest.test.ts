@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { toMatchInput, type YalovaCourse } from './records'
 import { emptySource, newMatch, toSourceInput, type EditSource } from './sourceCourses'
-import { LIST_THRESHOLD, suggestCourses, suggestedMatches } from './matchSuggest'
+import { englishOnlyCounterpart, LIST_THRESHOLD, suggestCourses, suggestedMatches } from './matchSuggest'
 
 const source = (name: string, rest: Partial<EditSource> = {}): EditSource => ({ ...emptySource(), name, ...rest })
 const course = (code: string, name: string): YalovaCourse => ({ code, name, credit: 3, ects: 6, language: 'TR' })
@@ -43,6 +43,14 @@ describe('suggestCourses', () => {
     expect(suggestCourses(source('Fizik 2'), plan, LIST_THRESHOLD).map((s) => s.course.code)).toEqual(['FIZ102'])
     expect(suggestCourses(source('Physics 2', { language: 'EN' }), [course('FIZ102', 'Fizik 2')]).map((s) => s.course.code))
       .toEqual(['FIZ102'])
+  })
+
+  it('kural 1 ile önerilmeyen İngilizce karşılık bulunur (kutu altındaki neden yazısı için)', () => {
+    const physics = { ...course('FZK151', 'Physics 1'), language: 'EN' as const }
+    expect(englishOnlyCounterpart(source('Fizik I'), [physics, course('MAT151', 'Matematik 1')])?.code).toBe('FZK151')
+    // İngilizce derste ya da uyan İngilizce ders yoksa neden yazısı çıkmaz.
+    expect(englishOnlyCounterpart(source('Physics 1', { language: 'EN' }), [physics])).toBeNull()
+    expect(englishOnlyCounterpart(source('Sanat Tarihi'), [physics])).toBeNull()
   })
 
   it('liste barajında farklı numaralı ders 2. aday olur, kutuyu dolduran barajda olmaz', () => {

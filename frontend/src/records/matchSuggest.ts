@@ -97,6 +97,18 @@ export function suggestCourses<T extends YalovaCourse>(
   }).sort((a, b) => b.score - a.score)
 }
 
+/**
+ * Türkçe derste kural 1 yüzünden önerilmeyen İngilizce karşılık (ör. "Fizik I" → Physics 1). Kutu boş kaldığında
+ * hocaya nedenini göstermek için; kutuya yazılmaz. Türkçe olmayan derste ya da uyan İngilizce ders yoksa null.
+ */
+export function englishOnlyCounterpart<T extends YalovaCourse>(
+  source: Pick<EditSource, 'name' | 'code' | 'credit' | 'ects' | 'language'>, plan: T[],
+): T | null {
+  if (source.language !== 'TR') return null
+  const english = plan.filter((course) => course.language === 'EN')
+  return suggestCourses({ ...source, language: 'EN' }, english)[0]?.course ?? null
+}
+
 /** Önce kesin kurallar, sonra en yüksek puanlı boş çift: aynı Yalova dersi iki kez önerilmez. */
 export function suggestedMatches(sources: EditSource[], plan: YalovaCourse[], matches: EditMatch[]): EditMatch[] {
   const eligible = sources.filter((s) => !s.matchDismissed)

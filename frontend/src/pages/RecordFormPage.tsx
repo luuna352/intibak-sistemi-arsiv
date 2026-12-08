@@ -191,6 +191,9 @@ export default function RecordFormPage() {
   const [evaluation, setEvaluation] = useState<Evaluation | null>(null)
   // Seçilen sınıfın ders planı (aktif yıl kuralı + en yakın eski plan).
   const [resolution, setResolution] = useState<Resolution | null>(null)
+  // Plan sorgusu başarısız olduysa "plan yok" değil "alınamadı" yazılır; "Tekrar dene" sayacı artırır.
+  const [resolutionFailed, setResolutionFailed] = useState(false)
+  const [resolutionRetry, setResolutionRetry] = useState(0)
   // Yerleşeceği sınıf/dönem: kullanıcı seçer ("2-3" = 2. sınıf 3. dönem). Yeni kayıt 1. sınıfla başlar; DGS gibi
   // sabit sınıflı tür seçilince türün sınıfı gelir.
   const [placementChoice, setPlacementChoice] = useState(FIRST_CLASS)
@@ -399,6 +402,9 @@ export default function RecordFormPage() {
   // Kaydın yılı: açılan kayıtta kendi yılı (aktif yıl sonradan değişse de), yeni kayıtta ayarlardaki aktif yıl.
   const recordYear = record?.academicStartYear ?? activeYear?.startYear
   // Sınıfın ders planı: kaydın yılında o sınıftakilerin başladığı yılın planı, yüklenmemişse en yakın eski plan.
+  // Kayıt yüklenince de yeniden sorulur: planı olmayan kayıt açılırken planı boşaltır; cevap ondan önce geldiyse
+  // plan boş kalıp yanlışlıkla "plan yok" yazıyordu.
+  const recordId = record?.id
   useEffect(() => {
     if (classLevel === undefined || recordYear === undefined) return
     let current = true
@@ -406,11 +412,16 @@ export default function RecordFormPage() {
       .then((r) => {
         if (!current) return
         setResolution(r)
+        setResolutionFailed(false)
         if (planFollowsClass.current) setPlanId(r.planId === null ? '' : String(r.planId))
       })
-      .catch(() => { if (current) setResolution(null) })
+      .catch(() => {
+        if (!current) return
+        setResolution(null)
+        setResolutionFailed(true)
+      })
     return () => { current = false }
-  }, [classLevel, recordYear])
+  }, [classLevel, recordYear, recordId, resolutionRetry])
 
   // Sınıf değiştirilince plan da yeni sınıfa göre gelir.
   function chooseClass(value: string) {
@@ -789,6 +800,15 @@ export default function RecordFormPage() {
           </Alert>
         )}
         {/* Plan seçilmez: seçilen sınıftan gelir (salt okunur). */}
+        {resolutionFailed && (
+          <Alert severity="warning" sx={{ mt: 2 }} action={
+            <Button color="inherit" size="small" onClick={() => setResolutionRetry((n) => n + 1)}>
+              Tekrar dene
+            </Button>
+          }>
+            Ders planı alınamadı (sunucuya ulaşılamadı). Tekrar deneyin ya da sayfayı yenileyin.
+          </Alert>
+        )}
         {resolution && (
           <Typography variant="body2" sx={{ mt: 2 }} color={planId === '' ? 'error.main' : 'text.primary'}>
             {planId === '' ? (

@@ -41,7 +41,9 @@ Son güncelleme: 8 Aralık 2026.
 - **8 Aralık kararları:** PDF yüklenirken açılıp en az bir sayfası olduğu kontrol edilir; yarım inmiş, bozuk ya da
   açılış şifreli PDF kaydedilmez ("Dosya okunamadı…"). Taranmış (resim) PDF kabul edilir. Kullanıcı kendi rolünün
   şifresini sıfırlayabilir (API-17), değişiklik yok. Girişsiz "çıkış" isteğinin 204 dönmesi kabul edildi (standart
-  davranış; oturumu düşmüş sayfadan çıkış sorunsuz). Geliştirme araçlarında `npm audit fix` yapıldı.
+  davranış; oturumu düşmüş sayfadan çıkış sorunsuz). Geliştirme araçlarında `npm audit fix` yapıldı. TC kutusu 11 hanede durur. Gereksiz 6 test silindi
+  (backend 340). Formda plan sorgusu kayıt yüklenince yeniden yapılır (yanlış "plan yok" yazısı düzeldi), başarısız
+  olursa "Ders planı alınamadı" yazar. Kural 1 ile boş kalan kutunun altında neden yazar.
 - **Kullanıcının yapacakları:** Word çıktısına gözle bakmak (W-08; bu bilgisayarda Word / LibreOffice yok).
 - **Asıl siteye geçişte (birleştirmeden sonra) elle yapılacaklar:** 2025-2026 planından BSM800'ü silmek; kodsuz
   "Mobil Uygulama Geliştirme"ye BSM332'nin içeriğini kopyalamak.

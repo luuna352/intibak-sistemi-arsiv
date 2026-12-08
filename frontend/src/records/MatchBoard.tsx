@@ -22,7 +22,7 @@ import ContentComparison from './ContentComparison'
 import NoContentMark from './NoContentMark'
 import { courseNumberError } from './courseNumber'
 import { guessLanguage } from './courseLanguage'
-import { LIST_THRESHOLD, suggestCourses, suggestedMatches } from './matchSuggest'
+import { englishOnlyCounterpart, LIST_THRESHOLD, suggestCourses, suggestedMatches } from './matchSuggest'
 import {
   buildBlocks,
   changeYalova,
@@ -424,6 +424,15 @@ function YalovaCell({ block, r, planCourses, used, disabled, ownerName, isNoCont
     return [...top.map((c, i) => ({ ...c, suggestionRank: i + 1 })),
       ...orderBySemester(planCourses, block.sources[0]?.semester ?? '').map((c) => ({ ...c, suggestionRank: 0 }))]
   }, [editing, block.sources, planCourses])
+  // Kutu boşsa ve kural 1 bir İngilizce karşılığı öneriden çıkardıysa nedeni kutunun altında yazılır.
+  const hiddenEnglish = useMemo(() => {
+    if (value.length > 0 || !canEdit) return null
+    for (const s of block.sources) {
+      const c = englishOnlyCounterpart(s, planCourses)
+      if (c) return c
+    }
+    return null
+  }, [value.length, canEdit, block.sources, planCourses])
 
   const chip = (c: YalovaCourse, extra: object = {}) => {
     const missing = m !== null && lacksContent(m, r?.basis, c)
@@ -439,6 +448,7 @@ function YalovaCell({ block, r, planCourses, used, disabled, ownerName, isNoCont
 
   if (!editing) {
     return (
+      <Box>
       <Box role="button" tabIndex={canEdit ? 0 : -1} aria-label="Yalova dersi seç" aria-disabled={!canEdit}
         onClick={() => canEdit && setEditing(true)}
         onKeyDown={(e) => {
@@ -457,6 +467,14 @@ function YalovaCell({ block, r, planCourses, used, disabled, ownerName, isNoCont
         ) : (
           value.map((c) => <Box key={courseKey(c)}>{chip(c)}</Box>)
         )}
+      </Box>
+      {hiddenEnglish && (
+        <Tooltip title="Türkçe ders İngilizce derse sayılmaz (kural 1); komisyon isterse listeden yine de seçebilir.">
+          <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 0.25 }}>
+            {label(hiddenEnglish)} İngilizce olduğu için önerilmedi.
+          </Typography>
+        </Tooltip>
+      )}
       </Box>
     )
   }
