@@ -52,10 +52,33 @@ Bu bölüm her adımda baştan yazılır; geçmiş "Günlük"te (bölüm 8) ve "
   Test sitesindeki üç planda (465 ders) böyle ders yok.
 - 2025-2026 planı resmi müfredatla karşılaştırıldı: BSM800 test veritabanından silinince bütün yarıyıl toplamları tuttu.
   Kodsuz "Mobil Uygulama Geliştirme"ye BSM332'nin içeriği kopyalandı (test veritabanı).
+- İki transkriptle uçtan uca deneme yapıldı (test sitesi). İki kayıt kullanıldı: kayıt 13 "Deniz Örnek" (27 ders, beklenen
+  sonuçlar `.claude/test-belgeleri/beklenen.md`) ve kayıt 15 "Ece Yılmaz" (14 ders, ekrandan elle girildi).
+  - **Çalışanlar:**
+    - Öneriler, kural 1 notları, FF/FD ve BL uyarıları beklenenle uyuştu.
+    - Çoğa-bir (FIZ101 + FIZ103 → FZK151) kredi ağırlıklı ortalamayla AA verdi.
+    - FF alınan Calculus satırı boşaltılınca MAT151 kendiliğinden CB alınan satıra geçti.
+    - Kredi 33 → 2/3 doğru hesaplandı. Kayıt sayfa yenilenince korunuyor.
+    - Transkript yüklendi. Bozuk PDF ve PDF olmayan dosya Türkçe mesajla reddedildi.
+    - Word'e sadece tikli satırlar girdi; kayıt Word'den sonra kilitlendi ve kilitli kayda belge yüklenemiyor.
+    - Ayarlar sayfaları ve tablet/telefon görünümü düzgün.
+  - **Bulunanlar:**
+    - Word satırları yarıyıl sırasında değil, eşleşmelerin oluşturulma sırasında.
+    - Bir değişiklikten sonra eşleştirmedeki Not sütunu yaklaşık 1 saniye eski sonucu yanlış satırlarda gösteriyor.
+    - "+ Ders ekle"ye basınca imleç yeni satıra geçmiyor.
+    - Kayıt listesi 1440 piksel genişlikte sığmıyor; Durum sütunu ve düğmeler için yana kaydırmak gerekiyor.
+    - 8 karakterlik kodlar (TBMAT112) Kod sütununa sığmıyor.
+    - Ekli Türkçe kelimeler ve eksik eş anlamlılar yüzünden öneri gelmeyen dersler var: "İstatistiğe", "Electronic"
+      (S19'a eklenecek).
+    - Seçmeli havuzdaki dersin (Mobil Uygulama Geliştirme) Word'de Yalova yarıyılı boş kalıyor.
+  - **Denenmeyenler:**
+    - Ekrandaki "Yükle" düğmesi (dosya seçme penceresi otomatik açılamadı; yükleme API ile yapıldı).
+    - Word'ün gözle kontrolü (W-08).
+    - "Düzenlemeyi Aç".
 
 **Sıradaki işler (öncelik sırasıyla, 8 Aralık taramasına göre)**
-1. İki transkriptle uçtan uca deneme: çoğa-bir, İngilizce adlı dersler, belge yükleme, Word; ardından bütün
-   sayfaların görünüm kontrolü.
+1. Uçtan uca denemede bulunanlar: Word satır sırası, Not sütunundaki gecikme, yeni satıra imleç, kayıt listesi
+   genişliği, uzun kodlar. Düzeltmek için kullanıcı onayı gerekiyor.
 2. Eşleştirme ekranının eksik testleri: FE-C-10, FE-C-23, E2E-04, E2E-06; sonra ST-*, UP-*, NF-01…06.
 3. Asıl siteye geçiş için tek kontrol listesi: önce yedek, sonra birleştirme (V20–V26), BSM800'ü silmek, "Mobil
    Uygulama Geliştirme"ye BSM332 içeriğini kopyalamak.
