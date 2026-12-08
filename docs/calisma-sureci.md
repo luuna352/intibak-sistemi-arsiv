@@ -32,7 +32,7 @@ Bu bölüm her adımda baştan yazılır; geçmiş "Günlük"te (bölüm 8) ve "
 - **Test sitesi:** ekran 5176, sunucu 8081, veritabanı `intibak_sistemi_test` (Flyway V28). Sunucu bir terminal
   sekmesinde `& .\.claude\test-backend.cmd` ile başlatılır; Docker Desktop açık olmalı.
 - **Asıl site:** 5173 / 8080 / `intibak_sistemi` (Flyway V19). Dokunulmaz; V20–V28 birleştirmeden sonra eklenir.
-- **Testler (8 Aralık, akşam):** backend 418 (gerçek PostgreSQL testleri Docker ister), frontend 386; lint ve tip kontrolü
+- **Testler (8 Aralık, akşam):** backend 423 (gerçek PostgreSQL testleri Docker ister), frontend 394; lint ve tip kontrolü
   temiz. Playwright ana akış (E2E) 1/1 geçti: test sitesi açıkken `npm run e2e` (`E2E_PASSWORD` ile). GitHub Actions
   her push'ta hepsini çalıştırır.
 - **Test planı** (`docs/testing/test-plan.md`, 8 Aralık sayımı): 421 satır; 326 ✅, 38 ⬜ yapılmadı, 14 ❓ karar
@@ -42,11 +42,22 @@ Bu bölüm her adımda baştan yazılır; geçmiş "Günlük"te (bölüm 8) ve "
 - Açık PR'ın (inceleme PR'ı) kararı verilmiş kısımları dala alındı (`659b2aa`): V27 (Yalova dersinin yarıyılı ve T/U+L
   saatleri kayıt anında saklanır), Word çıktısını silme, aynı öğrenci sorgusu POST gövdesiyle (TC adreste değil),
   PDF'lerin korumalı açılması, girişsiz istekte 401 (A5), görünen ad boşlukları ve 200 sınırı (A7'nin çoğu), Excel'e
-  aktarma adresinin silinmesi (A12), I–X Roma rakamları, DEVAMSIZ = DZ, çift tıklama korumaları. Dışarıda kalanlar
-  karar bekliyor: SEC-02 (giriş kilidi), SC-15 (çakışan not aralıklarını engelleme), S9 (aynı kod engeli) ve kayıt
-  açılınca önerileri kapatma (S20 ile reddedildi). PR'ın belge değişiklikleri alınmadı.
+  aktarma adresinin silinmesi (A12), I–X Roma rakamları, DEVAMSIZ = DZ, çift tıklama korumaları. PR'daki giriş kilidi,
+  aralık ve kod engelleri alınmadı; yerlerine aşağıdaki kararlar yazıldı. Kayıt açılınca önerileri kapatma S20 ile
+  reddedildi. PR'ın belge değişiklikleri alınmadı.
 - S20 ve S21 yazıldı (`1ca6583`): kendiliğinden yazılan öneriler formu "değişti" yapmaz; "elle boşaltıldı / elle
   seçildi" işareti V28 ile kaydedilir ve kayıt açılınca geri okunur.
+- PR'da açık kalan üç maddenin kararı verildi ve yazıldı (`4c48fd8`):
+  - SEC-02: bir bilgisayardan bir role 5 dakikada 5 yanlış şifre girilirse o bilgisayar o rol için 5 dakika bekler
+    (doğru şifre de kabul edilmez, Türkçe mesaj). Başka bilgisayardaki kullanıcı girebilir. Şifre sıfırlanınca rolün
+    bütün bekleme sayaçları silinir. Rolün tamamını kilitlemek reddedildi: biri bilerek gerçek kullanıcıyı dışarıda
+    bırakabilirdi.
+  - SC-15: öğrencinin not tablosunda üst üste binen ve uçları değen aralıklar (73-80 / 80-89) sarı uyarı verir, kayıt
+    engellenmez. Hesap her harfin üst puanını kullandığı için sonuç bozulmaz.
+  - S9: ders planında aynı yarıyıl ve grupta tekrar eden kod, dil uyarısı gibi tablonun üstünde uyarı verir; kayıt ve
+    Excel yüklemesi engellenmez. Boş kodlar ve XX'li yer tutucular sayılmaz. Test sitesindeki üç planda böyle kod yok.
+- CI'da kalan Word adı testi düzeldi (`4cdf393`): test, şablondaki büyük harf biçimini bilgisayarın diliyle okuyordu
+  (İngilizce makinede i → I). Kodda hata yoktu.
 - API ve güvenlik testleri (`ApiContractTest`, `SecurityTest`), KVKK ve `npm audit` kontrolleri; gereksiz 6 test silindi.
 - PDF yüklenirken açılıp en az bir sayfası olduğu kontrol edilir; yarım inmiş, bozuk ya da açılış şifreli PDF
   kaydedilmez. Taranmış (resim) PDF kabul edilir.
@@ -95,11 +106,11 @@ Bu bölüm her adımda baştan yazılır; geçmiş "Günlük"te (bölüm 8) ve "
 - Hesap: S15 (sınıf hesabı; şimdilik 30/60 kredi), S1 (kredi oranı; şimdilik "yarısından az" uyarısı), öğrencinin not
   tablosu boşken harf notları (kayıt 12'de kredi 0), S8 (YT, M, YZ, BZ), CB-06/07 (birleştirilen derslerde FF / DZ),
   PT1-05 (küsuratlı puan), tekrarlanan ders (Calculus I).
-- Eşleştirme: NM-06, NM-08…10 (ad karşılaştırma örnekleri), S9 / DP-09 (planda aynı kod iki kez).
+- Eşleştirme: NM-06, NM-08…10 (ad karşılaştırma örnekleri).
 - Word: kaydın planı eşleşmelerin geldiği plandan farklıysa yarıyıl boş kalıyor (kayıt 11); A17 (sayfa taşınca başlık
   tekrarı).
-- Diğer: ST-12 (iptal edilen kayıt), SEC-02 (yanlış şifre denemesi sınırsız), SEC-03 (sıfırlanan hesaba ilk giren
-  şifreyi belirler), SC-15 (not tablosunda çakışan aralıklar), küçük işler A7 (kalan kısmı), A15. Açık PR'ın
+- Diğer: ST-12 (iptal edilen kayıt), SEC-03 (sıfırlanan hesaba ilk giren şifreyi belirler), küçük işler A7 (kalan
+  kısmı), A15. Açık PR'ın
   kapatılması da kullanıcının kararı (kararlı kısımları dala alındı).
 - Mevzuattan gelen, henüz konuşulmamış konular (8 Aralık taraması):
   - S16 Yabancı Dil dersleri: Senato Esasları 5/b'ye göre Türk Dili ve Atatürk İlkeleri gibi kredisine bakılmadan eşdeğer;

@@ -317,7 +317,7 @@ Aniche'nin **on-point / off-point** yöntemi: her sınırın tam üstündeki de�
 | SC-12 | Aynı harf iki kez (`BB`, `bb`) | 400 | EG | ✅ `RecordServiceTest.savesStudentGradeScaleAndUsesItInTheEvaluation` (BA / ba: büyük-küçük harf farkı da yakalanıyor) |
 | SC-13 | Puan -0.1 / 999.9 / 1000 | 400 / kabul / 400 | BVA | ✅ `RecordServiceTest.gradeScaleRowBoundaries` |
 | SC-14 | Harf 10 / 11 karakter | Kabul / 400 | BVA | ✅ `RecordServiceTest.gradeScaleRowBoundaries` |
-| SC-15 | İki aralık çakışıyor (BB 73-80, CB 78-85) | ❗ Şu an kontrol edilmiyor; iki harf aynı puanı paylaşabilir | EG | ❗ |
+| SC-15 | İki aralık çakışıyor (BB 73-80, CB 78-85) | Sarı uyarı, kayıt engellenmez; uçların değmesi (73-80 / 80-89) de uyarılır (8 Aralık kararı) | EG | ✅ |
 
 ### 4.5 Sayı ve metin alanları: sınır değerler
 
@@ -450,7 +450,7 @@ yapıldıktan sonraki durumdur.
 | DP-07 | İçerik sütunu | Ayrı İçerik sütunu yok: konular soldaki okla dersin altında açılır, içerik yoksa "İçerik girilmemiş."; düzenleme penceresi yok | "Ekle" / "N konu" düzenleme penceresi açıyor | ✅ `73f02f3`; sütun kullanıcı isteğiyle kaldırıldı · `PlanCourseRow.test.tsx` |
 | DP-12 | Kod kutusunda Enter | Plan kaydedilir ("2025-2026 planı kaydedildi."); düğmenin adı "Güncelle" | "Kaydet"e basmak gerekiyor | ✅ `f0df85d` |
 | DP-08 | API ile yarıyıl 9 | 400 "yarıyıl 1 ile 8 arasında olmalı" | 400 | ✅ |
-| DP-09 | Aynı plan ve yarıyılda aynı kod | 400 | Kabul | ❓ S9: mevcut planda BSM4XX yer tutucuları ve İME gruplarındaki BSM492, STJ401 tekrar ediyor |
+| DP-09 | Aynı plan ve yarıyılda aynı kod | Uyarı, kayıt engellenmez (S9 kararı); XX'li yer tutucular, boş kodlar ve farklı gruplar sayılmaz | Kabul | ✅ |
 | DP-10 | "Grup" sütunu | Sekmedeki derslerin hiçbirinde grup yoksa Grup sütunu görünmez; grup verisi silinmez | Her sekmede var | ✅ `7f3bee1` 1–3. sınıfta yok; 4. sınıfta (İME grupları) ve seçmeli sekmelerinde var. S10 |
 | DP-11 | Seçmeli havuzu Teknik / Sosyal | İki ayrı sekme; tür veritabanında | Grup adları serbest ("5-6. yarıyıl teknik seçmeli", "sosyal seçmeli", "üniversite seçmeli") | ✅ `1e69b33` V22 test veritabanında: 2021 planı 44 teknik / 48 sosyal, 2025 planı 48 / 48, yarıyıl derslerinde tür yok. `d5e54cc` SSD101'in türü Teknik yapılınca Teknik sekmesine geçti, kaydedildi, veritabanında TEKNIK; sonra geri alındı. S10 |
 | DP-13 | 1366 px genişlikte (laptop) bütün sekmeler | Tablo sağa kaymaz; Ders adı kalan yeri alır; başlıklar büyük, kalın, renkli zeminli | Tablo ~1500 px, sağa kayıyor; başlıklar küçük | ✅ `7f3bee1`, `d5e54cc`: 1–4. sınıf ve iki seçmeli sekmesinde kayma yok, seçim kutularında kesilen yazı yok, toplamlar sütunlarının altında |
@@ -823,7 +823,7 @@ OWASP Web Security Testing Guide başlıklarına göre.
 | ID | Konu | Test | Beklenen | Durum |
 |---|---|---|---|---|
 | SEC-01 | Authentication | Bütün `/api/**` uç noktalarını girişsiz çağıran tek bir parameterized test | 401 (açık 4 uç nokta hariç) | ✅ SecurityTest.anonymousControllerEndpointsRequireLoginExceptFourPublicRoutes, SecurityTest.endpointInventoryMatchesAllControllerMappings. Girişsiz `POST /api/auth/logout` 204 döner: kabul edildi (8 Aralık; Spring Security'nin standart davranışı, oturumu düşmüş sayfadan "Çıkış" sorunsuz çalışsın diye) |
-| SEC-02 | Brute force | Aynı role 100 yanlış şifre | ❗ Rate limiting / hesap kilidi yok; 100'ü de denenir | ❗ (README roadmap'te "rate limiting" var) |
+| SEC-02 | Brute force | Aynı role 100 yanlış şifre | Aynı bilgisayardan 5 yanlıştan sonra o rol için 5 dk 429 ve Türkçe mesaj; başka bilgisayar girebilir | ✅ |
 | SEC-03 | Şifre sıfırlama akışı | Sıfırlanan hesaba ilk giren kişi şifreyi belirler | Tasarım gereği; ama sıfırlandıktan sonra hesap sahibi değil başka biri girerse? | ❓ Riski raporda yaz |
 | SEC-04 | Session fixation | Giriş öncesi ve sonrası JSESSIONID farklı | ✅ (kontrol et) |
 | SEC-05 | Session cookie | `HttpOnly`, `SameSite=Lax`; canlıda `Secure` | ✅ SecurityTest.sessionCookieIsHttpOnlyAndSameSiteLax (`Secure` canlı ortam ayarı) |
@@ -899,7 +899,7 @@ Element'ler `getByRole`, `getByLabelText` ile bulunur (`getByTestId` son çare).
 | FE-C-17 | Not tabloları | Aralık kutusuna harf yazılamaz | İstek 5 | ✅ anında kırmızı uyarı, kaydedilmez (GT-15) |
 | FE-C-18 | Ders planları | `bsm` yazınca `BSM` olur | İstek 3 | ✅ (DP-03) |
 | FE-C-19 | Ders planları | 1. sınıf planına ders eklerken sadece 1–2. dönem seçilebilir | İstek 3 | ✅ (DP-05, DP-06) |
-| FE-C-20 | Ders planları | Aynı plan + aynı dönemde aynı kod ikinci kez girilemez | İstek 3 | ❓ S9 (DP-09) |
+| FE-C-20 | Ders planları | Aynı plan + aynı dönemde aynı kod: tablonun üstünde uyarı, Güncelle çalışır (S9 kararı) | İstek 3 | ✅ |
 | FE-C-21 | Aktif yıl | 2026 girilince "2026-2027" görünür; sınıf → başlama yılı → plan tablosu doğru | Ayrıntı: AY-09…AY-19 | ✅ |
 | FE-C-22 | Kayıt listesi | Başlığa tıklayınca sıralama, çift tıklayınca açma, iptal edilenler varsayılan gizli | | ⬜ |
 | FE-C-23 | Büyük kayıt | 200 dersli kayıt açılınca sayfa donmaz | `c4ddaf8` düzeltmesinin regression testi | ⬜ |
@@ -1023,9 +1023,9 @@ edildi; bulunanlar:
 | B1 | İki kullanıcının aynı anda düzenlemesinde lost update (`@Version` yok) | `IntibakRecord` | Yüksek | CC-01 |
 | B2 | ~~Kayıt tarihi için ileri tarih kontrolü yok~~ Düzeltildi (`03ec3cf`, `7348395`) | `RecordService.validate`, `RecordFormPage` | Orta (istek listesinde) | DT-02, FE-C-06 |
 | B3 | ~~Not tablosunda 0–100'ün eksiksiz kapsanması kontrol edilmiyor~~ Düzeltildi (`59ddf42`) | `GradeTableService.checkCoverage` | Orta (istek listesinde) | GT-05 |
-| B4 | Öğrenci not tablosunda aralık çakışması kontrol edilmiyor | `RecordService.gradeScale` | Orta | SC-15 |
+| B4 | Giderildi (8 Aralık): öğrenci not tablosunda aralık çakışması uyarı veriyor | `RecordService.gradeScale` | Orta | SC-15 |
 | B5 | Bozuk JSON / geçersiz tarih için Türkçe hata mesajı yok | `ApiExceptionHandler` | Düşük | NUM-09, DT-05 |
-| B6 | Giriş denemesi sınırı yok | `LoginService` | Orta (canlıya çıkınca yüksek) | SEC-02 |
+| B6 | Giderildi (8 Aralık): giriş denemesi bilgisayar + rol başına sınırlı | `LoginService` | Orta (canlıya çıkınca yüksek) | SEC-02 |
 | B7 | Roma rakamı tablosu IV'te bitiyor (V, VI tanınmıyor) | `MatchCalculator.ROMAN` | Düşük | NM-06 |
 | B8 | ASCII yazılmış "Turk Dili", "Ataturk" ortak ders sayılmıyor | `COMMON_COURSE_WORDS`, `normalizeName` | Düşük-orta | NM-08, NM-09 |
 | B9 | Boşluktaki puan her zaman yukarı gidiyor (89.01 → AA) | `MatchCalculator.convert` | ❓ Kural sorusu | PT1-05 |
