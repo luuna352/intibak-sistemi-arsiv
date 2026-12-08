@@ -27,14 +27,14 @@ Son güncelleme: 8 Aralık 2026 (akşam).
 Bu bölüm her adımda baştan yazılır; geçmiş "Günlük"te (bölüm 8) ve "Zaman çizelgesi"nde (bölüm 4) durur.
 
 **Ortam**
-- **Dal:** `feature/requirements-update` (test sitesi klasörü). Origin'e gönderilmemiş 4 commit var (`d731d56`'dan
-  bu belge güncellemesine kadar); push ve asıl siteyle birleştirme kullanıcı isteyince.
+- **Dal:** `feature/requirements-update` (test sitesi klasörü). 8 Aralık akşamı origin'e gönderildi
+  (`b2a0e6c`'ye kadar); sonraki push ve asıl siteyle birleştirme kullanıcı isteyince.
 - **Test sitesi:** ekran 5176, sunucu 8081, veritabanı `intibak_sistemi_test` (Flyway V28). Sunucu bir terminal
   sekmesinde `& .\.claude\test-backend.cmd` ile başlatılır; Docker Desktop açık olmalı.
 - **Asıl site:** 5173 / 8080 / `intibak_sistemi` (Flyway V19). Dokunulmaz; V20–V28 birleştirmeden sonra eklenir.
 - **Testler (8 Aralık, akşam):** backend 418 (gerçek PostgreSQL testleri Docker ister), frontend 386; lint ve tip kontrolü
   temiz. Playwright ana akış (E2E) 1/1 geçti: test sitesi açıkken `npm run e2e` (`E2E_PASSWORD` ile). GitHub Actions
-  her push'ta hepsini çalıştırır; gönderilmemiş commit'ler henüz CI'dan geçmedi.
+  her push'ta hepsini çalıştırır.
 - **Test planı** (`docs/testing/test-plan.md`, 8 Aralık sayımı): 421 satır; 326 ✅, 38 ⬜ yapılmadı, 14 ❓ karar
   bekliyor, 5 ⚠️/🟡 kısmen.
 
