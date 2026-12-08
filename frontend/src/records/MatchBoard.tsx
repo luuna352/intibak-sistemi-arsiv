@@ -75,6 +75,11 @@ type Props = {
 
 // Bloğun sütunları: öğrencinin dersi | Yalova dersi | Yalova notu | sayıldı | içerik karşılaştırması.
 const BLOCK_COLUMNS = 'minmax(600px, 5fr) minmax(280px, 3fr) 52px 60px 40px'
+// lg altında (dar ekran) blok iki satıra iner: üstte öğrencinin dersi, altında Yalova dersi | not | tik | içerik simgesi.
+const NARROW_COLUMNS = 'minmax(0, 1fr) 52px 60px 40px'
+const BLOCK_GRID = { xs: NARROW_COLUMNS, lg: BLOCK_COLUMNS }
+// Dar ekranda sağ sütunların satır içi küçük etiketi (geniş ekranda başlık satırı gösterir).
+const NARROW_ONLY = { display: { xs: 'block', lg: 'none' } }
 // Öğrenci dersinin sütunları: kod, yarıyıl, ad, kredi, AKTS, not, dil, düğmeler.
 const SOURCE_COLUMNS = '72px 36px minmax(140px, 1fr) 44px 44px 48px 56px 88px'
 
@@ -224,20 +229,23 @@ function MatchBoard({ sources, onSourcesChange, matches, onMatchesChange, result
         Aynı Yalova dersi birden çok derse seçilirse dersler tek satırda birleşir (çoğa-bir).
       </Typography>
 
-      {/* Geniş tablo kendi içinde yana kayar; başlık satırı kaydırınca üstte kalır. */}
+      {/* Geniş ekranda tablo kendi içinde yana kayar; dar ekranda satırlar alt alta iner. Başlık satırı kaydırınca üstte kalır. */}
       <Box sx={{ maxHeight: 720, overflow: 'auto', border: 1, borderColor: 'divider', borderRadius: 1 }}>
-        <Box sx={{ minWidth: 1040 }}>
-          <Box sx={{ display: 'grid', gridTemplateColumns: BLOCK_COLUMNS, gap: 1, px: 0.5, py: 0.5,
+        <Box sx={{ minWidth: { xs: 0, lg: 1040 } }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', lg: BLOCK_COLUMNS }, gap: 1, px: 0.5, py: 0.5,
             position: 'sticky', top: 0, bgcolor: 'background.paper', zIndex: 2, borderBottom: 1, borderColor: 'divider' }}>
             <Box sx={{ display: 'grid', gridTemplateColumns: SOURCE_COLUMNS, gap: 0.5 }}>
               {['Kod', 'Yy', 'Öğrencinin aldığı ders', 'Kredi', 'AKTS', 'Not', 'Dil', ''].map((h, i) => (
                 <Header key={i} text={h} />
               ))}
             </Box>
-            <Header text="Yalova Üniversitesi'ndeki karşılığı" />
-            <Header text="Not" />
-            <Header text="Eşleşme" />
-            <Header text="" />
+            {/* Dar ekranda bu başlıklar her satırda küçük etiket olarak görünür. */}
+            <Box sx={{ display: { xs: 'none', lg: 'contents' } }}>
+              <Header text="Yalova Üniversitesi'ndeki karşılığı" />
+              <Header text="Not" />
+              <Header text="Eşleşme" />
+              <Header text="" />
+            </Box>
           </Box>
           {blocks.map((b) => (
             <BlockRow key={b.key} block={b} r={b.index >= 0 ? results[b.index] : undefined} planCourses={choices}
@@ -324,8 +332,8 @@ const BlockRow = memo(function BlockRow(props: BlockProps) {
     <Box data-credit-warning={creditWarning ? 'true' : undefined}
       sx={{ borderBottom: 1, borderColor: 'divider', px: 0.5, py: 0.5,
         ...(creditWarning && { bgcolor: '#fdecea', boxShadow: (t) => `inset 4px 0 0 ${t.palette.error.main}` }) }}>
-      <Box sx={{ display: 'grid', gridTemplateColumns: BLOCK_COLUMNS, gap: 1, alignItems: 'start' }}>
-        <Box>
+      <Box sx={{ display: 'grid', gridTemplateColumns: BLOCK_GRID, gap: 1, alignItems: 'start' }}>
+        <Box sx={{ gridColumn: { xs: '1 / -1', lg: 'auto' } }}>
           {block.sources.map((s) => (
             <SourceLine key={s.key} s={s} match={m} sections={sections} disabled={disabled}
               canDetach={m !== null && block.sources.length > 1} onField={onField} onDelete={onDelete}
@@ -338,6 +346,9 @@ const BlockRow = memo(function BlockRow(props: BlockProps) {
           )}
         </Box>
         <Box>
+          <Typography variant="caption" sx={{ fontWeight: 600, ...NARROW_ONLY }}>
+            Yalova Üniversitesi'ndeki karşılığı
+          </Typography>
           <YalovaCell {...props} />
           {m?.yalova.map((c) => {
             const p = planCourses.find((x) => courseKey(x) === courseKey(c))
@@ -355,10 +366,14 @@ const BlockRow = memo(function BlockRow(props: BlockProps) {
             </Typography>
           )}
         </Box>
-        <Typography variant="body2" sx={{ fontWeight: 600, pt: 0.75 }}>
-          {r?.grade ?? ''}
-        </Typography>
         <Box>
+          <Typography variant="caption" sx={{ fontWeight: 600, ...NARROW_ONLY }}>Not</Typography>
+          <Typography variant="body2" sx={{ fontWeight: 600, pt: { xs: 0.5, lg: 0.75 } }}>
+            {r?.grade ?? ''}
+          </Typography>
+        </Box>
+        <Box>
+          <Typography variant="caption" sx={{ fontWeight: 600, ...NARROW_ONLY }}>Eşleşme</Typography>
           {m && m.yalova.length > 0 && (
             // Tik yalnızca komisyonun onayıyla konur; sisteme ait öneri onay yerine geçmez.
             <Tooltip title={m.counted ? 'Eşleşme onaylı; sayılır ve Word\'e girer. Kaldırmak için tıklayın.' : 'Eşleşme onaysız; sayılmaz ve Word\'e girmez. Onaylamak için tıklayın.'}>
@@ -369,7 +384,7 @@ const BlockRow = memo(function BlockRow(props: BlockProps) {
             </Tooltip>
           )}
         </Box>
-        <Box>
+        <Box sx={{ pt: { xs: 2, lg: 0 } }}>
           {m && m.yalova.length > 0 && (
             <IconButton size="small" aria-label="İçerik karşılaştırması" color={contentShown ? 'primary' : contentNeeded ? 'warning' : 'default'}
               onClick={() => setShowContent(!contentShown)}>
