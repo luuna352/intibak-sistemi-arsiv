@@ -84,7 +84,7 @@ const BLOCK_GRID = { xs: NARROW_COLUMNS, lg: BLOCK_COLUMNS }
 // Dar ekranda sağ sütunların satır içi küçük etiketi (geniş ekranda başlık satırı gösterir).
 const NARROW_ONLY = { display: { xs: 'block', lg: 'none' } }
 // Öğrenci dersinin sütunları: kod, yarıyıl, ad, kredi, AKTS, not, dil, düğmeler.
-const SOURCE_COLUMNS = '72px 36px minmax(140px, 1fr) 44px 44px 48px 56px 88px'
+const SOURCE_COLUMNS = '108px 36px minmax(140px, 1fr) 44px 44px 48px 56px 88px'
 
 // Eşleşmemiş satırın seçili Yalova dersleri: her çizimde aynı dizi olmalı; yeni [] olursa Autocomplete değerin
 // değiştiğini sanıp yazılan metni siler.
@@ -207,10 +207,27 @@ function MatchBoard({ sources, onSourcesChange, matches, onMatchesChange, onSugg
     [onMatchesChange],
   )
 
+  // "+ Ders ekle" sonrası odak yeni satırın kod kutusuna gelir (sekreter satıra tıklamak zorunda kalmasın).
+  const focusKey = useRef<number | null>(null)
+  const boardRef = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    if (focusKey.current === null) return
+    const input = boardRef.current?.querySelector<HTMLInputElement>(`input[data-source-key="${focusKey.current}"]`)
+    if (input) {
+      input.focus()
+      focusKey.current = null
+    }
+  }, [sources])
+  const onAdd = () => {
+    const added = emptySource()
+    focusKey.current = added.key
+    onSourcesChange((prev) => [...prev, added])
+  }
+
   const unmatched = blocks.filter((b) => b.match === null && b.sources[0].name.trim() !== '').length
 
   return (
-    <Paper variant="outlined" sx={{ p: 1.5, mb: 2 }}>
+    <Paper ref={boardRef} variant="outlined" sx={{ p: 1.5, mb: 2 }}>
       {/* Sayfa kaydırılırken ekranın üstünde kalır (üst çubuk static olduğundan top: 0). */}
       <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap', mb: 1, py: 0.5,
         position: 'sticky', top: 0, zIndex: 3, bgcolor: 'background.paper' }}>
@@ -265,7 +282,7 @@ function MatchBoard({ sources, onSourcesChange, matches, onMatchesChange, onSugg
         </Box>
       </Box>
       <Button size="small" sx={{ mt: 1 }} disabled={disabled}
-        onClick={() => onSourcesChange((prev) => [...prev, emptySource()])}>
+        onClick={onAdd}>
         + Ders ekle
       </Button>
       {planCourses.length === 0 && (
@@ -610,7 +627,7 @@ function SourceLine({ s, match, sections, canDetach, disabled, onField, onDelete
   return (
     <Box>
       <Box sx={{ display: 'grid', gridTemplateColumns: SOURCE_COLUMNS, gap: 0.5, alignItems: 'center' }}>
-        <TextField {...field('code')} slotProps={{ htmlInput: { 'aria-label': 'Kod' } }} />
+        <TextField {...field('code')} slotProps={{ htmlInput: { 'aria-label': 'Kod', 'data-source-key': s.key } }} />
         <TextField {...field('semester')} slotProps={{ htmlInput: { 'aria-label': 'Yarıyıl' } }} />
         <TextField {...field('name')} slotProps={{ htmlInput: { 'aria-label': 'Ders adı' } }} />
         {/* Negatif, 999.9'dan büyük ya da iki ondalıklı sayı anında kırmızı; açıklama üzerine gelince görünür. */}

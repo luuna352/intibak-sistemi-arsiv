@@ -259,6 +259,14 @@ describe('MatchBoard', () => {
     expect(screen.queryByText(/Ders adı .* görünüyor; dil/)).not.toBeInTheDocument()
   })
 
+  it('+ Ders ekle: odak yeni satırın kod kutusuna gelir', async () => {
+    render(<Board initial={[source('Fizik 1')]} courses={[]} />)
+    await userEvent.click(screen.getByRole('button', { name: '+ Ders ekle' }))
+    const codes = screen.getAllByRole('textbox', { name: 'Kod' })
+    expect(codes).toHaveLength(2)
+    expect(document.activeElement).toBe(codes[1])
+  })
+
   it('dil elle TR seçildikten sonra İngilizce ad değişse de TR kalır, ipucu gösterilir', async () => {
     render(<Board initial={[emptySource()]} courses={[]} />)
     const name = screen.getByRole('textbox', { name: 'Ders adı' })
