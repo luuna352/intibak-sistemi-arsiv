@@ -197,7 +197,7 @@ Süre sorun değil. Testlerin hepsi her push'ta çalışabilir.
 
 ## 10. Öneriler (öncelik sırasıyla)
 
-Hiçbiri yapılmadı; her biri onaydan sonra ayrı commit olur.
+Sekizi de yapıldı; ayrıntı bölüm 11'de.
 
 1. **Kaydın tamamını gerçek veritabanında sınayan integration testi (K1, M1, M2):** dersleri, eşleştirmeleri, not
    tablosu ve konularıyla kaydet → oku → bir dersi sil, sırayı değiştir → kaydet → oku. En büyük açığı kapatır.

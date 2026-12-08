@@ -109,8 +109,9 @@ Değer, Ayarlar > Kullanıcılar ekranındaki "Ekranda görünen ad" metnidir (�
 
 ## 8. Açık sorular
 
-1. Geçiş türleri listesi: şablonda DİKEY GEÇİŞ / YATAY GEÇİŞ / YÖS / ÖSS, sistemde Yatay, DGS, Af, YÖS, ÖSYS var.
-   Word'de kayıt türü nasıl gösterilecek (sadece seçilen mi, liste içinde işaretli mi)?
+1. ~~Geçiş türleri listesi: şablonda DİKEY GEÇİŞ / YATAY GEÇİŞ / YÖS / ÖSS, sistemde Yatay, DGS, Af, YÖS, ÖSYS var.
+   Word'de kayıt türü nasıl gösterilecek (sadece seçilen mi, liste içinde işaretli mi)?~~ Çözüldü: Word'e sadece kaydın
+   kendi türü yazılır (yol haritası 1.5'te yapıldı).
 2. ~~Karşı dersin "Dersin ait olduğu yarıyıl" bilgisi için formda alan yok.~~ Çözüldü: öğrencinin ders listesinde
    yarıyıl var (V14).
 

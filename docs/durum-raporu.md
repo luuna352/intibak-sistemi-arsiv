@@ -331,11 +331,11 @@ Cevaplananlar:
 
 | # | Konu | Ne olacak |
 |---|---|---|
-| A5 | Girişsiz değiştirme isteği 401 yerine 403 alıyor (yine reddediliyor) | Karar verilir |
+| A5 | ~~Girişsiz değiştirme isteği 401 yerine 403 alıyor (yine reddediliyor)~~ | Yapıldı (`659b2aa`): girişsiz `/api` isteği 401 alıyor |
 | A7 | Görünen adda küçük sunucu ayrıntıları (içteki çift boşluk vb.) | İstekte yok |
 | A10 | 100'lük tabloda aynı kutu hem aralık hem özel not (DEVAMSIZ) için; rakamsız yazı özel not sayılıyor | Ayrı kutu istenirse yapılır |
 | A11 | Ders planı için "Excel ve PDF tek düğmeden" yapılmadı: PDF plan okuyucu yok | PDF plan örneği gelince |
-| A12 | "Excel'e aktar" düğmesi kalktı ama sunucudaki adresi duruyor | Sonra silinir |
+| A12 | ~~"Excel'e aktar" düğmesi kalktı ama sunucudaki adresi duruyor~~ | Yapıldı (`659b2aa`): sunucudaki adres de silindi |
 | A14 | UP-21, LEN-15 test sitesinde dosya yüklenerek denenmedi | Birim testleriyle ✅; elle deneme isteğe bağlı |
 | A15 | Hazırlık ve bölüm dili formdan ve hesaptan kalktı ama veritabanı kolonları ve API alanları duruyor | Sonra migration ile silinir |
 | A16 | Ad-soyad, üniversite, fakülte / bölüm karakter sınırları (LEN-01…03) test sitesinde denenmedi | Birim testleriyle ✅; elle deneme isteğe bağlı |
@@ -346,7 +346,7 @@ Cevaplananlar:
 Sırayla:
 1. İki transkriptle uçtan uca deneme (çoğa-bir, İngilizce adlı dersler, belge yükleme, Word) ve sayfaların görünümü.
 2. Eşleştirme ekranının eksik testleri (FE-C-10, FE-C-23, E2E-04, E2E-06), sonra ST-*, UP-*, NF-*.
-3. Asıl siteye geçiş kontrol listesi: yedek, birleştirme (V20–V26), BSM800'ü silmek, Mobil Uygulama içeriği.
+3. Asıl siteye geçiş kontrol listesi: yedek, birleştirme (V20–V28), BSM800'ü silmek, Mobil Uygulama içeriği.
 4. Karar bekleyen sorular (S1, S8, S9, S15–S19) ve testler (test raporu bölüm 5); W-08 kullanıcıda.
 
 Sorular cevaplandıkça bekleyen adımlar araya alınır.

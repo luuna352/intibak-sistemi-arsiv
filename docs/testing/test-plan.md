@@ -70,15 +70,19 @@ atıfları kitaplardan doğrulanıp eklenecek.
 
 ## 1. Mevcut durum (test envanteri)
 
-28 Kasım itibarıyla kodda olan testler:
+8 Aralık 2026 itibarıyla kodda olan testler:
 
 | Katman | Dosya sayısı | Test sayısı | Tür |
 |---|---|---|---|
-| Backend | 14 test sınıfı | 91 `@Test` | Çoğu unit test (Mockito), 4 sınıf `@WebMvcTest` (controller + Spring Security) |
-| Frontend | 11 test dosyası | 56 `it/test` | Vitest + Testing Library: yardımcı fonksiyonlar ve birkaç component |
+| Backend | 31 test sınıfı | 423 test | Birim testleri (Mockito), `@WebMvcTest` / MockMvc API testleri ve gerçek PostgreSQL ile Testcontainers testleri |
+| Frontend | 44 test dosyası | 394 test | Vitest + Testing Library: yardımcı fonksiyonlar, component ve sayfa testleri |
 
-En çok test edilen sınıflar: `RecordServiceTest` (16), `MatchCalculatorTest` (12), `sourceCourses.test.ts` (13),
-`records.test.ts` (10).
+Bu belgedeki durum sayımı (9 Aralık 2026; tablo satırı sayısı, işaret açıklama tablosu dahil; bir satırda birden çok işaret olabilir): ✅ 364, ⬜ 22, ❓ 18, ⚠️ 7, ❗ 7.
+
+(Eski sayım, 28 Kasım: backend 14 sınıf / 91 test, frontend 11 dosya / 56 test.)
+
+Aşağıdaki "Hiç olmayan test türleri" tablosu 28 Kasım durumudur; Testcontainers, E2E (Playwright), CI ve güvenlik
+testleri o günden sonra eklendi.
 
 **Hiç olmayan test türleri:**
 
@@ -149,12 +153,12 @@ tekrar test edilmez.
 | Seviye | Araç | Ne için | Projede var mı |
 |---|---|---|---|
 | Unit (backend) | JUnit 5, AssertJ, Mockito | `MatchCalculator`, `TcNo`, `GradeTableService` doğrulamaları, `WordFormExporter` | ✅ |
-| Integration (backend) | `@SpringBootTest` + **Testcontainers** (PostgreSQL 17) | Flyway, JPA, CHECK kısıtları, transaction'lar | ⬜ (bağımlılık eklenecek) |
+| Integration (backend) | `@SpringBootTest` + **Testcontainers** (PostgreSQL 17) | Flyway, JPA, CHECK kısıtları, transaction'lar | ✅ |
 | API | MockMvc (`@WebMvcTest` / `@AutoConfigureMockMvc`) | HTTP status, JSON, CSRF, 401 | ✅ `RecordApiTest`: kayıt JSON alan adları, Word indirme ve arşiv, belge yükleme |
 | Unit / component (frontend) | Vitest, Testing Library, user-event, jsdom | Yardımcı fonksiyonlar, form davranışı | ✅ |
 | E2E | **Playwright** | Tarayıcıda tüm akış | ✅ ana akış (E2E-03, E2E-05'in iptal kısmı) |
-| Coverage | **JaCoCo** (backend), `vitest --coverage` (frontend) | Test edilmeyen satır/dal | ⬜ |
-| Mutation | **PIT (pitest)** | Testlerin hatayı gerçekten yakalayıp yakalamadığı | ⬜ |
+| Coverage | **JaCoCo** (backend), `vitest --coverage` (frontend) | Test edilmeyen satır/dal | elle çalışıyor (pit profili) |
+| Mutation | **PIT (pitest)** | Testlerin hatayı gerçekten yakalayıp yakalamadığı | elle çalışıyor (pit profili) |
 | Static | ESLint, `tsc -b`, (isteğe bağlı) SpotBugs | Kod okumadan bulunan hatalar | ✅ ESLint, tsc |
 | Accessibility | axe-core (`@axe-core/playwright`) | Klavye, etiket, kontrast | ⬜ |
 
@@ -210,7 +214,7 @@ Kural: 11 hane, ilk hane 0 değil, 10. ve 11. hane resmi algoritmayla tutmalı. 
 | TC-11 | `1000000014a` | Geçersiz | EP (harf) | ✅ ekranda anında (`studentInfo.test.ts`, `7348395`); sunucu da reddediyor |
 | TC-12 | `null`, `""` | Geçersiz, mesaj "TC Kimlik No geçersiz" | EP | ✅ ekranda anında (`studentInfo.test.ts`, `7348395`); sunucu da reddediyor |
 | TC-13 | `١٠٠٠٠٠٠٠١٤٦` (Arapça rakam) | Geçersiz (regex `[0-9]` sadece ASCII) | EG | ✅ ekranda anında (`studentInfo.test.ts`, `7348395`); sunucu da reddediyor |
-| TC-14 | `mask("10000000146")` | `100•••••146` | EP | ⬜ |
+| TC-14 | `mask("10000000146")` | `100•••••146` | EP | ✅ `TcNoTest.maskKeepsFirstThreeAndLastThreeDigits`, `maskEdgeCasesForNullAndShortInputs`; listede maske: `RecordApiTest` |
 
 > TC-02, TC-03 ve TC-04'ün sonuçları algoritmayla hesaplandı; test yazılırken yeniden kontrol edilecek.
 
@@ -351,7 +355,7 @@ olarak test edilecek ve belgelenecek. Bu tablo o belgenin kendisi.
 | LEN-07 | Bir konu | 500 | Kabul | 400 | ✅ `RecordServiceTest.topicCountAndLengthLimits` |
 | LEN-08 | Konu sayısı (bir ders) | 100 | Kabul | 400 | ✅ `RecordServiceTest.topicCountAndLengthLimits` |
 | LEN-09 | Öğrencinin ders listesi | 200 ders | Kabul | 400 | ✅ `RecordServiceTest.sourceCourseCountLimit` |
-| LEN-10 | Görünen ad (kullanıcı) | 200 | Kabul | 400 | ⬜ |
+| LEN-10 | Görünen ad (kullanıcı) | 200 | Kabul | 400 | ✅ `UserServiceTest.paddedNameAtMaxLengthAfterNormalizationIsAccepted` (200 kabul), `nameExceedingMaxLengthAfterNormalizationIsRejected` (201 → 400) |
 | LEN-11 | Not tablosu adı | 200 | Kabul | 400 | ✅ |
 | LEN-12 | Not tablosu harf | 10 | Kabul | 400 | ✅ |
 | LEN-13 | Plan dersi adı / kod / grup | 200 / 20 / 100 | Kabul | 400 | ✅ |
@@ -368,10 +372,10 @@ olarak test edilecek ve belgelenecek. Bu tablo o belgenin kendisi.
 
 | ID | Değer | Beklenen | Durum |
 |---|---|---|---|
-| YR-01 | 1999 | 400 | ✅ aktif yıl (AY-02) · plan ve kayıt yılı ⬜ |
-| YR-02 | 2000 | Kabul | ✅ aktif yıl (AY-02) · plan ve kayıt yılı ⬜ |
-| YR-03 | 2100 | Kabul | ✅ aktif yıl (AY-02) · plan ve kayıt yılı ⬜ |
-| YR-04 | 2101 | 400 | ✅ aktif yıl (AY-02) · plan ve kayıt yılı ⬜ |
+| YR-01 | 1999 | 400 | ✅ aktif yıl (AY-02) · plan yılı `CurriculumServiceTest.planYearMustBeBetween2000And2100`, kayıt yılı `RecordServiceTest.recordYearBoundsAre2000And2100` (A6) |
+| YR-02 | 2000 | Kabul | ✅ aktif yıl (AY-02) · plan yılı `CurriculumServiceTest.planYearMustBeBetween2000And2100`, kayıt yılı `RecordServiceTest.recordYearBoundsAre2000And2100` (A6) |
+| YR-03 | 2100 | Kabul | ✅ aktif yıl (AY-02) · plan yılı `CurriculumServiceTest.planYearMustBeBetween2000And2100`, kayıt yılı `RecordServiceTest.recordYearBoundsAre2000And2100` (A6) |
+| YR-04 | 2101 | 400 | ✅ aktif yıl (AY-02) · plan yılı `CurriculumServiceTest.planYearMustBeBetween2000And2100`, kayıt yılı `RecordServiceTest.recordYearBoundsAre2000And2100` (A6) |
 | YR-05 | `null` (aktif yıl) | 400 "Yıl girilmelidir" | ✅ (AY-01) |
 
 **Aktif yıl ekranı** (Ayarlar > Aktif Eğitim Yılı, yol haritası 1.1). Test sitesinde (5176 → 8081) ve test
@@ -412,7 +416,7 @@ yapıldıktan sonraki durumdur.
 | KU-02 | API: `"  Dr. Deneme  Bir  "` | Baş ve son boşluk kırpılır | ✅ kırpılıyor; içteki çift boşluk kalıyor | ✅ kırpılıyor; içteki çift boşluk kalıyor (istek dışı, A7) |
 | KU-03 | API: 1 karakter, Türkçe harf (ĞÜŞİÖÇ ğüşıöç), emoji | Kabul, aynen saklanır | ✅ | ✅ |
 | KU-04 | API: 200 / 201 / 10 000 karakter | Kabul / 400 / 400 | ✅ | ✅ |
-| KU-05 | API: 198 harf + baş ve sonda 2'şer boşluk | Kırpılınca 198, kabul | ⚠️ 400: sınır kırpmadan önce sayılıyor | ⚠️ API hâlâ 400; ekran adı kırparak gönderdiği için ekrandan olmuyor (A7) |
+| KU-05 | API: 198 harf + baş ve sonda 2'şer boşluk | Kırpılınca 198, kabul | ⚠️ 400: sınır kırpmadan önce sayılıyor | ✅ 8 Aralık: sunucu önce kırpar, sonra sayar · `UserServiceTest.paddedNameAtMaxLengthAfterNormalizationIsAccepted` |
 | KU-06 | API: `<b>…</b><script>…</script>`, `' OR 1=1 --` | Düz metin olarak saklanır | ✅ | ✅ |
 | KU-07 | API: rol `ADMIN`, rol `uye_2` (API-16) | 400 ve Türkçe mesaj | ❌ 400, mesaj yok (A1 → 0.5) | ✅ `733ec30` 400 "Adresteki "role" değeri geçersiz." (ADMIN ve uye_2), test sitesinde; ad değişmedi |
 | KU-08 | API: `{"displayName": 123}` | 400 | ⚠️ "123" olarak kaydediliyor | ⚠️ istek dışı (A7) |
@@ -434,7 +438,7 @@ yapıldıktan sonraki durumdur.
 | KU-24 | Ekran: şifre sıfırlamada İptal / Tamam | İstek gitmez / rozet "İlk girişte belirlenecek" | ✅ | ✅ |
 | KU-25 | Ekran: 200 karakterlik ad, sağ üst | Tek satır, gerekirse "…" ile kısalır | ⚠️ üst çubuk 4 satıra çıkıyor, "Aktif yıl" kırılıyor | ✅ `d063813` tek satır, "…" ile kısalıyor, üzerine gelince tamamı; aktif yıl hiç kısalmıyor (375, 698, 1280 px) |
 | KU-26 | Ekran: telefon genişliği (375 px) | Ad ve aktif yıl görünür | ❌ ikisi de gizli; sol menü açık kalıp sayfayı daraltıyor (A4) | ✅ `d063813` ad ve aktif yıl alt alta görünüyor; sol menünün açık kalması 4.1 (A4) |
-| KU-27 | Ekran: dar pencere (~700 px) | "Şifreyi sıfırla" görünür | ⚠️ tablo yatay kayıyor, düğme sağda gizli kalıyor | ⚠️ istek dışı (A8) |
+| KU-27 | Ekran: dar pencere (~700 px) | "Şifreyi sıfırla" görünür | ⚠️ tablo yatay kayıyor, düğme sağda gizli kalıyor | ✅ A8 yol haritası 4.1'de kapandı (`dad528b`, FE-C-27: Kullanıcılar tablosu 700 px'te yana kaymaz) · `Layout.test` |
 
 **Ders planları ekranı** (Ayarlar > Ders planları, yol haritası 1.4). Test sitesinde ve test veritabanında denendi
 (NUM-01…08 ve LEN-13…14 de); denemeden sonra planlar eski haline getirildi.
@@ -506,7 +510,7 @@ Ek durumlar (EG):
 | NM-03 | `Fizik - II` | `fizik 2` | Aynı | EP | ✅ `00d9204` (`MatchRulesTest`) |
 | NM-04 | `İŞLETİM SİSTEMLERİ` | `işletim sistemleri` | Aynı (Türkçe locale: İ → i) | EG | ✅ `00d9204` (`MatchRulesTest`) |
 | NM-05 | `Fizik IV` | `Fizik 4` | Aynı | BVA (tablonun son elemanı) | ✅ `00d9204` (`MatchRulesTest`) |
-| NM-06 | `Fizik V` | `Fizik 5` | ❗ **Farklı** çıkar (Roma tablosu IV'te bitiyor) | BVA (tablonun dışı) | ❗ |
+| NM-06 | `Fizik V` | `Fizik 5` | ❗ **Farklı** çıkar (Roma tablosu IV'te bitiyor) | BVA (tablonun dışı) | ✅ Roma tablosu I–X'e uzatıldı; `MatchRulesTest.namesThatAreTheSame` (Fizik V = Fizik 5, VI–X dahil), `nonRomanTokensAreNotCorrupted` |
 | NM-07 | `Programlama` | `Programlama I` | Farklı | EP | ✅ `00d9204` (`MatchRulesTest`) |
 | NM-08 | `Türk Dili I` | `Turk Dili 1` (ASCII) | ❗ Farklı çıkar; `isCommonCourse("Turk Dili")` da false | EG | ❗ ❓ |
 | NM-09 | `Ataturk Ilkeleri` (ASCII) | | ❗ Ortak ders sayılmaz | EG | ❗ ❓ |
@@ -568,8 +572,8 @@ Test sitesinde (8081, test veritabanı) API ile ve ekranda denendi; denemeden so
 |---|---|---|---|---|
 | UP-01 | Geçerli PDF | Kabul | EP | ✅ |
 | UP-02 | Geçerli DOCX | Kabul | EP | ✅ |
-| UP-03 | `.pdf` uzantılı ama içi ZIP (`PK`) | 400 | EG | ⬜ |
-| UP-04 | `.docx` uzantılı ama içi PDF | 400 | EG | ⬜ |
+| UP-03 | `.pdf` uzantılı ama içi ZIP (`PK`) | 400 | EG | ✅ `ApiContractTest.mismatchedZipAndPdfUploadsAreRejected` (SEC-10) |
+| UP-04 | `.docx` uzantılı ama içi PDF | 400 | EG | ✅ `ApiContractTest.mismatchedZipAndPdfUploadsAreRejected` (SEC-10) |
 | UP-05 | `.PDF` (büyük harf uzantı) | Kabul | EG | ⬜ |
 | UP-06 | `.doc` | 400 "Farklı kaydet" mesajı | EP | ✅ (kontrol et) |
 | UP-07 | 0 bayt | 400 "Dosya boş" | BVA | ⬜ |
@@ -606,20 +610,20 @@ döndürür.
 
 | ID | Başlangıç | Olay | Beklenen | Durum |
 |---|---|---|---|---|
-| ST-01 | (yok) | create | OLUSTURULUYOR | ⬜ |
-| ST-02 | OLUSTURULUYOR | update | DEGISTIRILIYOR | ⬜ |
-| ST-03 | OLUSTURULUYOR | word | WORDE_AKTARILDI | ⬜ |
-| ST-04 | WORDE_AKTARILDI | update | DEGISTIRILIYOR | ⬜ |
-| ST-05 | WORDE_AKTARILDI | cancel → restore | WORDE_AKTARILDI | ⬜ |
-| ST-06 | DEGISTIRILIYOR | cancel → restore | DEGISTIRILIYOR | ⬜ |
-| ST-07 | IPTAL | cancel | 400 "zaten iptal" (**geçersiz geçiş**) | ✅ (kontrol et) |
-| ST-08 | OLUSTURULUYOR | restore | 400 "iptal edilmemiş" | ⬜ |
-| ST-09 | IPTAL | update | 400 | ⬜ |
-| ST-10 | IPTAL | word | 400 | ⬜ |
-| ST-11 | IPTAL | belge yükleme | 400 | ✅ |
+| ST-01 | (yok) | create | OLUSTURULUYOR | ✅ `RecordStateMachineTest.createAndUpdateTransitionFromOlusturuluyorToDegistiriliyor` |
+| ST-02 | OLUSTURULUYOR | update | DEGISTIRILIYOR | ✅ `RecordStateMachineTest.createAndUpdateTransitionFromOlusturuluyorToDegistiriliyor` |
+| ST-03 | OLUSTURULUYOR | word | WORDE_AKTARILDI | ✅ `RecordStateMachineTest.exportLocksRecordAndUnlockReturnsToDegistiriliyorForUpdate` |
+| ST-04 | WORDE_AKTARILDI | update | DEGISTIRILIYOR | ✅ `RecordStateMachineTest.exportLocksRecordAndUnlockReturnsToDegistiriliyorForUpdate` |
+| ST-05 | WORDE_AKTARILDI | cancel → restore | WORDE_AKTARILDI | ✅ `RecordStateMachineTest.cancelAndRestoreReturnToExactPreviousActiveStatus` |
+| ST-06 | DEGISTIRILIYOR | cancel → restore | DEGISTIRILIYOR | ✅ `RecordStateMachineTest.cancelAndRestoreReturnToExactPreviousActiveStatus` |
+| ST-07 | IPTAL | cancel | 400 "zaten iptal" (**geçersiz geçiş**) | ✅ `RecordStateMachineTest.cancelledRecordRejectsCancelUpdateExportAndDocumentChanges` |
+| ST-08 | OLUSTURULUYOR | restore | 400 "iptal edilmemiş" | ✅ `RecordStateMachineTest.restoreFromActiveStatusIsRejected` |
+| ST-09 | IPTAL | update | 400 | ✅ `RecordStateMachineTest.cancelledRecordRejectsCancelUpdateExportAndDocumentChanges` |
+| ST-10 | IPTAL | word | 400 | ✅ `RecordStateMachineTest.cancelledRecordRejectsCancelUpdateExportAndDocumentChanges` |
+| ST-11 | IPTAL | belge yükleme | 400 | ✅ `RecordStateMachineTest.cancelledRecordRejectsCancelUpdateExportAndDocumentChanges` |
 | ST-12 | IPTAL | "içerikler transkriptte" kutusunu değiştirme | ❓ İptal edilmiş kayıtta engellenmeli mi? | ❓ |
-| ST-13 | Her geçiş | `updated_by_name` ve `updated_at` o anki kullanıcı ve saat | ⬜ |
-| ST-14 | Kayıt V17'den önce (sonuç saklanmamış) | Açılınca o anki hesap | ⬜ |
+| ST-13 | Her geçiş | `updated_by_name` ve `updated_at` o anki kullanıcı ve saat | ✅ `RecordStateMachineTest` (üç geçiş testinde `updatedByName` ve `updatedAt` denetlenir) |
+| ST-14 | Kayıt V17'den önce (sonuç saklanmamış) | Açılınca o anki hesap | ✅ `RecordStateMachineTest.legacyRecordWithoutStoredPlacementComputesLiveEvaluationOnOpen` |
 
 **Giriş durumu** (ST, `LoginService`):
 
@@ -878,8 +882,8 @@ Element'ler `getByRole`, `getByLabelText` ile bulunur (`getByTestId` son çare).
 
 | ID | Ekran | Test | Beklenen | Durum |
 |---|---|---|---|---|
-| FE-C-01 | Giriş | Rol seçilmeden "Giriş" | Hata mesajı, istek atılmaz | ⬜ |
-| FE-C-02 | Giriş | Yanlış şifre | "Kullanıcı ya da parola hatalı" türü mesaj; şifre kutusu temizlenir mi? | ⬜ |
+| FE-C-01 | Giriş | Rol seçilmeden "Giriş" | Hata mesajı, istek atılmaz | ✅ `LoginPage.test.tsx` (kullanıcı veya parola boşken giriş gönderilmez, uyarı çıkar) |
+| FE-C-02 | Giriş | Yanlış şifre | "Kullanıcı ya da parola hatalı" türü mesaj; şifre kutusu temizlenir mi? | ✅ `LoginPage.test.tsx` (hatalı girişte sunucu mesajı görünür, düğme yeniden açılır; şifre kutusunun temizlenmesi sınanmıyor) |
 | FE-C-03 | Üst çubuk | Giriş yapan kişinin görünen adı sağ üstte | İstek 1 | ⬜ |
 | FE-C-04 | Form | Geçersiz TC yazılınca alan anında **kırmızı** ve açıklama | İstek 1 | ✅ `7348395` (99999999999 → "kontrol haneleri tutmuyor"; boşluklar silinir) |
 | FE-C-05 | Form | Negatif kredi yazılınca hücre kırmızı | İstek 1 | ✅ `a2025a0` kredi / AKTS; ders planı ekranında T/U/Kredi/AKTS `c98060c` (üzerine gelince açıklama); not kutusu: 101, A1, -5 gibi yazım anında kırmızı, altında neden (`courseNumber.test.ts`, `MatchBoard.test.tsx`) |
@@ -902,7 +906,7 @@ Element'ler `getByRole`, `getByLabelText` ile bulunur (`getByTestId` son çare).
 | FE-C-20 | Ders planları | Aynı plan + aynı dönemde aynı kod: tablonun üstünde uyarı, Güncelle çalışır (S9 kararı) | İstek 3 | ✅ |
 | FE-C-21 | Aktif yıl | 2026 girilince "2026-2027" görünür; sınıf → başlama yılı → plan tablosu doğru | Ayrıntı: AY-09…AY-19 | ✅ |
 | FE-C-22 | Kayıt listesi | Başlığa tıklayınca sıralama, çift tıklayınca açma, iptal edilenler varsayılan gizli | | ⬜ |
-| FE-C-23 | Büyük kayıt | 200 dersli kayıt açılınca sayfa donmaz | `c4ddaf8` düzeltmesinin regression testi | ⬜ |
+| FE-C-23 | Büyük kayıt | 200 dersli kayıt açılınca sayfa donmaz | `c4ddaf8` düzeltmesinin regression testi | ✅ `RecordFormPage.test.tsx` ("FE-C-23", 200 ders, zaman sınırı 30 sn) |
 | FE-C-25 | Üst çubuk | "İntibak Sistemi" yazısı ana sayfaya (İntibak Kayıtları) götürür | 4.1 | ✅ `dad528b` Layout.test; test sitesinde |
 | FE-C-26 | Sol menü | ☰ geniş ekranda menüyü gizler / gösterir, tercih sayfa yenilenince de kalır | 4.1 | ✅ `dad528b` Layout.test |
 | FE-C-27 | Sol menü | 900 px altında menü kapalı başlar, sayfanın üstünde açılır, sayfa seçilince kapanır (A4); Kullanıcılar tablosu 700 px'te yana kaymaz (A8) | 4.1 | ✅ `dad528b` Layout.test; test sitesinde 375 px ve 700 px (taşma 51 → 0 px) |
@@ -912,6 +916,16 @@ Element'ler `getByRole`, `getByLabelText` ile bulunur (`getByTestId` son çare).
 | FE-C-31 | Kayıt formu | Kaydet'e hızlıca iki kez basılınca istek bir kez gider (yeni kayıt iki kez oluşmaz); Word, iptal, Ekle (kayıt türü), Oluştur (not tablosu), Yükle (plan) da aynı | 4.3 | ✅ `9f4bc02` `busy.test`; test sitesinde iki tıklamada tek istek |
 | FE-C-32 | Kayıt formu | Kaydetme / iptal sonucu (başarı ya da hata) Kaydet düğmesinin hemen altında görünür; sayfanın en üstünde, görünmeyen yerde kalmaz | 4.3 | ✅ `c50b8ea` test sitesinde |
 | FE-C-24 | MatchBoard | Aynı Yalova dersi ikinci bir derse seçilince iki ders tek satırda birleşir (çoğa-bir); "Satırdan ayır" ayırır; kayıt yeniden açılınca birleşik satır yerinde | 3.1 | ✅ `71cf44b` MatchBoard.test; test sitesinde Programming I + Programming Lab → BSM151, ayrılıp yeniden birleşti, kaydedildi |
+
+**Planda numarası olmayan ek ekran testleri** (pull request ile geldi, 8 Aralık; yukarıdaki FE-C satırlarına bağlı değil):
+
+| Dosya | Ekran |
+|---|---|
+| `frontend/src/curriculum/ContentImportDialog.test.tsx` | Ders içeriği içe aktarma penceresi |
+| `frontend/src/pages/TransferTypesPage.test.tsx` | Kayıt Türleri sayfası |
+| `frontend/src/records/ContentComparison.test.tsx` | İçerik karşılaştırma |
+| `frontend/src/records/GradeTablePreview.test.tsx` | Öğrenci not tablosu önizlemesi |
+| `frontend/src/records/RecordDocuments.test.tsx` | Kayıt belgeleri (transkript, içerik) |
 
 ### 9.3 API mock'u
 
@@ -1024,9 +1038,9 @@ edildi; bulunanlar:
 | B2 | ~~Kayıt tarihi için ileri tarih kontrolü yok~~ Düzeltildi (`03ec3cf`, `7348395`) | `RecordService.validate`, `RecordFormPage` | Orta (istek listesinde) | DT-02, FE-C-06 |
 | B3 | ~~Not tablosunda 0–100'ün eksiksiz kapsanması kontrol edilmiyor~~ Düzeltildi (`59ddf42`) | `GradeTableService.checkCoverage` | Orta (istek listesinde) | GT-05 |
 | B4 | Giderildi (8 Aralık): öğrenci not tablosunda aralık çakışması uyarı veriyor | `RecordService.gradeScale` | Orta | SC-15 |
-| B5 | Bozuk JSON / geçersiz tarih için Türkçe hata mesajı yok | `ApiExceptionHandler` | Düşük | NUM-09, DT-05 |
+| B5 | ~~Bozuk JSON / geçersiz tarih için Türkçe hata mesajı yok~~ Düzeltildi (`733ec30`) | `ApiExceptionHandler` | Düşük | NUM-09, DT-05 |
 | B6 | Giderildi (8 Aralık): giriş denemesi bilgisayar + rol başına sınırlı | `LoginService` | Orta (canlıya çıkınca yüksek) | SEC-02 |
-| B7 | Roma rakamı tablosu IV'te bitiyor (V, VI tanınmıyor) | `MatchCalculator.ROMAN` | Düşük | NM-06 |
+| B7 | ~~Roma rakamı tablosu IV'te bitiyor (V, VI tanınmıyor)~~ Düzeltildi: I–X tanınıyor (`MatchRulesTest.namesThatAreTheSame`) | `MatchCalculator.ROMAN` | Düşük | NM-06 |
 | B8 | ASCII yazılmış "Turk Dili", "Ataturk" ortak ders sayılmıyor | `COMMON_COURSE_WORDS`, `normalizeName` | Düşük-orta | NM-08, NM-09 |
 | B9 | Boşluktaki puan her zaman yukarı gidiyor (89.01 → AA) | `MatchCalculator.convert` | ❓ Kural sorusu | PT1-05 |
 | B10 | BL, YT, M, YZ, BZ notları sistemde yok | `YalovaGrade`, V3 CHECK | ❓ İstek listesinde | GT-09 |
