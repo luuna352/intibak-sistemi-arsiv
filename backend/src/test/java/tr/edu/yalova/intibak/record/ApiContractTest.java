@@ -24,6 +24,7 @@ import java.util.zip.ZipOutputStream;
 
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.pdmodel.PDPage;
+import org.apache.poi.util.LocaleUtil;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -229,10 +230,16 @@ class ApiContractTest {
         long id = createRecord(name);
         getAs("/api/records/" + id).andExpect(status().isOk()).andExpect(jsonPath("$.fullName").value(name));
         byte[] bytes = action(id, "word").andExpect(status().isOk()).andReturn().getResponse().getContentAsByteArray();
+        // Ad şablondaki "büyük harf" biçimiyle görünür; POI bu biçimi bilgisayarın diliyle uygular (İngilizce makinede
+        // i -> I). Word belgeyi Türkçe gösterdiği için test de Türkçe okur; yoksa CI'da kalır, yerelde geçer.
+        java.util.Locale previous = LocaleUtil.getUserLocale();
+        LocaleUtil.setUserLocale(java.util.Locale.forLanguageTag("tr"));
         try (XWPFDocument doc = new XWPFDocument(new ByteArrayInputStream(bytes))) {
             assertThat(doc.getTables().stream().flatMap(t -> t.getRows().stream())
                     .flatMap(r -> r.getTableCells().stream()).map(c -> c.getText()).toList())
                     .anySatisfy(text -> assertThat(text).contains(name.toUpperCase(java.util.Locale.forLanguageTag("tr"))));
+        } finally {
+            LocaleUtil.setUserLocale(previous);
         }
     }
 
