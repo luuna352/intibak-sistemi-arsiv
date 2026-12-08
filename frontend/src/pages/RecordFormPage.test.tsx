@@ -150,6 +150,35 @@ describe('RecordFormPage', () => {
     }
   })
 
+  it('S20: kayıtlı kayıt açılınca boş derse öneri yazılır ama form "değişti" sayılmaz', async () => {
+    const confirmSpy = vi.spyOn(window, 'confirm').mockReturnValue(false)
+    const { router } = renderForm('/kayitlar/7', detail({ planId: 11,
+      sourceCourses: [suggestionSource(1, 'Fizik I'), suggestionSource(2, 'Data Structures')] }), (url) =>
+      url === '/api/plans/11' ? Promise.resolve(Response.json(suggestionPlan)) : undefined)
+    // Öneri kesik çerçeveyle görünür (sekreterin bıraktığı taslakta öneriler kapanmaz).
+    expect(await screen.findByText('DS1 Veri Yapıları')).toBeInTheDocument()
+    expect(screen.getByText('DS1 Veri Yapıları').closest('.MuiChip-root')).toHaveStyle({ borderStyle: 'dashed' })
+    // Kullanıcı bir şeye dokunmadı: sayfadan çıkarken "kaydedilmemiş değişiklik" sorulmaz, geçiş engellenmez.
+    await router.navigate('/yeni-form')
+    await waitFor(() => expect(router.state.location.pathname).toBe('/yeni-form'))
+    expect(confirmSpy).not.toHaveBeenCalled()
+    confirmSpy.mockRestore()
+  })
+
+  it('S21: kayıtta elle boşaltılan derse açılışta öneri yazılmaz; kaydedince işaret sunucuya gider', async () => {
+    const { calls } = renderForm('/kayitlar/7', detail({ planId: 11, sourceCourses: [
+      { ...suggestionSource(1, 'Fizik I'), matchDismissed: true }, suggestionSource(2, 'Data Structures')] }), (url) =>
+      url === '/api/plans/11' ? Promise.resolve(Response.json(suggestionPlan)) : undefined)
+    expect(await screen.findByText('DS1 Veri Yapıları')).toBeInTheDocument()
+    expect(screen.queryByText('F1 Fizik I')).not.toBeInTheDocument()
+
+    await userEvent.click(screen.getByRole('checkbox', { name: /Kontrol ettim/ }))
+    await userEvent.click(screen.getByRole('button', { name: 'Kaydet' }))
+    await waitFor(() => expect(calls('/api/records/7', 'PUT')).toHaveLength(1))
+    const sent = JSON.parse(calls('/api/records/7', 'PUT')[0][1]!.body as string)
+    expect(sent.sourceCourses.map((c: { matchDismissed: boolean }) => c.matchDismissed)).toEqual([true, false])
+  })
+
   it.each([true, false])('kayıttan açılan satırın counted=%s kararı korunur', async (counted) => {
     const incoming = { ...suggestionSource(1, 'Data Structures'), convertedGrade: 'BA', topics: [], source: 0 }
     const yalova = { ...incoming, code: 'DS1', name: 'Veri Yapıları', source: null }

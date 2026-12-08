@@ -108,12 +108,14 @@ describe('suggestedMatches', () => {
     expect(suggestedMatches([weak, strong], plan, result)).toEqual([])
   })
 
-  it('dolu ve elle boşaltılmış derslere dokunmaz; form işaretleri APIye gitmez', () => {
+  it('dolu ve elle boşaltılmış derslere dokunmaz; boşaltma kararı APIye gider, öneri işareti gitmez', () => {
     const [a, b, c] = [source('Fizik I'), source('Veri Yapıları', { matchDismissed: true }), source('Data Structures')]
     const plan = [course('F1', 'Fizik I'), course('DS1', 'Veri Yapıları')]
     const existing = newMatch([a.key], [plan[1]], () => '')
     expect(suggestedMatches([a, b, c], plan, [existing])).toEqual([])
-    expect(toSourceInput(b)).not.toHaveProperty('matchDismissed')
+    // S21: "elle boşaltıldı" kaydedilir (V28); işaretsiz ders false gider.
+    expect(toSourceInput(b).matchDismissed).toBe(true)
+    expect(toSourceInput(c).matchDismissed).toBe(false)
     expect(toMatchInput({ ...existing, guessed: true }, () => 0)).not.toHaveProperty('guessed')
   })
 })

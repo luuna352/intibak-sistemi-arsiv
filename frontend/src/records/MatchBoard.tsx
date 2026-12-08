@@ -60,6 +60,9 @@ type Props = {
   onSourcesChange: Dispatch<SetStateAction<EditSource[]>>
   matches: EditMatch[]
   onMatchesChange: Dispatch<SetStateAction<EditMatch[]>>
+  // Kendiliğinden eklenen öneriler bu yoldan yazılır (S20): öneri kullanıcının değişikliği değildir, formu "değişti"
+  // yapmaz. Verilmezse onMatchesChange kullanılır.
+  onSuggest?: Dispatch<SetStateAction<EditMatch[]>>
   // Hesap sonucu (backend önizlemesi); sırası matches ile aynı.
   results: MatchView[]
   // Seçilen sınıfın planındaki Yalova dersleri (yarıyılı ve seçmeli grubuyla).
@@ -109,20 +112,21 @@ function usedFromSignature(signature: string): Map<string, number> {
  * Hız: her blok memo'lu; bir kutuya yazınca sadece o blok yeniden çizilir (200 derse kadar liste olabilir). Yalova
  * dersi seçme kutusu (Autocomplete) sadece tıklanınca açılır; 200 satırda 200 açılır liste çizilmez.
  */
-function MatchBoard({ sources, onSourcesChange, matches, onMatchesChange, results, planCourses, sections,
+function MatchBoard({ sources, onSourcesChange, matches, onMatchesChange, onSuggest, results, planCourses, sections,
   disabled, suggestionsEnabled = true, countedCredit = null }: Props) {
   const blocks = useMemo(() => buildBlocks(sources, matches), [sources, matches])
   const choices = useMemo(() => distinctCourses(planCourses), [planCourses])
 
   // Yalnızca boşta ve elle dokunulmamış derslere öneri eklenir. Kilitli kaydın açılması hiçbir satırı değiştirmez.
+  const addSuggestions = onSuggest ?? onMatchesChange
   useEffect(() => {
     if (disabled || !suggestionsEnabled || planCourses.length === 0) return
     if (suggestedMatches(sources, planCourses, matches).length === 0) return
-    onMatchesChange((prev) => {
+    addSuggestions((prev) => {
       const added = suggestedMatches(sources, planCourses, prev)
       return added.length ? [...prev, ...added] : prev
     })
-  }, [disabled, suggestionsEnabled, sources, planCourses, matches, onMatchesChange])
+  }, [disabled, suggestionsEnabled, sources, planCourses, matches, addSuggestions])
 
   // Hangi Yalova dersi hangi eşleştirmede: sadece Yalova dersleri değişince yeni Map olur (içerik kutusuna yazmak ya
   // da kutuyu işaretlemek bütün blokları yeniden çizdirmesin).

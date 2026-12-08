@@ -58,17 +58,21 @@ public class IntibakSourceCourse {
     @Column(length = 10)
     private String grade;
 
+    // Komisyon bu dersin karşılığını elle seçti ya da bilerek boşalttı (V28): kayıt açılınca derse öneri yazılmaz.
+    @Column(name = "match_dismissed", nullable = false)
+    private boolean matchDismissed;
+
     protected IntibakSourceCourse() {
     }
 
     public IntibakSourceCourse(int position, String code, String name, String semester, BigDecimal credit,
-            BigDecimal ects, CourseLanguage language, String grade) {
-        update(position, code, name, semester, credit, ects, language, grade);
+            BigDecimal ects, CourseLanguage language, String grade, boolean matchDismissed) {
+        update(position, code, name, semester, credit, ects, language, grade, matchDismissed);
     }
 
     /** Ekrandaki haliyle değiştirir (sırası dahil); kimliği ve ona bağlı eşleştirmeler aynı kalır. */
     public void update(int position, String code, String name, String semester, BigDecimal credit, BigDecimal ects,
-            CourseLanguage language, String grade) {
+            CourseLanguage language, String grade, boolean matchDismissed) {
         this.position = position;
         this.code = code;
         this.name = name;
@@ -77,6 +81,7 @@ public class IntibakSourceCourse {
         this.ects = ects;
         this.language = language;
         this.grade = grade;
+        this.matchDismissed = matchDismissed;
     }
 
     void attachTo(IntibakRecord record) {
@@ -117,5 +122,9 @@ public class IntibakSourceCourse {
 
     public String getGrade() {
         return grade;
+    }
+
+    public boolean isMatchDismissed() {
+        return matchDismissed;
     }
 }

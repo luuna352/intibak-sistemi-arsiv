@@ -24,13 +24,15 @@ const plan = (code: string, name: string, content: string | null = null): PlanCo
 })
 
 describe('ders dili kararı', () => {
-  it('yeni satır öneriye açıktır; kayıtlı dil korunur ve karar bayrağı backend’e gönderilmez', () => {
+  it('yeni satır öneriye açıktır; kayıtlı dil korunur, dil bayrağı gönderilmez, boşaltma kararı gider ve geri gelir', () => {
     expect(emptySource().languageTouched).toBe(false)
     const saved = { id: 12, code: 'PHY101', name: 'Physics 1', semester: '1', credit: 3, ects: 5,
-      grade: 'AA', language: 'TR' as const }
+      grade: 'AA', language: 'TR' as const, matchDismissed: true }
     const edit = toEditSource(saved)
-    expect(edit).toMatchObject({ language: 'TR', languageTouched: true })
+    expect(edit).toMatchObject({ language: 'TR', languageTouched: true, matchDismissed: true })
     expect(toSourceInput(edit)).toEqual(saved)
+    // V28'den önceki cevapta alan yoksa ders işaretsiz sayılır.
+    expect(toEditSource({ ...saved, matchDismissed: undefined }).matchDismissed).toBe(false)
   })
 })
 

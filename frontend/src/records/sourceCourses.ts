@@ -24,6 +24,8 @@ export type SourceCourseView = {
   grade: string | null
   // Dersin kalıcı kimliği (V19): kaydederken geri gönderilir, ders yerinde güncellenir.
   id: number | null
+  // Komisyon karşılığı elle seçti ya da bilerek boşalttı (V28, S21): kayıt açılınca derse öneri yazılmaz.
+  matchDismissed?: boolean
 }
 
 // Ekranda düzenlenen ders: kutular metin tutar. key: eşleştirmedeki karşı ders bu numarayla listedeki derse bağlanır
@@ -41,7 +43,7 @@ export type EditSource = {
   language: Language
   // Yalnızca formda tutulur: komisyonun seçtiği/kayıtlı dil, ad önerisiyle değiştirilmez.
   languageTouched: boolean
-  // Yalnızca formda: elle seçilen/boşaltılan ders kendiliğinden yeniden eşleştirilmez.
+  // Elle seçilen/boşaltılan ders kendiliğinden yeniden eşleştirilmez. Kaydedilir ve kayıt açılınca geri gelir (V28).
   matchDismissed?: boolean
 }
 
@@ -73,6 +75,8 @@ export const toEditSource = (s: SourceCourseView): EditSource => ({
   language: s.language,
   // Kayıtlı dil komisyonun kararıdır (eşleştirmedeki countedTouched gibi).
   languageTouched: true,
+  // Kayıtlı "elle seçildi/boşaltıldı" kararı (S21); işaretsiz derse açılışta öneri gelebilir, form kirlenmez (S20).
+  matchDismissed: s.matchDismissed === true,
 })
 
 /** Tamamen boş ve hiçbir eşleştirmede kullanılmayan satır kayda gitmez (yeni eklenip doldurulmamış satır). */
@@ -93,6 +97,7 @@ export const toSourceInput = (s: EditSource) => ({
   ects: toNumber(s.ects),
   language: s.language,
   grade: s.grade,
+  matchDismissed: s.matchDismissed === true,
 })
 
 // "BL": önceki üniversitede alınıp notsuz geçirilmiş ders; gerçek harf önceki kaydın transkriptinden yazılır.

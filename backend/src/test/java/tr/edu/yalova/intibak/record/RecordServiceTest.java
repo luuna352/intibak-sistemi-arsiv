@@ -623,9 +623,9 @@ class RecordServiceTest {
     void sourceCoursesKeepTheirIdentityAndMatchesLinkToThem() {
         IntibakRecord record = existing();
         IntibakSourceCourse physics = new IntibakSourceCourse(0, null, "Fizik I", "1", null, null, CourseLanguage.TR,
-                "BB");
+                "BB", false);
         IntibakSourceCourse chemistry = new IntibakSourceCourse(1, null, "Kimya", "1", null, null, CourseLanguage.TR,
-                "CC");
+                "CC", false);
         // Veritabanının verdiği kimlikler (testte elle).
         ReflectionTestUtils.setField(physics, "id", 10L);
         ReflectionTestUtils.setField(chemistry, "id", 11L);
@@ -633,7 +633,7 @@ class RecordServiceTest {
 
         // Fizik listeden çıkarıldı, Kimya başa geçti (kimliğiyle), yeni Biyoloji eklendi; satır Kimya'ya bağlı.
         List<RecordService.SourceCourseInput> sources = List.of(
-                new RecordService.SourceCourseInput(null, "Kimya", "2", null, null, null, "CB", 11L),
+                new RecordService.SourceCourseInput(null, "Kimya", "2", null, null, null, "CB", 11L, true),
                 new RecordService.SourceCourseInput(null, "Biyoloji", "1", null, null, null, "AA"));
         RecordService.MatchInput match = new RecordService.MatchInput(false,
                 List.of(new RecordService.CourseInput(null, null, null, null, null, null, null, null, 0)),
@@ -646,11 +646,15 @@ class RecordServiceTest {
         assertThat(record.getSourceCourses().get(0)).isSameAs(chemistry);
         assertThat(chemistry.getPosition()).isZero();
         assertThat(chemistry.getGrade()).isEqualTo("CB");
+        // S21: "elle seçildi/boşaltıldı" işareti yerinde güncellenir; işaretsiz gelen yeni ders false olur.
+        assertThat(chemistry.isMatchDismissed()).isTrue();
+        assertThat(record.getSourceCourses().get(1).isMatchDismissed()).isFalse();
         assertThat(record.getSourceCourses().get(1).getName()).isEqualTo("Biyoloji");
         assertThat(record.getMatches().get(0).coursesOn(MatchSide.INCOMING).get(0).getSourceCourse())
                 .isSameAs(chemistry);
         // Ekrana kimlik ve listedeki sıra gider.
         assertThat(updated.sourceCourses().get(0).id()).isEqualTo(11L);
+        assertThat(updated.sourceCourses().get(0).matchDismissed()).isTrue();
         assertThat(updated.evaluation().matches().get(0).incoming().get(0).source()).isEqualTo(0);
         assertThat(updated.evaluation().matches().get(0).incoming().get(0).grade()).isEqualTo("CB");
         // Yeni dersler kimlik alsın diye satırlar eklenmeden önce liste veritabanına yazılır; sonda bir kez daha

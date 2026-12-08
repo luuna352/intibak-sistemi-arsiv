@@ -101,10 +101,11 @@ public class RecordService {
 
     /**
      * Öğrencinin transkriptindeki bir ders (V14; eşleşmeyenler de listede durur). id: dersin kalıcı kimliği (V19);
-     * ekran kaydederken geri gönderir, böylece ders silinip yeniden yazılmaz, yerinde güncellenir.
+     * ekran kaydederken geri gönderir, böylece ders silinip yeniden yazılmaz, yerinde güncellenir. matchDismissed:
+     * komisyon dersin karşılığını elle seçti ya da bilerek boşalttı (V28); ekran bu derse öneri yazmaz.
      */
     public record SourceCourseView(String code, String name, String semester, BigDecimal credit, BigDecimal ects,
-            CourseLanguage language, String grade, Long id) {
+            CourseLanguage language, String grade, Long id, boolean matchDismissed) {
     }
 
     /**
@@ -183,15 +184,22 @@ public class RecordService {
     /**
      * Öğrencinin ders listesindeki bir ders (formdaki iki sütunlu ekranın sol tarafı). id: kayıtta zaten olan dersin
      * kimliği (yeni eklenen satırda boş). Eşleştirmedeki karşı ders bu listeye istekteki sırasıyla (source) bağlanır;
-     * kaydedilirken bağlantı dersin kimliğine çevrilir.
+     * kaydedilirken bağlantı dersin kimliğine çevrilir. matchDismissed: elle seçildi/boşaltıldı işareti (V28; boşsa
+     * false).
      */
     public record SourceCourseInput(String code, String name, String semester, BigDecimal credit, BigDecimal ects,
-            CourseLanguage language, String grade, Long id) {
+            CourseLanguage language, String grade, Long id, Boolean matchDismissed) {
 
         /** Yeni ders (kimliği yok; testlerde kısa yol). */
         public SourceCourseInput(String code, String name, String semester, BigDecimal credit, BigDecimal ects,
                 CourseLanguage language, String grade) {
-            this(code, name, semester, credit, ects, language, grade, null);
+            this(code, name, semester, credit, ects, language, grade, null, null);
+        }
+
+        /** İşaretsiz ders (testlerde kısa yol). */
+        public SourceCourseInput(String code, String name, String semester, BigDecimal credit, BigDecimal ects,
+                CourseLanguage language, String grade, Long id) {
+            this(code, name, semester, credit, ects, language, grade, id, null);
         }
     }
 
@@ -686,13 +694,15 @@ public class RecordService {
         String semester = text(s.semester(), 20, prefix + name + " yarıyılı");
         CourseLanguage language = s.language() == null ? CourseLanguage.TR : s.language();
         String grade = text(s.grade(), 10, prefix + name + " notu");
+        boolean dismissed = Boolean.TRUE.equals(s.matchDismissed());
         IntibakSourceCourse old = existing == null || s.id() == null ? null
                 : existing.getSourceCourses().stream().filter(c -> s.id().equals(c.getId())).findFirst().orElse(null);
         if (old != null) {
-            old.update(position, code, name, semester, s.credit(), s.ects(), language, grade);
+            old.update(position, code, name, semester, s.credit(), s.ects(), language, grade, dismissed);
             return old;
         }
-        return new IntibakSourceCourse(position, code, name, semester, s.credit(), s.ects(), language, grade);
+        return new IntibakSourceCourse(position, code, name, semester, s.credit(), s.ects(), language, grade,
+                dismissed);
     }
 
     /**
@@ -974,7 +984,7 @@ public class RecordService {
         Evaluation evaluation = stored(r, live);
         List<SourceCourseView> sources = r.getSourceCourses().stream()
                 .map(s -> new SourceCourseView(s.getCode(), s.getName(), s.getSemester(), s.getCredit(), s.getEcts(),
-                        s.getLanguage(), s.getGrade(), s.getId()))
+                        s.getLanguage(), s.getGrade(), s.getId(), s.isMatchDismissed()))
                 .toList();
         return new Detail(r.getId(), r.getTcNo(), r.getFullName(), r.getTransferType().getId(),
                 r.getTransferType().getName(),

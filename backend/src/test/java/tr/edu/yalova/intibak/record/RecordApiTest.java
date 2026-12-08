@@ -59,7 +59,7 @@ class RecordApiTest {
 
     private long createRecord(String fullName) {
         List<SourceCourseInput> sources = List.of(new SourceCourseInput("FIZ101", "Fizik I", "1",
-                new BigDecimal("4"), new BigDecimal("6"), CourseLanguage.TR, "BA", null));
+                new BigDecimal("4"), new BigDecimal("6"), CourseLanguage.TR, "BA", null, true));
         List<MatchInput> matches = List.of(new MatchInput(true,
                 List.of(new CourseInput(null, null, null, null, null, null, null, null, 0)),
                 List.of(new CourseInput("BSM103", "Fizik", new BigDecimal("4"), new BigDecimal("5"), CourseLanguage.TR,
@@ -115,6 +115,8 @@ class RecordApiTest {
                 .andExpect(jsonPath("$.sourceCourses[0].ects").value(6))
                 .andExpect(jsonPath("$.sourceCourses[0].language").value("TR"))
                 .andExpect(jsonPath("$.sourceCourses[0].grade").value("BA"))
+                // S21: elle seçildi/boşaltıldı işareti veritabanına yazılıp geri okunur (V28).
+                .andExpect(jsonPath("$.sourceCourses[0].matchDismissed").value(true))
                 .andExpect(jsonPath("$.gradeScale[0].letter").value("BA"))
                 .andExpect(jsonPath("$.gradeScale[0].minScore").value(85))
                 .andExpect(jsonPath("$.gradeScale[0].maxScore").value(90))

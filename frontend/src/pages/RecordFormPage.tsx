@@ -882,7 +882,7 @@ export default function RecordFormPage() {
         )}
         {/* Word formu düzeninde: solda öğrencinin dersi, karşısında Yalova dersi (3.1). */}
         <MatchBoard sources={sources} onSourcesChange={editSources} matches={matches} onMatchesChange={editMatches}
-          results={evaluation?.matches ?? NO_RESULTS} planCourses={planCourses} sections={sections}
+          onSuggest={setMatches} results={evaluation?.matches ?? NO_RESULTS} planCourses={planCourses} sections={sections}
           disabled={readOnly} suggestionsEnabled={record?.status !== 'WORDE_AKTARILDI' && (record?.unlocks.length ?? 0) === 0}
           countedCredit={placement?.countedCredit ?? null} />
         <Typography variant="body2" color="text.secondary" sx={{ mt: 1 }}>
