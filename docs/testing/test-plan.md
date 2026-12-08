@@ -582,12 +582,12 @@ Test sitesinde (8081, test veritabanı) API ile ve ekranda denendi; denemeden so
 | UP-10 | 31 MB üstü (istek sınırı) | 400 "en fazla 30 MB" (handler) | BVA | ⬜ |
 | UP-11 | Dosya adı `C:\Users\x\transkript.pdf` | Ad `transkript.pdf` olarak saklanır | EG | ✅ (kontrol et) |
 | UP-12 | 300 karakterlik ad | Sondan 255 karakter, uzantı korunur | BVA | ⬜ |
-| UP-13 | Türkçe ad `İçerik Belgesi Ğ.pdf` | İndirmede ad bozulmaz (UTF-8) | EG | ⬜ |
+| UP-13 | Türkçe ad `İçerik Belgesi Ğ.pdf` | İndirmede ad bozulmaz (UTF-8) | EG | 🟡 saklanan ad bozulmuyor: `RecordDocumentServiceTest.preservesTurkishCharactersInUploadedFileName`; indirme başlığındaki Türkçe ad yalnızca Word indirmesinde sınanıyor (`RecordApiTest`) |
 | UP-14 | Şifreli PDF | 400 "bozuk ya da şifreli" | EG | ✅ ApiContractTest.pdfThatCannotBeOpenedIsRejected (açılış şifreli PDF yüklenirken reddedilir) |
 | UP-15 | Taranmış (resim) PDF | 400 "Belgede yazı bulunamadı" | EP | ⬜ |
 | UP-16 | Bozuk PDF (`%PDF` ile başlayıp sonu kesik) | 400, sunucu 500 vermez | EG | ✅ ApiContractTest.pdfThatCannotBeOpenedIsRejected (8 Aralık: PDF yüklenirken açılıp sayfası olduğu kontrol edilir) |
 | UP-17 | İptal edilmiş kayda yükleme | 400 | ST | ✅ (kontrol et) |
-| UP-18 | Aynı türden ikinci belge | Eskisinin yerine geçer (UNIQUE record_id, kind) | EP | ⬜ |
+| UP-18 | Aynı türden ikinci belge | Eskisinin yerine geçer (UNIQUE record_id, kind) | EP | ✅ `RecordDocumentServiceTest.uploadingSameKindReplacesExistingDocument` |
 | UP-19 | "Zip bomb" DOCX (çok küçük, açılınca GB'larca) | Sunucu belleği dolmamalı | EG (güvenlik) | ⬜ ❓ POI'nin `ZipSecureFile` sınırları varsayılan açık mı, test et |
 | UP-20 | Excel başlıkları yanlış sırada | 400 "şablon tanınmadı" | EP | ✅ (kontrol et) |
 | UP-21 | Excel'de kredi hücresinde `"üç"` | 400 "Excel 2. satır: Kredi sayı olmalı" | EP | ✅ birim testi (`textInNumberCellNamesTheCell`) |
@@ -884,7 +884,7 @@ Element'ler `getByRole`, `getByLabelText` ile bulunur (`getByTestId` son çare).
 |---|---|---|---|---|
 | FE-C-01 | Giriş | Rol seçilmeden "Giriş" | Hata mesajı, istek atılmaz | ✅ `LoginPage.test.tsx` (kullanıcı veya parola boşken giriş gönderilmez, uyarı çıkar) |
 | FE-C-02 | Giriş | Yanlış şifre | "Kullanıcı ya da parola hatalı" türü mesaj; şifre kutusu temizlenir mi? | ✅ `LoginPage.test.tsx` (hatalı girişte sunucu mesajı görünür, düğme yeniden açılır; şifre kutusunun temizlenmesi sınanmıyor) |
-| FE-C-03 | Üst çubuk | Giriş yapan kişinin görünen adı sağ üstte | İstek 1 | ⬜ |
+| FE-C-03 | Üst çubuk | Giriş yapan kişinin görünen adı sağ üstte | İstek 1 | ✅ `Layout.test.tsx` (FE-C-03: görünen ad ve aktif yıl) |
 | FE-C-04 | Form | Geçersiz TC yazılınca alan anında **kırmızı** ve açıklama | İstek 1 | ✅ `7348395` (99999999999 → "kontrol haneleri tutmuyor"; boşluklar silinir) |
 | FE-C-05 | Form | Negatif kredi yazılınca hücre kırmızı | İstek 1 | ✅ `a2025a0` kredi / AKTS; ders planı ekranında T/U/Kredi/AKTS `c98060c` (üzerine gelince açıklama); not kutusu: 101, A1, -5 gibi yazım anında kırmızı, altında neden (`courseNumber.test.ts`, `MatchBoard.test.tsx`) |
 | FE-C-06 | Form | Tarih seçicide bugünden sonrası seçilemez (`max` = bugün) | DT-02 | ✅ `7348395` |
@@ -1045,7 +1045,7 @@ edildi; bulunanlar:
 | B9 | Boşluktaki puan her zaman yukarı gidiyor (89.01 → AA) | `MatchCalculator.convert` | ❓ Kural sorusu | PT1-05 |
 | B10 | BL, YT, M, YZ, BZ notları sistemde yok | `YalovaGrade`, V3 CHECK | ❓ İstek listesinde | GT-09 |
 | B11 | Aynı kayda aynı anda iki Word → sürüm çakışması ihtimali | `RecordWordService` | Düşük | CC-03 |
-| B12 | `statusCounts` bütün kayıtları belleğe alıyor | `RecordService.statusCounts` | Düşük (az kayıt) | NF-05 |
+| B12 | ~~`statusCounts` bütün kayıtları belleğe alıyor~~ Düzeltildi: veritabanında `GROUP BY` ile sayılıyor (`IntibakRecordRepository.countByStatus`; IT-15 gerçek veritabanıyla sınıyor) | `RecordService.statusCounts` | Düşük (az kayıt) | NF-05 |
 
 > Bunlar "kesin hata" değil, test yazılınca doğrulanacak şüpheler. Her biri için önce testi yaz (kırmızı görsün),
 > sonra düzelt (yeşil). Bu, TDD'nin "red → green" adımıdır ve tezde "test ile bulunan hata" olarak anlatılabilir.

@@ -42,6 +42,13 @@ describe('Layout (4.1)', () => {
     localStorage.clear()
   })
 
+  it('FE-C-03: üst çubukta giriş yapan rolün görünen adı ve aktif eğitim yılı görünür', () => {
+    screenWidth(false)
+    renderAt('/kayitlar')
+    expect(screen.getByText('Üye 2')).toBeInTheDocument()
+    expect(screen.getByText('2026-2027')).toBeInTheDocument()
+  })
+
   it('"İntibak Sistemi" yazısı ana sayfaya (İntibak kayıtları) götürür', () => {
     screenWidth(false)
     renderAt('/ayarlar/kullanicilar')
