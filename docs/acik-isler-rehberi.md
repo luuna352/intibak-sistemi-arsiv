@@ -77,7 +77,7 @@ kullanıcınındır.
 | A-23 | Mevzuat özetinin 22. bölümündeki diğer açık sorular | Karar | İyi olur |
 | A-24 | S5 (test planındaki kitap atıflarının sayfa numaraları) | Doğrulama | İyi olur |
 | A-25 | Lisans (MIT önerildi) | Karar | İyi olur |
-| A-26 | GitHub'daki PR #1'in kapatılması | Karar | Şart |
+| ✅ A-26 (karar 9 Aralık: PR açık kalır) | GitHub'daki PR #1'in kapatılması | Karar | Şart |
 | A-27 | PR #1'deki iki yeni eşleştirme uyarısı (çoğa-birde FF / DZ ders; aynı Yalova dersi birden çok satırda) | Karar | İyi olur |
 | A-28 | PR #1'deki belgeler (mimari karar belgeleri, yeni README, repoya `AGENTS.md`) | Karar | İyi olur |
 | ✅ B-01 (ecafca4) | Word satırları yarıyıl sırasında değil | Düzeltme | Şart |
@@ -387,7 +387,7 @@ Bu gruptaki hiçbir madde için kod yazılmaz; karar gelince "Kod işi" doğar.
 - **Kimin işi:** Kullanıcının kararı, danışman onayı sonrası.
 - **Kaynak:** calisma-sureci "Kullanıcının yapacakları".
 
-### A-26  GitHub'daki PR #1'in kapatılması
+### ✅ A-26  GitHub'daki PR #1'in kapatılması
 - **Ne bu?** Bir arkadaşın GitHub'da açtığı büyük bir çekme isteği (PR #1, `feat/roadmap-mvp-complete`) açık duruyor.
 - **Senaryo:** İçinde bazı iyi şeyler vardı (V27, Word silme, A5, A12, Roma rakamları); bazıları (giriş kilidi, aralık ve kod engelleri, belge değişiklikleri) alınmadı; yerine kararlar yazıldı.
 - **Şu an ne oluyor?** Kararlı kısımları zaten dala alındı. PR hâlâ açık.
