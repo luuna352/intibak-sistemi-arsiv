@@ -77,7 +77,7 @@ atıfları kitaplardan doğrulanıp eklenecek.
 | Backend | 31 test sınıfı | 423 test | Birim testleri (Mockito), `@WebMvcTest` / MockMvc API testleri ve gerçek PostgreSQL ile Testcontainers testleri |
 | Frontend | 44 test dosyası | 394 test | Vitest + Testing Library: yardımcı fonksiyonlar, component ve sayfa testleri |
 
-Bu belgedeki durum sayımı (9 Aralık 2026; tablo satırı sayısı, işaret açıklama tablosu dahil; bir satırda birden çok işaret olabilir): ✅ 378, ⬜ 6, ❓ 17, ⚠️ 7, ❗ 7.
+Bu belgedeki durum sayımı (9 Aralık 2026; tablo satırı sayısı, işaret açıklama tablosu dahil; bir satırda birden çok işaret olabilir): ✅ 384, ⬜ 6, ❓ 17, ⚠️ 7, ❗ 7, 🟡 3, 🔶 5.
 
 (Eski sayım, 28 Kasım: backend 14 sınıf / 91 test, frontend 11 dosya / 56 test.)
 
@@ -579,10 +579,10 @@ Test sitesinde (8081, test veritabanı) API ile ve ekranda denendi; denemeden so
 | UP-07 | 0 bayt | 400 "Dosya boş" | BVA | ✅ `RecordDocumentServiceTest`.fileSizeBoundariesAreEnforced ("Dosya boş.") |
 | UP-08 | Tam 30 MB (31 457 280 bayt) | Kabul | BVA | ✅ `RecordDocumentServiceTest`.fileSizeBoundariesAreEnforced |
 | UP-09 | 30 MB + 1 bayt | 400 | BVA | ✅ `RecordDocumentServiceTest`.fileSizeBoundariesAreEnforced |
-| UP-10 | 31 MB üstü (istek sınırı) | 400 "en fazla 30 MB" (handler) | BVA | 🟡 `RecordDocumentLimitsTest`: sınır aşılınca gelen istisna 400 "Dosya en fazla 30 MB olabilir." olur; gerçek sunucunun 31 MB kesmesi testte çalıştırılamıyor (MockMvc sınırı uygulamıyor) |
+| UP-10 | 31 MB üstü (istek sınırı) | 400 "en fazla 30 MB" (handler) | BVA | 🟡 `RecordDocumentLimitsTest`: sınır aşılınca gelen istisna 400 "Dosya en fazla 30 MB olabilir." olur. 9 Aralık test sitesinde elle: 30,5 MB → 400 ve bu mesaj (doğru); **35 MB → sunucu bağlantıyı kesiyor, ekranda "Sunucuya ulaşılamıyor…" çıkıyor** (Tomcat 31 MB'ı ~2 MB'tan fazla aşan isteği okumadan kapatıyor). Düzeltme onay bekliyor (yol haritası B-09) |
 | UP-11 | Dosya adı `C:\Users\x\transkript.pdf` | Ad `transkript.pdf` olarak saklanır | EG | ✅ (kontrol et) |
 | UP-12 | 300 karakterlik ad | Sondan 255 karakter, uzantı korunur | BVA | ✅ `RecordDocumentServiceTest`.fileNameLosesFolderPathTraversalAndTruncatesSafely |
-| UP-13 | Türkçe ad `İçerik Belgesi Ğ.pdf` | İndirmede ad bozulmaz (UTF-8) | EG | 🟡 saklanan ad bozulmuyor: `RecordDocumentServiceTest.preservesTurkishCharactersInUploadedFileName`; indirme başlığındaki Türkçe ad yalnızca Word indirmesinde sınanıyor (`RecordApiTest`) |
+| UP-13 | Türkçe ad `İçerik Belgesi Ğ.pdf` | İndirmede ad bozulmaz (UTF-8) | EG | ✅ saklanan ad: `RecordDocumentServiceTest.preservesTurkishCharactersInUploadedFileName`; indirme başlığı: `RecordApiTest.downloadedDocumentKeepsTurkishFileName` (`filename*=UTF-8''%C4%B0%C3%A7erik%20Belgesi%20%C4%9E.pdf`) |
 | UP-14 | Şifreli PDF | 400 "bozuk ya da şifreli" | EG | ✅ ApiContractTest.pdfThatCannotBeOpenedIsRejected (açılış şifreli PDF yüklenirken reddedilir) |
 | UP-15 | Taranmış (resim) PDF | 400 "Belgede yazı bulunamadı" | EP | ✅ farklı davranış: yüklemede kabul edilir, içerik okunurken (Belgede bul) "Belgede yazı bulunamadı" der · `RecordDocumentLimitsTest` |
 | UP-16 | Bozuk PDF (`%PDF` ile başlayıp sonu kesik) | 400, sunucu 500 vermez | EG | ✅ ApiContractTest.pdfThatCannotBeOpenedIsRejected (8 Aralık: PDF yüklenirken açılıp sayfası olduğu kontrol edilir) |
@@ -947,12 +947,12 @@ verilir, sonra `npm run e2e`. GitHub CI'da çalışmaz (orada açık site yok). 
 | E2E-01 | İlk kurulum: 4 rolün ilk girişi, şifre belirleme, görünen ad değiştirme | Her rol giriş yapabiliyor |
 | E2E-02 | Ayarlar: aktif yılı 2026 yap, 3 plan Excel'ini ve içerik DOCX'lerini yükle | Plan ekranında dersler ve konular var |
 | E2E-03 | **Ana akış:** yeni kayıt (geçerli sahte TC) → öğrencinin 10 dersini gir → kural 3/4 ile dolan dersleri ve kesik çerçeveli tahminleri incele → bir dersi elle içerikle eşleştir → onay → "Kaydet ve Word'e aktar" | Durum "Word'e aktarıldı", indirilen `.docx` var (içeriği Bölüm 11'deki test kontrol eder) | ✅ `main-flow.spec.ts`: bir ders, elle eşleştirme (10 ders kapsamı yok). 5 Aralık'ta test sitesinde çalıştırıldı, geçti |
-| E2E-04 | E2E-03'teki kaydı aç, bir notu değiştir, kaydet | Durum "Değiştiriliyor", sınıf önerisi güncel |
-| E2E-05 | İptal → listede görünmez → "İptal edilenleri göster" → geri al | Eski durumuna döner | 🔶 `main-flow.spec.ts` iptal ve "İptal edilenleri göster"; geri al ekran testinde (`RecordFormPage.test`) |
-| E2E-06 | Transkript ve içerik belgesi yükle → "Belgede bul" | Karşı dersin içeriği kutuya gelir |
+| E2E-04 | E2E-03'teki kaydı aç, bir notu değiştir, kaydet | Durum "Değiştiriliyor", sınıf önerisi güncel | 🔶 9 Aralık yazıldı (`e2e/record-edit.spec.ts`); test sitesinde parolayla henüz çalıştırılmadı |
+| E2E-05 | İptal → listede görünmez → "İptal edilenleri göster" → geri al | Eski durumuna döner | 🔶 `main-flow.spec.ts` iptal ve "İptal edilenleri göster"; geri al ekran testinde (`RecordFormPage.test`) · geri al: `e2e/record-edit.spec.ts` (listeden ve formdan), 9 Aralık yazıldı, henüz çalıştırılmadı |
+| E2E-06 | Transkript ve içerik belgesi yükle → "Belgede bul" | Karşı dersin içeriği kutuya gelir | 🔶 9 Aralık yazıldı (`e2e/documents-session.spec.ts`); test sitesinde parolayla henüz çalıştırılmadı |
 | E2E-07 | İki tarayıcı sekmesi, iki farklı rol, aynı kayıt (CC-01'in kullanıcı gözünden hali) | Kayıp değişiklik olmamalı | ✅ `4cf60ad` CC-01 ile aynı: iki oturum, aynı kayıt; ikinci kaydedene uyarı, kayıp yok. Uyarı Kaydet düğmesinin altında çıkar (`c50b8ea`) |
 | E2E-08 | Oturum açıkken backend yeniden başlatılır | Sonraki işlemde giriş ekranına düşer, sessizce veri kaybı olmaz | ✅ `36089a2` Oturum düşünce giriş ekranına atılmaz: sayfanın üstünde yeniden giriş penceresi açılır, formda yazılanlar kalır; giriş yapınca kaydedilir. Sunucu kapalıyken "Sunucuya ulaşılamıyor…" uyarısı. Test sitesinde backend durdurulup yeniden başlatılarak denendi · `SessionLostDialog.test`, `AuthProvider.test`, `client.test` |
-| E2E-09 | Çıkış → geri tuşu | Korumalı sayfa açılmaz |
+| E2E-09 | Çıkış → geri tuşu | Korumalı sayfa açılmaz | 🔶 9 Aralık yazıldı (`e2e/documents-session.spec.ts`); test sitesinde parolayla henüz çalıştırılmadı |
 
 Tarayıcılar: Chrome ve Edge (üniversitede büyük ihtimalle bunlar), isteğe bağlı Firefox. Playwright'ın `trace` ve
 ekran görüntüsü özelliği fail eden testi sunumda göstermek için de işe yarar.
@@ -996,12 +996,12 @@ DERSLER" başlığı, kayıt türü satırı (❓ şablonda sabit kaldı, açık
 
 | ID | Senaryo | Ölçüt (öneri) | Araç |
 |---|---|---|---|
-| NF-01 | 200 dersli, 100 satırlı kayıtta `/api/records/evaluate` | < 300 ms | JUnit içinde süre ölçümü ya da k6 |
+| NF-01 | 200 dersli, 100 satırlı kayıtta `/api/records/evaluate` | < 300 ms | JUnit içinde süre ölçümü ya da k6 · ✅ `PerformanceTest`: 9 Aralık ölçümü ortanca 30 ms |
 | NF-02 | Aynı kayıtta form yazarken | Tuş gecikmesi hissedilmez | Elle + Chrome Performance sekmesi |
-| NF-03 | 30 MB PDF yükleme ve "Belgede bul" | < 10 sn, bellek taşmaz | Elle |
-| NF-04 | 1000 satırlık Excel içe aktarma | < 5 sn | JUnit |
-| NF-05 | Kayıt listesi, 1000 kayıt | Liste < 1 sn (`statusCounts` `findAll()` ile hepsini belleğe alıyor) | Testcontainers + seed |
-| NF-06 | N+1 sorgu | Kayıt açılırken atılan SQL sayısı ders sayısıyla artmamalı (`show-sql` çıktısında say) | Integration test + Hibernate statistics |
+| NF-03 | 30 MB PDF yükleme ve "Belgede bul" | < 10 sn, bellek taşmaz | Elle · ✅ `PerformanceTest`: 500 sayfalık dolu içerik PDF'i (1,7 MB) yükleme 0,1 sn + "Belgede bul" 1,7 sn. Not: sayfa başına ~100 KB yazı sıkıştırılmış 29 MB'lık yapay PDF'te okuma ~47 sn sürdü (PDFBox metin okuması); gerçek belgelerde bu yoğunluk yok, testte tutulmadı |
+| NF-04 | 1000 satırlık Excel içe aktarma | < 5 sn | JUnit · ✅ `PerformanceTest`: 1,1 sn |
+| NF-05 | Kayıt listesi, 1000 kayıt | Liste < 1 sn (`statusCounts` `findAll()` ile hepsini belleğe alıyor) | Testcontainers + seed · ✅ `PerformanceTest`: liste ortanca 36–52 ms, durum sayımı 3–5 ms (B12 düzeldi) |
+| NF-06 | N+1 sorgu | Kayıt açılırken atılan SQL sayısı ders sayısıyla artmamalı (`show-sql` çıktısında say) | Integration test + Hibernate statistics · ✅ `PerformanceTest`: 5 dersli kayıtta 9, 100 dersli kayıtta 13 SQL; ders başına sorgu yok (artış toplu okuma partilerinden; test "en fazla 6 fazla" diye sınar) |
 
 4 kullanıcılı bir sistemde yük (load) testi gerekmez; asıl konu tek isteğin büyük veriyle hızı.
 

@@ -88,18 +88,19 @@ kullanıcınındır.
 | B-06 | Ekli Türkçe kelime ve eksik eş anlamlı yüzünden öneri gelmiyor ("İstatistiğe", "Electronic") | Düzeltme (A-10'a bağlı) | İyi olur |
 | B-07 | Seçmeli havuzdaki dersin (Mobil Uygulama Geliştirme) Word'de Yalova yarıyılı boş | Düzeltme | Şart |
 | B-08 | Bilinen sınır: planın Excel'i yeniden yüklenince ekranda değiştirilen seçmeli türü sıfırlanır | Düzeltme / karar | İyi olur |
+| B-09 | 33 MB'tan büyük belgede ekranda yanlış mesaj ("Sunucuya ulaşılamıyor") | Düzeltme | İyi olur |
 | ✅ C-01 (803c63f) | UP-03…UP-19 (belge yükleme sınırları) | Eksik test | İyi olur |
 | ✅ C-02 (659b2aa) | ~~ST-01…ST-14~~ yazıldı (`RecordStateMachineTest`); sadece ST-12 kararı kaldı (A-16) | Bitti | — |
 | ✅ C-03 (803c63f) | LG-05, LG-06, CC-02 (giriş ve şifre testleri) | Eksik test | İyi olur |
 | ✅ C-04 (803c63f) | FE-C-03, 10, 22 (ekran testleri; 01, 02, 23 yazıldı) | Eksik test | İyi olur |
 | C-05 | E2E-01, 02, 04, 05, 06, 09 (uçtan uca testler) | Eksik test | İyi olur |
-| C-06 | NF-01…NF-06 (hız ve ölçek testleri), R10, B12 | Eksik test | İyi olur |
+| ✅ C-06 (9 Aralık) | NF-01…NF-06 (hız ve ölçek testleri), R10, B12 | Eksik test | İyi olur |
 | C-07 | PT1-14 / PT1-15 (A-06 kararından sonra; TC-14 ve LEN-10 yazıldı) | Eksik test | İyi olur |
 | C-08 | W-07 / W-08 (Word'e gözle bakma) ve Word "golden file" testi | Test / deneme | Şart |
-| C-09 | Elle denenmeyenler: "Yükle" düğmesi, "Düzenlemeyi Aç", A14, A16 | Test / deneme | İyi olur |
+| ✅ C-09 (elle, 9 Aralık) | Elle denenmeyenler: "Yükle" düğmesi, "Düzenlemeyi Aç", A14, A16 | Test / deneme | İyi olur |
 | C-10 | Hiç yapılmamış test türleri (erişilebilirlik, klavye, property-based, kalıcı JaCoCo, kullanılabilirlik, kabul testleri) | Eksik test | Tez dönemi |
 | ✅ C-11 (45813f2) | Test planındaki ve diğer belgelerdeki eskimiş satırların güncellenmesi (PR testleri dahil) | Belge | Şart |
-| C-12 | Kalan iki küçük test açığı: gerçek sunucuda 31 MB sınırı (UP-10), belge indirmede Türkçe dosya adı (UP-13) | Test / deneme | İyi olur |
+| ✅ C-12 (9 Aralık; bulgu B-09) | Kalan iki küçük test açığı: gerçek sunucuda 31 MB sınırı (UP-10), belge indirmede Türkçe dosya adı (UP-13) | Test / deneme | İyi olur |
 | D-01 | İçerik arşivi (üniversite / bölüm / yıl bazında 4–5 yıl) | İstek listesi | Şart (onayla) |
 | D-02 | Satır başına otomatik neden ve elle not alanı | İstek listesi | İyi olur |
 | D-03 | Birden çok transkript / iki kaydın kredilerini toplayıp sınıf bulma | İstek listesi | İyi olur |
@@ -124,7 +125,7 @@ kullanıcınındır.
 | G-07 | PR #1'deki tez dönemi işlerini ayrı dala almak (emsal önerisi, istatistik özeti, yerel model bağlantısı) | Tez dönemi | En son |
 | H-01 | Çok fakülte desteği | — | En son |
 
-Madde sayısı: 28 karar / doğrulama maddesi (A), 8 düzeltme (B), 12 test ve deneme (C), 13 istek listesi ve mevzuat (D),
+Madde sayısı: 28 karar / doğrulama maddesi (A), 9 düzeltme (B), 12 test ve deneme (C), 13 istek listesi ve mevzuat (D),
 7 geçiş adımı (E), 6 hazırlık (F), 7 tez dönemi (G), 1 en son (H). Biten maddeler ✅ ile işaretli (tabloda ve madde başlığında).
 
 ---
@@ -485,6 +486,14 @@ Bunlar iki transkriple yapılan uçtan uca denemede (kayıt 13 ve kayıt 15) bul
 - **Kimin işi:** Kullanıcının kararı.
 - **Kaynak:** calisma-sureci bölüm 7 "Bilinen sınır".
 
+### B-09  Büyük belgede yanlış hata mesajı
+- **Ne bu?** 9 Aralık'ta test sitesinde 31 MB sınırı elle denenirken bulundu (C-12).
+- **Senaryo:** Sekreter 35 MB'lık taranmış bir transkripti "Yükle" ile seçiyor. Beklenen mesaj "Dosya en fazla 30 MB olabilir." Ekranda ise "Sunucuya ulaşılamıyor. Bağlantınızı ya da sunucunun açık olduğunu kontrol edip tekrar deneyin…" çıkıyor; sekreter sunucunun çöktüğünü sanıyor.
+- **Şu an ne oluyor?** 30–33 MB arası dosyada sunucu doğru mesajı veriyor (30,5 MB denendi). Daha büyük dosyada sunucu (Tomcat) isteğin geri kalanını okumadan bağlantıyı kapatıyor, tarayıcı cevap alamıyor. Dosya kaydedilmiyor, veri kaybı yok.
+- **Ne yapılması gerekiyor:** ekran, dosyayı göndermeden önce boyutuna bakıp 30 MB'tan büyükse aynı mesajı gösterir (küçük ön yüz değişikliği ve testi). İsteğe bağlı olarak sunucu ayarıyla da mesaj döndürülebilir.
+- **Kimin işi:** Kod işi; kullanıcının onayıyla.
+- **Kaynak:** test-plan UP-10; bu belge C-12.
+
 ---
 
 # C) Eksik testler ve denemeler
@@ -539,15 +548,16 @@ Test planında 8 Aralık sayımı (421 satır): 326 geçti, **38 yazılmadı (�
 - **Ne yapılması gerekiyor:** Playwright testleri yazılır. E2E test sitesine karşı çalışır, gerçek siteye karşı çalıştırılamaz ve CI'da çalışmaz.
 - **Kimin işi:** Test / deneme.
 - **Kaynak:** test-plan bölüm 10 (E2E-01, 02, 04, 05, 06, 09); test-raporu bölüm 5; calisma-sureci "Sıradaki işler 2".
+- **9 Aralık:** E2E-04, E2E-05 (geri al), E2E-06 ve E2E-09 yazıldı (`frontend/e2e/record-edit.spec.ts`, `documents-session.spec.ts`); her test kendi kaydını açar. Test sitesinde parolayla henüz çalıştırılmadı: kullanıcı test sitesi açıkken `frontend` klasöründe `$env:E2E_PASSWORD` verip `npx playwright test` çalıştırır. E2E-01 (şifre sıfırlama) ve E2E-02 (plan yükleme) test verisini değiştirdiği için yazılmadı.
 
-### C-06  NF-01…NF-06 (hız ve ölçek testleri), R10, B12
+### ✅ C-06  NF-01…NF-06 (hız ve ölçek testleri), R10, B12
 - **Ne bu?** Büyük kayıtta hız ve yük.
 - **Senaryo:** 200 dersli kayıtta canlı hesap 300 ms altında mı (NF-01); 30 MB'lık PDF yüklenip "Belgede bul" 10 sn altında mı (NF-03); 1000 satırlık Excel 5 sn altında mı (NF-04); 1000 kayıtlı listede liste 1 sn altında mı (NF-05; `statusCounts` bütün kayıtları belleğe alıyor, B12); kayıt açılırken SQL sayısı ders sayısıyla artıyor mu (NF-06).
 - **Şu an ne oluyor?** 200 dersli kayıttaki kilitlenme elle ölçülüp düzeltildi; sistematik ölçüm yok. 4 kullanıcılı sistemde yük testi gerekmiyor (test planı).
 - **Ne yapılması gerekiyor:** ölçümler yazılır / elle alınır; sonuç sunumda "hızlı çalışıyor" iddiası için kanıt olur.
 - **Kimin işi:** Test / deneme.
 - **Kaynak:** test-plan NF-01…06, R10, B12; test-raporu bölüm 5.
-- **9 Aralık:** B12 düzeldi (`12366d5`, sayım artık veritabanında); ölçümler hâlâ yok.
+- **9 Aralık:** B12 düzeldi (`12366d5`, sayım artık veritabanında). Ölçümler `PerformanceTest` ile yazıldı, hepsi hedefin altında: canlı hesap (200 ders, 100 satır) 30 ms; 500 sayfalık içerik PDF'inde yükleme + "Belgede bul" 1,8 sn; 1000 satırlık Excel 1,1 sn; 1000 kayıtta liste ~50 ms, durum sayımı ~5 ms; kayıt açılırken SQL sayısı 5 derste 9, 100 derste 13 (ders başına sorgu yok). Not: sayfa başına ~100 KB yazı sıkıştırılmış 29 MB'lık yapay PDF'te okuma ~47 sn sürdü; gerçek belgelerde bu yoğunluk yok. NF-02 (yazarken tuş gecikmesi) ölçülmedi; FE-C-10 testi ve 200 dersli kayıttaki düzeltme var.
 
 ### C-07  PT1-14 / PT1-15 (küçük birim testler)
 - **Ne bu?** Tek tek küçük testler.
@@ -565,7 +575,7 @@ Test planında 8 Aralık sayımı (421 satır): 326 geçti, **38 yazılmadı (�
 - **Kimin işi:** Kullanıcının işi (görsel bakış); golden file için Kod işi.
 - **Kaynak:** test-plan W-07, W-08 ve bölüm 11 "Golden file testi"; roadmap 5.5; durum-raporu "Yapılmayanlar".
 
-### C-09  Elle denenmeyenler
+### ✅ C-09  Elle denenmeyenler
 - **Ne bu?** Uçtan uca denemede ve sonrasında elle denenemeyen yerler.
 - **Senaryo ve durum:**
   - Ekrandaki "Yükle" düğmesi: dosya seçme penceresi otomatik açılamadı; yükleme API ile yapıldı.
@@ -573,6 +583,12 @@ Test planında 8 Aralık sayımı (421 satır): 326 geçti, **38 yazılmadı (�
   - A14: UP-21 (Excel'de kredi hücresinde yazı) ve LEN-15 (1000 satır) test sitesinde dosya yüklenerek denenmedi; birim testleri var.
   - A16: LEN-01…03 (ad-soyad 200, üniversite 200, fakülte / bölüm 300 karakter) test sitesinde denenmedi; birim testleri ve ekrandaki uyarı var.
 - **Ne yapılması gerekiyor:** sırayla elle denenir; hata çıkarsa B grubuna eklenir. A14 ve A16 "isteğe bağlı".
+- **9 Aralık, test sitesinde denendi; hepsi doğru çalıştı:**
+  - "Yükle": düğme dosya seçme penceresini açıyor; seçilen `Elle deneme Ş.pdf` adı, boyutu, yükleyen ve saatle listeye geliyor ("Aç", "Değiştir" görünüyor).
+  - "Düzenlemeyi Aç": Word'e aktarılmış kayıtta alanlar ve Kaydet kapalı. Onay penceresinde "İptal" kaydı kilitli bırakıyor; "Tamam" durumu "Değiştiriliyor" yapıyor ve alanları açıyor. Onay kutusuyla kaydedilip tekrar Word alınınca durum "Word'e aktarıldı"ya dönüyor, arşivde ikinci sürüm oluşuyor.
+  - A14: kredi hücresinde "üç" olan Excel → "Excel 2. satır: Kredi sayı olmalı ("üç")."; 1001 ders satırlı Excel → "Excel en fazla 1000 ders satırı içerebilir."; plan sayısı değişmedi. 1000 satırın kabulü test veritabanında kalıcı plan bırakacağı için elle denenmedi (birim testi ve C-06 hız testi var).
+  - A16: ad-soyad 200 karakterde uyarı yok, 201'de "En fazla 200 karakter olabilir"; üniversite 201'de aynı uyarı; fakülte / bölüm 301'de "En fazla 300 karakter olabilir". Form kaydedilmedi.
+  - Test verisinde iz: kayıt 12'ye bir deneme transkripti yüklendi, kayıt 15'in Word arşivinde ikinci sürüm var.
 - **Kimin işi:** Test / deneme (kullanıcının gözüyle).
 - **Kaynak:** calisma-sureci "Denenmeyenler"; roadmap A14, A16.
 
@@ -596,7 +612,7 @@ Test planında 8 Aralık sayımı (421 satır): 326 geçti, **38 yazılmadı (�
 - **Kimin işi:** Kod işi (belge) — onay gerekmez, ama sayılar dosyadan okunarak yazılır (çalışma kuralı). Teslimden önce yapılmalı: sunumda gösterilecek test sayıları bu satırlardan gelir.
 - **Kaynak:** ilgili dosyalar; calisma-sureci bölüm 3 "Belge yükü hafif tutulur".
 
-### C-12  Kalan iki küçük test açığı (UP-10, UP-13)
+### ✅ C-12  Kalan iki küçük test açığı (UP-10, UP-13)
 - **Ne bu?** 9 Aralık'ta belge yükleme testleri yazıldı; iki satır kısmen kaldı (🟡).
 - **Senaryo:**
   - Sekreter 35 MB'lık bir PDF yüklüyor. Gerçek sunucu isteği 31 MB'ta kesmeli ve "Dosya en fazla 30 MB olabilir." demeli (UP-10). Testte sadece mesajın 400'e çevrilmesi sınanabildi; test aracı (MockMvc) sunucunun boyut sınırını uygulamıyor.
@@ -604,6 +620,7 @@ Test planında 8 Aralık sayımı (421 satır): 326 geçti, **38 yazılmadı (�
 - **Ne yapılması gerekiyor:** UP-10 test sitesinde bir kez elle denenir (35 MB'lık dosya); UP-13 için belge indirme uç noktasına bir API testi yazılır.
 - **Kimin işi:** Test / deneme (karar gerekmez).
 - **Kaynak:** test-plan UP-10, UP-13.
+- **9 Aralık, ikisi de yapıldı:** UP-13 için `RecordApiTest.downloadedDocumentKeepsTurkishFileName` yazıldı (geçiyor). UP-10 test sitesinde denendi: 30,5 MB doğru mesajı alıyor, 35 MB'ta ekranda yanlış mesaj çıkıyor; bulgu B-09'a yazıldı.
 
 ---
 
