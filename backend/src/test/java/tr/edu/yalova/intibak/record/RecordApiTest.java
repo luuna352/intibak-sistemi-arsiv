@@ -250,6 +250,22 @@ class RecordApiTest {
         assertThat(back).isEqualTo(pdf);
     }
 
+    /** UP-13: Türkçe harfli dosya adı indirme başlığında UTF-8 olarak bozulmadan döner. */
+    @Test
+    void downloadedDocumentKeepsTurkishFileName() throws Exception {
+        long id = createRecord("Türkçe Ad Öğrenci");
+
+        mockMvc.perform(multipart(HttpMethod.PUT, "/api/records/" + id + "/documents/CONTENT")
+                        .file(new MockMultipartFile("file", "İçerik Belgesi Ğ.pdf", "application/pdf",
+                                TestPdfs.onePage("içerik")))
+                        .with(user("UYE_1")).with(csrf()))
+                .andExpect(status().isOk());
+
+        getAs("/api/records/" + id + "/documents/CONTENT/file").andExpect(status().isOk())
+                .andExpect(header().string("Content-Disposition",
+                        Matchers.containsString("filename*=UTF-8''%C4%B0%C3%A7erik%20Belgesi%20%C4%9E.pdf")));
+    }
+
     /** SEC-10: PDF uzantılı düz metin reddedilir. */
     @Test
     void uploadWhoseContentDoesNotMatchItsExtensionIsRejected() throws Exception {
