@@ -78,6 +78,8 @@ kullanıcınındır.
 | A-24 | S5 (test planındaki kitap atıflarının sayfa numaraları) | Doğrulama | İyi olur |
 | A-25 | Lisans (MIT önerildi) | Karar | İyi olur |
 | A-26 | GitHub'daki PR #1'in kapatılması | Karar | Şart |
+| A-27 | PR #1'deki iki yeni eşleştirme uyarısı (çoğa-birde FF / DZ ders; aynı Yalova dersi birden çok satırda) | Karar | İyi olur |
+| A-28 | PR #1'deki belgeler (mimari karar belgeleri, yeni README, repoya `AGENTS.md`) | Karar | İyi olur |
 | ✅ B-01 (ecafca4) | Word satırları yarıyıl sırasında değil | Düzeltme | Şart |
 | ✅ B-02 (4e4bc77) | Not sütunu bir değişiklikten sonra ~1 sn eski sonucu gösteriyor | Düzeltme | İyi olur |
 | ✅ B-03 (d5714f8) | "+ Ders ekle"de imleç yeni satıra geçmiyor | Düzeltme | İyi olur |
@@ -87,7 +89,7 @@ kullanıcınındır.
 | B-07 | Seçmeli havuzdaki dersin (Mobil Uygulama Geliştirme) Word'de Yalova yarıyılı boş | Düzeltme | Şart |
 | B-08 | Bilinen sınır: planın Excel'i yeniden yüklenince ekranda değiştirilen seçmeli türü sıfırlanır | Düzeltme / karar | İyi olur |
 | ✅ C-01 (803c63f) | UP-03…UP-19 (belge yükleme sınırları) | Eksik test | İyi olur |
-| C-02 | ~~ST-01…ST-14~~ yazıldı (`RecordStateMachineTest`); sadece ST-12 kararı kaldı (A-16) | Bitti | — |
+| ✅ C-02 (659b2aa) | ~~ST-01…ST-14~~ yazıldı (`RecordStateMachineTest`); sadece ST-12 kararı kaldı (A-16) | Bitti | — |
 | ✅ C-03 (803c63f) | LG-05, LG-06, CC-02 (giriş ve şifre testleri) | Eksik test | İyi olur |
 | ✅ C-04 (803c63f) | FE-C-03, 10, 22 (ekran testleri; 01, 02, 23 yazıldı) | Eksik test | İyi olur |
 | C-05 | E2E-01, 02, 04, 05, 06, 09 (uçtan uca testler) | Eksik test | İyi olur |
@@ -97,6 +99,7 @@ kullanıcınındır.
 | C-09 | Elle denenmeyenler: "Yükle" düğmesi, "Düzenlemeyi Aç", A14, A16 | Test / deneme | İyi olur |
 | C-10 | Hiç yapılmamış test türleri (erişilebilirlik, klavye, property-based, kalıcı JaCoCo, kullanılabilirlik, kabul testleri) | Eksik test | Tez dönemi |
 | ✅ C-11 (45813f2) | Test planındaki ve diğer belgelerdeki eskimiş satırların güncellenmesi (PR testleri dahil) | Belge | Şart |
+| C-12 | Kalan iki küçük test açığı: gerçek sunucuda 31 MB sınırı (UP-10), belge indirmede Türkçe dosya adı (UP-13) | Test / deneme | İyi olur |
 | D-01 | İçerik arşivi (üniversite / bölüm / yıl bazında 4–5 yıl) | İstek listesi | Şart (onayla) |
 | D-02 | Satır başına otomatik neden ve elle not alanı | İstek listesi | İyi olur |
 | D-03 | Birden çok transkript / iki kaydın kredilerini toplayıp sınıf bulma | İstek listesi | İyi olur |
@@ -118,10 +121,11 @@ kullanıcınındır.
 | G-04 | T4 (güven skoru ve seçici inceleme) | Tez dönemi | Tez dönemi |
 | G-05 | Tez dönemi için danışmana sorulacaklar | Karar | Tez dönemi |
 | G-06 | Canlıya alma sertleştirmesi (üretim ayarları, kurum kimlik doğrulaması) | Tez dönemi sonrası | Tez dönemi |
+| G-07 | PR #1'deki tez dönemi işlerini ayrı dala almak (emsal önerisi, istatistik özeti, yerel model bağlantısı) | Tez dönemi | En son |
 | H-01 | Çok fakülte desteği | — | En son |
 
-Madde sayısı: 26 karar / doğrulama maddesi (A), 8 düzeltme (B), 11 test ve deneme (C), 13 istek listesi ve mevzuat (D),
-7 geçiş adımı (E), 6 hazırlık (F), 6 tez dönemi (G), 1 en son (H). C-02 bitti; tabloda iz kalsın diye üstü çizili duruyor.
+Madde sayısı: 28 karar / doğrulama maddesi (A), 8 düzeltme (B), 12 test ve deneme (C), 13 istek listesi ve mevzuat (D),
+7 geçiş adımı (E), 6 hazırlık (F), 7 tez dönemi (G), 1 en son (H). Biten maddeler ✅ ile işaretli (tabloda ve madde başlığında).
 
 ---
 
@@ -269,7 +273,7 @@ Bu gruptaki hiçbir madde için kod yazılmaz; karar gelince "Kod işi" doğar.
 - **Kimin işi:** Kullanıcının kararı.
 - **Kaynak:** roadmap S18; calisma-sureci "Karar bekleyenler"; mevzuat özeti 13. bölüm, soru 10.
 
-### A-14  Word'de yarıyıl boş: kaydın planı eşleşmelerin geldiği plandan farklı (kayıt 11)
+### ✅ A-14  Word'de yarıyıl boş: kaydın planı eşleşmelerin geldiği plandan farklı (kayıt 11)
 - **Ne bu?** Word çıktısında her Yalova dersinin yarıyılı ve saatleri kaydın ders planından okunurdu.
 - **Senaryo:** Kayıt 11'de sınıf sonradan 3'e çevrildi; eşleşmeler 2025-2026 planından, kaydın planı ise 2022-2023. BSM227, KRY102 ve BSM228 satırlarında Word'de yarıyıl boş çıktı.
 - **Şu an ne oluyor?** 8 Aralık'ta V27 ile T / U+L saatleri kayıt anında saklanmaya başladı; yarıyıl için eski `semester` sütunu kullanılıyor. Word önce satırda saklanan yarıyılı yazar, boşsa kaydın planına bakar (`RecordWordService`, `yalova(...)`). Test veritabanında kayıt 11'in Yalova satırlarının hepsinde yarıyıl ve saat boş (V27'den önce kaydedildi); bu yüzden BSM227 hâlâ kaydın 2022-2023 planında aranıyor ve bulunamıyor, hücre boş kalıyor. 9 Aralık kontrolü (kod ve test veritabanı): ekranda Yalova dersi seçilince yarıyıl ve saatler seçilen plan dersinden gelir ve kaydedilir, yeni kayıtlarda sorun yok. Test veritabanındaki 6 kaydın hiçbirinde bu alanlar dolu değil, çünkü hepsi V27'den (8 Aralık 22:13) önce kaydedildi. Bu eski kayıtlar olduğu gibi yeniden kaydedilirse sunucu boş alanları yine kaydın kendi planından arar; kayıt 11'de BSM227 2022-2023 planında olmadığı için yarıyıl boş kalır. Eski kayıtta düzeltmek için o Yalova dersi ekranda kaldırılıp yeniden seçilmeli ya da (c) seçeneği yapılmalı.
@@ -390,6 +394,25 @@ Bu gruptaki hiçbir madde için kod yazılmaz; karar gelince "Kod işi" doğar.
 - **Karar / seçenekler:** (a) kapatılır (kalan kısımlar zaten kararla reddedildi ya da yerine konuldu); (b) açık bırakılır (ilerisi için başvuru kaynağı olur ama birleştirme çatışması yaratabilir).
 - **Kimin işi:** Kullanıcının kararı.
 - **Kaynak:** calisma-sureci "Son yapılanlar" ve "Karar bekleyenler".
+- **9 Aralık:** PR'a 3 yeni commit eklendi. İlk döneme gereken ve karar istemeyen kısımlar alındı (durum sayımı sorgusu B12, UP-13 / UP-18 testleri); geri kalanı A-27, A-28, B-06 ve G-07'de. PR silinmeyecek, açık kalacak.
+
+### A-27  PR #1'deki iki yeni eşleştirme uyarısı
+- **Ne bu?** PR'ın son commit'i (`aced3bc`) eşleştirme hesabına kayıt engellemeyen iki uyarı ekliyor.
+- **Senaryo:**
+  - Öğrencinin FIZ101 (FF) ve FIZ103 (AA) dersleri birlikte FZK151'e sayılıyor; kredi ağırlıklı ortalama geçiyor ama derslerden biri FF. Uyarı: "birleştirilen derslerden biri başarısız".
+  - Aynı Yalova dersi (ör. MAT151) iki ayrı satırda eşleşmiş; ders iki kez sayılabilir. Uyarı: "aynı Yalova dersi birden çok satırda".
+- **Şu an ne oluyor?** Bizde ikisi de yok. Birincisi A-04 (CB-06 / CB-07, birleştirilen derslerde FF / DZ) kararıyla aynı konu.
+- **Karar / seçenekler:** her biri için (a) uyarı olarak alınır; (b) alınmaz. A-04'te "engelle" denirse birincisi uyarı değil engel olur.
+- **Kimin işi:** Kullanıcının kararı; sonra PR'dan alınıp testleriyle commit'lenir.
+- **Kaynak:** PR #1 `aced3bc` (`MatchCalculator`, `MatchRulesTest`).
+
+### A-28  PR #1'deki belgeler
+- **Ne bu?** PR'ın ilk commit'i (`1cecd3c`) altı mimari karar belgesi (ADR), yeniden yazılmış bir README ve repoya bir `AGENTS.md` ekliyor; `.gitignore`'dan bir satır siliyor.
+- **Senaryo:** Tez yazılırken "neden React + MUI, neden Flyway" gibi kararların gerekçesi ADR'lerden alınabilir. Ama `AGENTS.md` bizde yerel bir çalışma dosyası ve bilerek git'e girmiyor.
+- **Şu an ne oluyor?** Hiçbiri alınmadı.
+- **Karar / seçenekler:** (a) ADR'ler alınır, README ve `AGENTS.md` alınmaz; (b) hiçbiri alınmaz; (c) README'deki doğru kısımlar bizim README'ye işlenir. ADR'ler alınırsa içerikleri koda karşı kontrol edilir.
+- **Kimin işi:** Kullanıcının kararı.
+- **Kaynak:** PR #1 `1cecd3c`.
 
 ---
 
@@ -397,7 +420,7 @@ Bu gruptaki hiçbir madde için kod yazılmaz; karar gelince "Kod işi" doğar.
 
 Bunlar iki transkriple yapılan uçtan uca denemede (kayıt 13 ve kayıt 15) bulundu. **Kod değişmeden önce kullanıcının onayı gerekiyor**; onay gelince her biri ayrı commit olur.
 
-### B-01  Word satırları yarıyıl sırasında değil
+### ✅ B-01  Word satırları yarıyıl sırasında değil
 - **Ne bu?** Word formunda satırlar komisyonun okuyacağı sırada olmalı.
 - **Senaryo:** Kayıt 13'ün Word çıktısında 1. yarıyıl, 5. yarıyıl, 2. yarıyıl dersleri karışık sırada; komisyon resmi formu satır satır karşılaştırırken yarıyılları arıyor.
 - **Şu an ne oluyor?** Satırlar eşleşmelerin oluşturulma sırasında.
@@ -405,7 +428,7 @@ Bunlar iki transkriple yapılan uçtan uca denemede (kayıt 13 ve kayıt 15) bul
 - **Kimin işi:** Kod işi: onay bekliyor.
 - **Kaynak:** calisma-sureci "Bulunanlar" ve "Sıradaki işler 1".
 
-### B-02  Not sütunu bir değişiklikten sonra ~1 sn eski sonucu yanlış satırlarda gösteriyor
+### ✅ B-02  Not sütunu bir değişiklikten sonra ~1 sn eski sonucu yanlış satırlarda gösteriyor
 - **Ne bu?** Bir derste not ya da eşleşme değişince sunucudan yeni hesap gelir; gelene kadar ekranda eski sonuç kalır.
 - **Senaryo:** Sekreter bir derse yeni Yalova dersi seçiyor; yaklaşık 1 saniye boyunca "Not" sütununda eski sonuç başka satırlarda görünüyor, sonra düzeliyor.
 - **Şu an ne oluyor?** Görünüm hatası, veri bozulmuyor; geçici yanlış görüntü komisyonu yanıltabilir.
@@ -413,7 +436,7 @@ Bunlar iki transkriple yapılan uçtan uca denemede (kayıt 13 ve kayıt 15) bul
 - **Kimin işi:** Kod işi: onay bekliyor.
 - **Kaynak:** calisma-sureci "Bulunanlar".
 
-### B-03  "+ Ders ekle"ye basınca imleç yeni satıra geçmiyor
+### ✅ B-03  "+ Ders ekle"ye basınca imleç yeni satıra geçmiyor
 - **Ne bu?** Öğrenci ders listesine yeni satır eklenir.
 - **Senaryo:** Sekreter 27 dersli kayıt 13'te hızlıca ders ekliyor; her seferinde fareyle yeni satırın kutusuna tıklamak zorunda.
 - **Şu an ne oluyor?** İmleç eski yerinde kalıyor.
@@ -421,7 +444,7 @@ Bunlar iki transkriple yapılan uçtan uca denemede (kayıt 13 ve kayıt 15) bul
 - **Kimin işi:** Kod işi: onay bekliyor (küçük görünüm düzeltmesi).
 - **Kaynak:** calisma-sureci "Bulunanlar".
 
-### B-04  Kayıt listesi 1440 piksel genişlikte sığmıyor
+### ✅ B-04  Kayıt listesi 1440 piksel genişlikte sığmıyor
 - **Ne bu?** Kayıtlar sayfasındaki tablo geniş laptop ekranına da sığmıyor.
 - **Senaryo:** 1440 px'lik ekranda "Durum" sütunu ve düğmeler görünmüyor; sekreter yana kaydırmak zorunda.
 - **Şu an ne oluyor?** Yana kayıyor.
@@ -429,7 +452,7 @@ Bunlar iki transkriple yapılan uçtan uca denemede (kayıt 13 ve kayıt 15) bul
 - **Kimin işi:** Kod işi: onay bekliyor (görünüm).
 - **Kaynak:** calisma-sureci "Bulunanlar".
 
-### B-05  8 karakterlik kodlar (TBMAT112) Kod sütununa sığmıyor
+### ✅ B-05  8 karakterlik kodlar (TBMAT112) Kod sütununa sığmıyor
 - **Ne bu?** Bazı üniversitelerin ders kodu 8 karakter.
 - **Senaryo:** "TBMAT112" yazılınca son harfler kesilir; sekreter yazdığını göremez.
 - **Şu an ne oluyor?** Kod sütunu 8 karakteri göstermiyor.
@@ -444,6 +467,7 @@ Bunlar iki transkriple yapılan uçtan uca denemede (kayıt 13 ve kayıt 15) bul
 - **Ne yapılması gerekiyor:** A-10'daki karar gelince sözlük ya da kök bulma eklenir.
 - **Kimin işi:** Kod işi, A-10'daki karardan sonra.
 - **Kaynak:** calisma-sureci "Bulunanlar" ("S19'a eklenecek").
+- **Not (9 Aralık):** PR #1'de (`6e1cc76`) hazır sözlük eklemeleri var ("istatistiğe", "electronic", "tasarım / design", "devre / circuits", "mobil / mobile"); A-10 kararı gelince oradan alınabilir.
 
 ### B-07  Seçmeli havuzdaki dersin (Mobil Uygulama Geliştirme) Word'de Yalova yarıyılı boş
 - **Ne bu?** 2025-2026 planında kodsuz ve içeriksiz duran teknik seçmeli "Mobil Uygulama Geliştirme" Word'e girince yarıyıl hücresi boş.
@@ -465,9 +489,9 @@ Bunlar iki transkriple yapılan uçtan uca denemede (kayıt 13 ve kayıt 15) bul
 
 # C) Eksik testler ve denemeler
 
-Test planında 8 Aralık sayımı (421 satır): 326 geçti, **38 yazılmadı (⬜)**, 14 karar bekliyor (❓), 5 kısmen (⚠️ / 🟡). Karar bekleyenler A grubunda; burada ⬜ olanlar ve durumu yazılmamış satırlar gruplanarak anlatılıyor. Bu satırların hiçbiri yeni hata göstermedi; "yazılmadı" demek "kodda sorun var" demek değildir.
+Test planında 8 Aralık sayımı (421 satır): 326 geçti, **38 yazılmadı (⬜)**, 14 karar bekliyor (❓), 5 kısmen (⚠️ / 🟡). 9 Aralık sayımı (tablo satırı): ✅ 378, **⬜ 6** (PT1-14 / PT1-15 A-06'yı, IT-08 A-18'i, W-08 C-08'i bekliyor), ❓ 17. Karar bekleyenler A grubunda; burada ⬜ olanlar ve durumu yazılmamış satırlar gruplanarak anlatılıyor. Bu satırların hiçbiri yeni hata göstermedi; "yazılmadı" demek "kodda sorun var" demek değildir.
 
-### C-01  UP-03…UP-19 (belge yükleme sınırları ve türleri)
+### ✅ C-01  UP-03…UP-19 (belge yükleme sınırları ve türleri)
 - **Ne bu?** Transkript ya da içerik belgesi yüklenirken dosya türü, boyut, ad ve içerik kontrolleri.
 - **Senaryo:** Sekreter yanlışlıkla uzantısı `.pdf` olan bir ZIP dosyası yüklüyor; 31 MB'lık bir dosya yüklüyor; adı 300 karakterlik bir dosya yüklüyor; Türkçe harfli ad (`İçerik Belgesi Ğ.pdf`) yüklüyor.
 - **Şu an ne oluyor?** Sunucu kuralları var; çoğu test yazılmamış. Yazılmamış satırlar: UP-03 (`.pdf` içi ZIP), UP-04 (`.docx` içi PDF), UP-05 (`.PDF` büyük harf), UP-07 (0 bayt), UP-08 (tam 30 MB), UP-09 (30 MB + 1), UP-10 (31 MB üstü), UP-12 (300 karakterlik ad), UP-13 (Türkçe ad), UP-15 (taranmış resim PDF), UP-18 (aynı türden ikinci belge), UP-19 (zip bomb DOCX, ❓). UP-03 ve UP-04 aslında SEC-10'daki testlerle (`mismatchedZipAndPdfUploadsAreRejected`) kapsanıyor; satır eski kalmış.
@@ -475,7 +499,7 @@ Test planında 8 Aralık sayımı (421 satır): 326 geçti, **38 yazılmadı (�
 - **Kimin işi:** Test / deneme.
 - **Kaynak:** test-plan UP-03, 04, 05, 07, 08, 09, 10, 12, 13, 15, 18, 19; SEC-10; risk R9.
 
-### C-02  ST-01…ST-14 (kayıt durum geçişleri)
+### ✅ C-02  ST-01…ST-14 (kayıt durum geçişleri)
 - **Ne bu?** Bir kayıt durumları arasında gezer: OLUSTURULUYOR (oluşturuluyor), DEGISTIRILIYOR (değiştiriliyor), WORDE_AKTARILDI (Word'e aktarıldı), IPTAL (iptal).
 - **Senaryo:** Kayıt 13: oluşturuldu, Word alındı (kilitlendi), "Düzenlemeyi Aç" ile değiştiriliyor oldu, yeniden Word, sonra iptal, sonra geri alındı. Her adımda geçerli ve geçersiz geçişleri test planı sıralıyor.
 - **Şu an ne oluyor?** **Bitti.** PR'dan alınan `RecordStateMachineTest` geçerli ve geçersiz geçişleri sınıyor. Test planında bu satırlar hâlâ ⬜ görünüyor; bu C-11'de düzeltilecek. ST-12 karar bekliyor (A-16).
@@ -483,7 +507,7 @@ Test planında 8 Aralık sayımı (421 satır): 326 geçti, **38 yazılmadı (�
 - **Kimin işi:** Belge (C-11).
 - **Kaynak:** test-plan ST-01…06, 08, 09, 10, 13, 14.
 
-### C-03  LG-05, LG-06, CC-02 (giriş ve şifre testleri)
+### ✅ C-03  LG-05, LG-06, CC-02 (giriş ve şifre testleri)
 - **Ne bu?** Şifre sıfırlama ve aynı anda şifre belirleme.
 - **Senaryo:** Üye 2 rolünün şifresini başka biri sıfırlıyor (LG-05); şifresiz hesaba iki kişi aynı anda farklı şifrelerle giriyor, biri 401 almalı (LG-06, CC-02).
 - **Şu an ne oluyor?** Davranış kodda var (`setPasswordIfEmpty`); test yazılmamış.
@@ -491,7 +515,7 @@ Test planında 8 Aralık sayımı (421 satır): 326 geçti, **38 yazılmadı (�
 - **Kimin işi:** Test / deneme.
 - **Kaynak:** test-plan LG-05, LG-06, CC-02.
 
-### C-04  FE-C-03, 10, 22 (ekran testleri)
+### ✅ C-04  FE-C-03, 10, 22 (ekran testleri)
 - **Ne bu?** Ekranların kullanıcı gözüyle testleri.
 - **Senaryo:**
   - FE-C-03: giriş yapan rolün görünen adı sağ üstte.
@@ -523,6 +547,7 @@ Test planında 8 Aralık sayımı (421 satır): 326 geçti, **38 yazılmadı (�
 - **Ne yapılması gerekiyor:** ölçümler yazılır / elle alınır; sonuç sunumda "hızlı çalışıyor" iddiası için kanıt olur.
 - **Kimin işi:** Test / deneme.
 - **Kaynak:** test-plan NF-01…06, R10, B12; test-raporu bölüm 5.
+- **9 Aralık:** B12 düzeldi (`12366d5`, sayım artık veritabanında); ölçümler hâlâ yok.
 
 ### C-07  PT1-14 / PT1-15 (küçük birim testler)
 - **Ne bu?** Tek tek küçük testler.
@@ -564,12 +589,21 @@ Test planında 8 Aralık sayımı (421 satır): 326 geçti, **38 yazılmadı (�
 - **Kimin işi:** Test / deneme. Kullanılabilirlik ve kabul testleri komisyon üyesi gerektirir (kullanıcı organize eder).
 - **Kaynak:** test-plan bölüm 3 (araç tablosu), 12.2–12.4, 14, 15; roadmap bölüm 6 ("Sonra"); test-kalite-analizi bölüm 12.
 
-### C-11  Test planındaki eskimiş satırlar
+### ✅ C-11  Test planındaki eskimiş satırlar
 - **Ne bu?** Bazı satırlar yapılmış bir işi hâlâ açık gösteriyor; sayılar yanlış okunabilir.
 - **Liste:** PR'dan gelen testlerin kapsadığı satırlar: ST-01…ST-14 (ST-12 hariç), FE-C-01, FE-C-02, FE-C-23, TC-01…TC-14, API-02, 03, 05, 06, 14, 16, 17, 18, SEC-01; KU-05 (⚠️) ve LEN-10 (⬜): 8 Aralık düzeltmesiyle geçiyor; plan numarası olmayan yeni ekran testleri için satır açılması ya da "ek testler" notu; bölüm C'nin başındaki sayım (38 ⬜ / 14 ❓) bu güncellemeden sonra yeniden sayılır; NM-06 / B7 (❗ ama Roma rakamı I–X kodda var); UP-03, UP-04 (SEC-10 testleriyle kapsanıyor); YR-01…YR-04 ("plan ve kayıt yılı ⬜" ama A6 testleri 2 Aralık'ta yazıldı); KU-27 (⚠️ A8; A8 4.1'de kapandı); bölüm 3 araç tablosunda Testcontainers / Coverage / Mutation ⬜ (Testcontainers yapıldı, JaCoCo ve PIT elle çalışıyor); bölüm 1 "Mevcut durum" (28 Kasım sayıları); `durum-raporu.md`'de A5, A12 hâlâ açık yazıyor ve "V20–V26" yazıyor (doğrusu V20–V28); `roadmap.md` adım 1.4 "S9'u bekliyor"; `test-kalite-analizi.md` bölüm 10 "Hiçbiri yapılmadı" (sekizi de yapıldı); `docs/word-cikti/sablon-rehberi.md` bölüm 8 "kayıt türü satırı nasıl doldurulacak" (kaydın kendi türü yazılıyor, 1.5'te yapıldı).
 - **Ne yapılması gerekiyor:** belgeler güncellenir (haftalık rapor güncellemesiyle birlikte).
 - **Kimin işi:** Kod işi (belge) — onay gerekmez, ama sayılar dosyadan okunarak yazılır (çalışma kuralı). Teslimden önce yapılmalı: sunumda gösterilecek test sayıları bu satırlardan gelir.
 - **Kaynak:** ilgili dosyalar; calisma-sureci bölüm 3 "Belge yükü hafif tutulur".
+
+### C-12  Kalan iki küçük test açığı (UP-10, UP-13)
+- **Ne bu?** 9 Aralık'ta belge yükleme testleri yazıldı; iki satır kısmen kaldı (🟡).
+- **Senaryo:**
+  - Sekreter 35 MB'lık bir PDF yüklüyor. Gerçek sunucu isteği 31 MB'ta kesmeli ve "Dosya en fazla 30 MB olabilir." demeli (UP-10). Testte sadece mesajın 400'e çevrilmesi sınanabildi; test aracı (MockMvc) sunucunun boyut sınırını uygulamıyor.
+  - `İçerik Belgesi Ğ.pdf` yükleniyor, sonra indiriliyor. İndirilen dosyanın adı bozulmamalı (UP-13). Saklanan adın bozulmadığı sınandı; indirme başlığındaki ad sadece Word indirmesinde sınanıyor.
+- **Ne yapılması gerekiyor:** UP-10 test sitesinde bir kez elle denenir (35 MB'lık dosya); UP-13 için belge indirme uç noktasına bir API testi yazılır.
+- **Kimin işi:** Test / deneme (karar gerekmez).
+- **Kaynak:** test-plan UP-10, UP-13.
 
 ---
 
@@ -812,6 +846,15 @@ Teslim yaklaşık 28–30 Aralık 2026; ürün işi ek test ve belge çoğaltman
 - **Karar:** ne zaman ve nerede yayına alınacağı (belgelerde yazmıyor).
 - **Kimin işi:** Kullanıcının kararı; Tez dönemi sonrası.
 - **Kaynak:** README yol haritası; test-plan SEC-05; istek listesi bölüm 10.
+
+
+### G-07  PR #1'deki tez dönemi işlerini ayrı dala almak
+- **Ne bu?** PR'ın son commit'i (`aced3bc`) tez dönemine bırakılan işleri şimdiden yapmış: geçmiş kayıtlardan emsal önerisi (G-01 ile aynı fikir), komisyon için istatistik özeti, kapalı başlayan yerel model (Ollama) bağlantısı (G-02 / G-03 ile örtüşüyor).
+- **Senaryo:** Ocak'ta tez dönemine başlanınca bu kod sıfırdan yazılmak yerine ayrı bir dala alınıp incelenir.
+- **Şu an ne oluyor?** Hiçbiri alınmadı; PR açık ve silinmeyecek.
+- **Ne yapılması gerekiyor:** teslimden sonra ayrı bir dal açılır, bu kısımlar oraya alınıp kurallara (KVKK, sadece yerel model, insan onayı) göre gözden geçirilir.
+- **Kimin işi:** Kod işi, en son.
+- **Kaynak:** PR #1 `aced3bc`; roadmap bölüm 7.
 
 ---
 
